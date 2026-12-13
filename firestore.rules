@@ -41,9 +41,11 @@ service cloud.firestore {
     // Public-facing profile fields only; never expose phone, email or birth date.
     match /publicProfiles/{uid} {
       allow read: if signedIn();
-      allow create, update: if signedIn()
+      allow create: if signedIn()
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(["nickname", "avatarUrl"])
+        && request.resource.data.keys().hasOnly(["nickname", "avatarUrl"]);
+      allow update: if signedIn()
+        && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["nickname", "avatarUrl"]);
       allow delete: if false;
     }
