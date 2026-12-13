@@ -7,6 +7,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -290,12 +292,18 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text("MAFIA ONLINE", color = Neon, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                 Text(if (createAccount) "ساخت حساب کاربری" else "ورود به حساب", color = White, fontSize = 21.sp)
-                Text("فقط شماره موبایل ایران؛ بدون پیامک", color = Gold, fontSize = 14.sp)
+                val context = androidx.compose.ui.platform.LocalContext.current
+                var firstName by remember { mutableStateOf("") }
+                var lastName by remember { mutableStateOf("") }
+                var nickname by remember { mutableStateOf("") }
+                var birthDate by remember { mutableStateOf("") }
+                var email by remember { mutableStateOf("") }
+                var inviteCode by remember { mutableStateOf("") }
                 OutlinedTextField(
                     value = phone,
                     onValueChange = { phone = it; error = "" },
@@ -303,6 +311,14 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                     label = { Text("شماره موبایل (مثلاً 09123456789)") },
                     singleLine = true
                 )
+                if (createAccount) {
+                    OutlinedTextField(value = firstName, onValueChange = { firstName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نام") }, singleLine = true)
+                    OutlinedTextField(value = lastName, onValueChange = { lastName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نام خانوادگی") }, singleLine = true)
+                    OutlinedTextField(value = nickname, onValueChange = { nickname = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نام مستعار") }, singleLine = true)
+                    OutlinedTextField(value = birthDate, onValueChange = { birthDate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ تولد") }, singleLine = true)
+                    OutlinedTextField(value = email, onValueChange = { email = it.trim() }, modifier = Modifier.fillMaxWidth(), label = { Text("ایمیل") }, singleLine = true)
+                    OutlinedTextField(value = inviteCode, onValueChange = { inviteCode = it.uppercase().trim() }, modifier = Modifier.fillMaxWidth(), label = { Text("کد معرف (اختیاری)") }, singleLine = true)
+                }
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it; error = "" },
