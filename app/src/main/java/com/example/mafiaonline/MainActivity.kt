@@ -204,8 +204,7 @@ fun MafiaApp() {
     }
 
     if (session == null) {
-        AuthPage(accent = accent) { phone, password, create ->
-            val result = createOrLogin(phone, password, create)
+        AuthPage(accent = accent) { result ->
             saveSession(context, result)
             session = result
         }
@@ -275,7 +274,7 @@ fun MafiaApp() {
 }
 
 @Composable
-fun AuthPage(accent: Color, onAuthenticate: (String, String, Boolean) -> Unit) {
+fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
@@ -330,7 +329,7 @@ fun AuthPage(accent: Color, onAuthenticate: (String, String, Boolean) -> Unit) {
                                     val result = createOrLogin(phone, password, createAccount)
                                     android.os.Handler(android.os.Looper.getMainLooper()).post {
                                         busy = false
-                                        onAuthenticate(result.phone, password, createAccount)
+                                        onAuthenticate(result)
                                     }
                                 } catch (e: Exception) {
                                     android.os.Handler(android.os.Looper.getMainLooper()).post {
