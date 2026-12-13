@@ -192,7 +192,7 @@ private fun firestoreCall(method: String, documentPath: String, token: String, b
 
 private fun firestoreString(value: String) = JSONObject().put("stringValue", value)
 
-private fun saveCloudProfile(session: LoginSession, firstName: String, lastName: String, nickname: String, birthDate: String, email: String, inviteCode: String, avatarUrl: String = "") {
+private fun saveCloudProfile(session: LoginSession, firstName: String, lastName: String, nickname: String, birthDate: String, email: String, inviteCode: String, avatarUrl: String = "", registerInviteCode: Boolean = true) {
     val fields = JSONObject()
         .put("phone", firestoreString(session.phone))
         .put("firstName", firestoreString(firstName))
@@ -205,7 +205,7 @@ private fun saveCloudProfile(session: LoginSession, firstName: String, lastName:
     firestoreCall("PATCH", "users/${session.uid}", session.idToken, JSONObject().put("fields", fields))
     val publicFields = JSONObject().put("nickname", firestoreString(nickname)).put("avatarUrl", firestoreString(avatarUrl))
     firestoreCall("PATCH", "publicProfiles/${session.uid}", session.idToken, JSONObject().put("fields", publicFields))
-    if (inviteCode.isNotBlank()) {
+    if (registerInviteCode && inviteCode.isNotBlank()) {
         val codeFields = JSONObject().put("uid", firestoreString(session.uid))
         firestoreCall("PATCH", "inviteCodes/$inviteCode", session.idToken, JSONObject().put("fields", codeFields))
     }
@@ -633,7 +633,8 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onLogou
                         prefs.getString("birthDate_$phone", "") ?: "",
                         prefs.getString("email_$phone", "") ?: "",
                         prefs.getString("inviteCode_$phone", "") ?: "",
-                        uploadedUrl
+                        uploadedUrl,
+                        registerInviteCode = false
                     )
                     prefs.edit().putString("avatarUrl_$phone", uploadedUrl).apply()
                     android.os.Handler(android.os.Looper.getMainLooper()).post {
