@@ -282,6 +282,70 @@ private fun uploadProfilePhoto(context: android.content.Context, session: LoginS
 }
 
 
+
+data class GalleryPhoto(val id: String, val uid: String, val url: String)
+
+private fun uploadGalleryPhoto(context: android.content.Context, session: LoginSession, uri: android.net.Uri, photoId: String): String {
+    val bitmap = context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it) }
+        ?: throw IllegalStateException("خواندن عکس ممکن نیست.")
+    val output = java.io.ByteArrayOutputStream()
+    bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, output)
+    val bytes = output.toByteArray()
+    if (bytes.size > 5 * 1024 * 1024) throw IllegalStateException("حجم هر عکس باید کمتر از ۵ مگابایت باشد.")
+    val objectPath = "user-galleries/${session.uid}/$photoId.jpg"
+    val encodedPath = java.net.URLEncoder.encode(objectPath, "UTF-8")
+    val connection = (URL("https://firebasestorage.googleapis.com/v0/b/$FIREBASE_BUCKET/o?uploadType=media&name=$encodedPath").openConnection() as HttpURLConnection).apply {
+        requestMethod = "POST"; connectTimeout = 20000; readTimeout = 20000; doOutput = true
+        setRequestProperty("Authorization", "Bearer ${session.idToken}")
+        setRequestProperty("Content-Type", "image/jpeg")
+    }
+    val result = try {
+        connection.outputStream.use { it.write(bytes) }
+        val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+        val body = stream.bufferedReader().use { it.readText() }
+        if (connection.responseCode !in 200..299) throw IllegalStateException("بارگذاری عکس ناموفق بود: $body")
+        JSONObject(body)
+    } finally { connection.disconnect() }
+    val token = result.optString("downloadTokens")
+    if (token.isBlank()) throw IllegalStateException("لینک عکس ساخته نشد.")
+    val downloadUrl = "https://firebasestorage.googleapis.com/v0/b/$FIREBASE_BUCKET/o/$encodedPath?alt=media&token=$token"
+    val fields = JSONObject().put("uid", firestoreString(session.uid)).put("url", firestoreString(downloadUrl))
+        .put("photoId", firestoreString(photoId)).put("createdAt", firestoreString(java.time.Instant.now().toString()))
+    firestoreCall("PATCH", "publicGallery/${session.uid}_$photoId", session.idToken, JSONObject().put("fields", fields))
+    return downloadUrl
+}
+
+private fun fetchPublicGallery(session: LoginSession): List<GalleryPhoto> {
+    val doc = firestoreCall("GET", "publicGallery", session.idToken)
+    val docs = doc.optJSONArray("documents") ?: org.json.JSONArray()
+    return (0 until docs.length()).mapNotNull { i ->
+        val item = docs.optJSONObject(i) ?: return@mapNotNull null
+        val f = item.optJSONObject("fields") ?: return@mapNotNull null
+        val uid = f.optJSONObject("uid")?.optString("stringValue", "") ?: ""
+        val url = f.optJSONObject("url")?.optString("stringValue", "") ?: ""
+        val id = f.optJSONObject("photoId")?.optString("stringValue", "") ?: ""
+        if (uid.isBlank() || url.isBlank()) null else GalleryPhoto(id, uid, url)
+    }
+}
+
+@Composable
+private fun GalleryPhotoTile(photo: GalleryPhoto) {
+    var bitmap by remember(photo.url) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(photo.url) {
+        bitmap = withContext(Dispatchers.IO) {
+            try { android.graphics.BitmapFactory.decodeStream(URL(photo.url).openStream())?.asImageBitmap() }
+            catch (_: Exception) { null }
+        }
+    }
+    Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(14.dp)) {
+        Column(Modifier.padding(8.dp)) {
+            if (bitmap != null) Image(bitmap = bitmap!!, contentDescription = "عکس گالری کاربر", modifier = Modifier.fillMaxWidth().height(150.dp), contentScale = ContentScale.Crop)
+            else Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { CircularProgressIndicator(color = Neon) }
+            Text("کاربر: ${photo.uid.take(8)}", color = White, fontSize = 11.sp)
+        }
+    }
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -598,6 +662,36 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onLogou
     var cloudAvatar by remember(phone) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
     var uploadingPhoto by remember { mutableStateOf(false) }
     var photoError by remember { mutableStateOf("") }
+    var galleryPhotos by remember { mutableStateOf<List<GalleryPhoto>>(emptyList()) }
+    var galleryBusy by remember { mutableStateOf(false) }
+    var galleryStatus by remember { mutableStateOf("") }
+    LaunchedEffect(session.uid) {
+        galleryPhotos = withContext(Dispatchers.IO) { try { fetchPublicGallery(session) } catch (_: Exception) { emptyList() } }
+    }
+    val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        if (uris.isNotEmpty()) {
+            galleryBusy = true
+            galleryStatus = "در حال بارگذاری عکس‌ها..."
+            Thread {
+                try {
+                    val currentCount = fetchPublicGallery(session).count { it.uid == session.uid }
+                    if (currentCount + uris.size > 20) throw IllegalStateException("حداکثر ۲۰ عکس برای هر گالری مجاز است.")
+                    uris.forEach { uri -> uploadGalleryPhoto(context, session, uri, java.util.UUID.randomUUID().toString()) }
+                    val refreshed = fetchPublicGallery(session)
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        galleryPhotos = refreshed
+                        galleryStatus = "عکس‌ها با موفقیت در گالری عمومی ثبت شدند."
+                        galleryBusy = false
+                    }
+                } catch (e: Exception) {
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        galleryStatus = e.message ?: "بارگذاری گالری ناموفق بود."
+                        galleryBusy = false
+                    }
+                }
+            }.start()
+        }
+    }
     val currentAvatarUrl = avatarUrl
     val hasLocalPhoto = !photoUri.isNullOrBlank()
     LaunchedEffect(currentAvatarUrl, hasLocalPhoto) {
@@ -696,6 +790,15 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onLogou
         }
         if (photoError.isNotBlank()) Text(photoError, color = Color(0xFFFF7777), fontSize = 12.sp)
     }
+    Spacer(Modifier.height(18.dp))
+    Text("گالری عمومی کاربران", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Text("عکس‌های این بخش برای سایر کاربران واردشده قابل مشاهده است.", color = White, fontSize = 12.sp)
+    Button(onClick = { galleryPicker.launch("image/*") }, enabled = !galleryBusy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
+        if (galleryBusy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = White, strokeWidth = 2.dp)
+        else Text("افزودن عکس به گالری شخصی")
+    }
+    if (galleryStatus.isNotBlank()) Text(galleryStatus, color = Neon, fontSize = 12.sp)
+    galleryPhotos.forEach { GalleryPhotoTile(it) }
     Spacer(Modifier.height(18.dp))
     Text("حساب کاربری", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     Text("نام: " + (prefs.getString("firstName_" + phone, "—") ?: "—"), color = White, fontSize = 15.sp)
