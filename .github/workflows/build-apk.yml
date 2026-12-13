@@ -1,5 +1,5 @@
 name: Build Mafia Online APK
-run-name: Build Mafia Online v0.4
+run-name: Build Mafia Online v0.5
 
 on:
   workflow_dispatch:
