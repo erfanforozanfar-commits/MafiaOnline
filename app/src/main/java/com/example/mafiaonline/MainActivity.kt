@@ -11,6 +11,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -573,11 +575,24 @@ fun ShopPage() {
 }
 
 @Composable
-fun ProfilePage(phone: String, context: android.content.Context, onLogout: () -> Unit) {
+fun ProfilePage(session: LoginSession, context: android.content.Context, onLogout: () -> Unit) {
+    val phone = session.phone
     val prefs = remember(phone) {
         context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE)
     }
     var photoUri by remember(phone) { mutableStateOf(prefs.getString("photoUri_$phone", null)) }
+    var avatarUrl by remember(phone) { mutableStateOf(prefs.getString("avatarUrl_$phone", null)) }
+    var cloudAvatar by remember(phone) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    var uploadingPhoto by remember { mutableStateOf(false) }
+    var photoError by remember { mutableStateOf("") }
+    LaunchedEffect(avatarUrl) {
+        if (!avatarUrl.isNullOrBlank() && photoUri.isNullOrBlank()) {
+            cloudAvatar = withContext(Dispatchers.IO) {
+                try { android.graphics.BitmapFactory.decodeStream(java.net.URL(avatarUrl).openStream())?.asImageBitmap() }
+                catch (_: Exception) { null }
+            }
+        }
+    }
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -590,6 +605,34 @@ fun ProfilePage(phone: String, context: android.content.Context, onLogout: () ->
             } catch (_: Exception) { }
             photoUri = uri.toString()
             prefs.edit().putString("photoUri_$phone", photoUri).apply()
+            uploadingPhoto = true
+            photoError = ""
+            Thread {
+                try {
+                    val uploadedUrl = uploadProfilePhoto(context, session, uri)
+                    saveCloudProfile(
+                        session,
+                        prefs.getString("firstName_$phone", "") ?: "",
+                        prefs.getString("lastName_$phone", "") ?: "",
+                        prefs.getString("nickname_$phone", "") ?: "",
+                        prefs.getString("birthDate_$phone", "") ?: "",
+                        prefs.getString("email_$phone", "") ?: "",
+                        prefs.getString("inviteCode_$phone", "") ?: "",
+                        uploadedUrl
+                    )
+                    prefs.edit().putString("avatarUrl_$phone", uploadedUrl).apply()
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        avatarUrl = uploadedUrl
+                        cloudAvatar = null
+                        uploadingPhoto = false
+                    }
+                } catch (e: Exception) {
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        uploadingPhoto = false
+                        photoError = e.message ?: "بارگذاری عکس ناموفق بود."
+                    }
+                }
+            }.start()
         }
     }
 
@@ -607,9 +650,10 @@ fun ProfilePage(phone: String, context: android.content.Context, onLogout: () ->
                 }
             } catch (_: Exception) { null }
         }
-        if (avatar != null) {
+        val shownAvatar = avatar ?: cloudAvatar
+        if (shownAvatar != null) {
             Image(
-                bitmap = avatar,
+                bitmap = shownAvatar,
                 contentDescription = "تصویر پروفایل",
                 modifier = Modifier.size(112.dp),
                 contentScale = ContentScale.Crop
@@ -628,10 +672,13 @@ fun ProfilePage(phone: String, context: android.content.Context, onLogout: () ->
         Spacer(Modifier.height(10.dp))
         Button(
             onClick = { photoPicker.launch(arrayOf("image/*")) },
+            enabled = !uploadingPhoto,
             colors = ButtonDefaults.buttonColors(containerColor = Purple)
         ) {
-            Text(if (photoUri == null) "انتخاب عکس از گالری" else "تغییر عکس پروفایل")
+            if (uploadingPhoto) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = White, strokeWidth = 2.dp)
+            else Text(if (photoUri == null && avatarUrl.isNullOrBlank()) "انتخاب عکس از گالری" else "تغییر عکس پروفایل")
         }
+        if (photoError.isNotBlank()) Text(photoError, color = Color(0xFFFF7777), fontSize = 12.sp)
     }
     Spacer(Modifier.height(18.dp))
     Text("حساب کاربری", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
