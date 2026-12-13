@@ -60,16 +60,48 @@
 
           <section class="page" id="page-design">
             <div class="page-heading"><div><p class="eyebrow">شخصی‌سازی</p><h2>طراحی برنامه</h2><p class="muted">تنظیمات عمومی متصل به اپلیکیشن</p></div></div>
-            <form id="settingsForm" class="settings-grid panel">
-              <label>نام برنامه<input id="appName" maxlength="40" required></label>
-              <label>رنگ اصلی (HEX)<input id="primaryColor" type="text" pattern="#[0-9A-Fa-f]{6}" placeholder="#843BE8"></label>
-              <label class="wide">آدرس تصویر بنر<input id="bannerUrl" type="url" placeholder="https://..."></label>
-              <label class="wide">پیام صفحه اصلی<textarea id="announcement" rows="3" maxlength="300"></textarea></label>
-              <label class="check"><input id="showShop" type="checkbox"> نمایش فروشگاه</label>
-              <label class="check"><input id="showChat" type="checkbox"> نمایش چت</label>
-              <div class="wide actions"><button type="submit">ذخیره تنظیمات</button><span id="saveStatus" class="muted" aria-live="polite"></span></div>
-            </form>
-            <p class="footnote">ذخیره در Firestore / publicSettings / app انجام می‌شود. نمایش هر تغییر در اپ به پشتیبانی همان قابلیت در نسخه اندروید نیز وابسته است.</p>
+            <div class="design-intro panel">
+              <div><span class="eyebrow">CONTROL CENTER / LIVE EDITOR</span><h3>استودیوی ظاهر Mafia Online</h3><p class="muted">تغییرات را تنظیم کن، پیش‌نمایش را ببین و سپس ذخیره کن.</p></div>
+              <div class="design-orb">♠</div>
+            </div>
+            <div class="design-workspace">
+              <form id="settingsForm" class="settings-grid panel">
+                <div class="wide field-heading"><strong>هویت برنامه</strong><span>نام و پیام صفحه اصلی</span></div>
+                <label>نام نمایشی برنامه<input id="appName" maxlength="40" required placeholder="Mafia Online"></label>
+                <label>پیام خوش‌آمدگویی<textarea id="announcement" rows="2" maxlength="300" placeholder="به دنیای مافیا خوش آمدی!"></textarea></label>
+                <div class="wide field-heading"><strong>رنگ و تم</strong><span>یک تم آماده انتخاب کن یا رنگ دلخواهت را وارد کن</span></div>
+                <div class="wide theme-presets">
+                  <button type="button" class="theme-preset" data-color="#843BE8"><i style="background:#843BE8"></i> بنفش نئونی</button>
+                  <button type="button" class="theme-preset" data-color="#D12D70"><i style="background:#D12D70"></i> یاقوتی</button>
+                  <button type="button" class="theme-preset" data-color="#168C86"><i style="background:#168C86"></i> زمردی</button>
+                  <button type="button" class="theme-preset" data-color="#C18A2B"><i style="background:#C18A2B"></i> طلایی</button>
+                  <button type="button" class="theme-preset" data-color="#3976D3"><i style="background:#3976D3"></i> آبی سلطنتی</button>
+                </div>
+                <label class="wide">کد رنگ اصلی<input id="primaryColor" type="text" pattern="#[0-9A-Fa-f]{6}" placeholder="#843BE8"></label>
+                <div class="wide field-heading"><strong>بنر صفحه اصلی</strong><span>آدرس مستقیم تصویر را وارد کن</span></div>
+                <label class="wide">آدرس تصویر بنر<input id="bannerUrl" type="url" placeholder="https://example.com/banner.png"></label>
+                <div class="wide field-heading"><strong>کنترل قابلیت‌ها</strong><span>نمایش بخش‌ها در اپلیکیشن</span></div>
+                <label class="toggle-row"><span><b>فروشگاه</b><small>نمایش فروشگاه در منوی اپ</small></span><input id="showShop" type="checkbox"></label>
+                <label class="toggle-row"><span><b>چت</b><small>نمایش بخش چت در منوی اپ</small></span><input id="showChat" type="checkbox"></label>
+                <div class="wide actions"><button type="submit">ذخیره و انتشار تنظیمات</button><span id="saveStatus" class="muted" aria-live="polite"></span></div>
+              </form>
+              <aside class="preview-column">
+                <div class="preview-label">LIVE PREVIEW</div>
+                <div class="phone-preview">
+                  <div class="phone-top"><span>9:41</span><span>● ● ●</span></div>
+                  <div class="preview-brand"><span class="preview-mark">♠</span><div><strong id="previewName">MAFIA ONLINE</strong><small>WORLD OF MAFIA</small></div></div>
+                  <div id="previewBanner" class="preview-banner"><span>MAFIA</span><small>ENTER THE GAME</small></div>
+                  <img id="previewBannerImage" class="preview-banner-image" alt="پیش‌نمایش بنر" hidden>
+                  <p id="previewAnnouncement" class="preview-announcement">به دنیای مافیا خوش آمدی!</p>
+                  <div class="preview-action">اتاق‌های بازی <b>♟</b></div>
+                  <div class="preview-action" id="previewShop">فروشگاه <b>♜</b></div>
+                  <div class="preview-action" id="previewChat">چت و دوستان <b>✉</b></div>
+                  <div class="preview-nav"><span>⌂</span><span>🎮</span><span id="previewNavChat">💬</span><span id="previewNavShop">🛍</span><span>👤</span></div>
+                </div>
+                <p class="preview-note">پیش‌نمایش تقریبی ظاهر صفحه اصلی است.</p>
+              </aside>
+            </div>
+            <p class="footnote">تنظیمات در Firebase ذخیره می‌شوند. تغییر نام، رنگ، پیام و نمایش چت/فروشگاه در نسخه فعلی اپ پشتیبانی می‌شود. بنر در پنل پیش‌نمایش دارد؛ نمایش آن در اپ اندروید هنوز نیازمند به‌روزرسانی اپ است.</p>
           </section>
 
           <section class="page" id="page-ai-design">
