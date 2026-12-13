@@ -74,7 +74,7 @@ private fun fetchAppSettings(): AppSettings {
 private const val FIREBASE_API_KEY = "AIzaSyDW4G4MSoXBuyXLXA0nSA8jVjOEncdmkBJ0"
 private const val AUTH_PREFS = "mafia_auth"
 
-data class LoginSession(val phone: String, val idToken: String, val refreshToken: String)
+data class LoginSession(val phone: String, val idToken: String, val refreshToken: String, val uid: String)
 
 private fun normalizeIranPhone(raw: String): String? {
     var digits = raw.filter { it.isDigit() }
@@ -127,7 +127,7 @@ private fun createOrLogin(phone: String, password: String, create: Boolean): Log
         .put("password", password)
         .put("returnSecureToken", true)
     val result = firebasePost("https://identitytoolkit.googleapis.com/v1/accounts:$action?key=$FIREBASE_API_KEY", body)
-    return LoginSession(normalized, result.getString("idToken"), result.getString("refreshToken"))
+    return LoginSession(normalized, result.getString("idToken"), result.getString("refreshToken"), result.getString("localId"))
 }
 
 private fun refreshSession(phone: String, refreshToken: String): LoginSession {
@@ -144,7 +144,7 @@ private fun refreshSession(phone: String, refreshToken: String): LoginSession {
         val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
         val json = JSONObject(stream.bufferedReader().use { it.readText() })
         if (connection.responseCode !in 200..299) throw IllegalStateException("نشست قبلی منقضی شده است؛ دوباره وارد شوید.")
-        LoginSession(phone, json.getString("id_token"), json.getString("refresh_token"))
+        LoginSession(phone, json.getString("id_token"), json.getString("refresh_token"), json.getString("user_id"))
     } finally {
         connection.disconnect()
     }
