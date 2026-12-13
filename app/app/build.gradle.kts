@@ -31,3 +31,4 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
+println("ANDROID_PLUGIN_CHECK: " + plugins.hasPlugin("com.android.application"))
