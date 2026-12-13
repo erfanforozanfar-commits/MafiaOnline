@@ -340,7 +340,11 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                 if (error.isNotBlank()) Text(error, color = Color(0xFFFF7777), fontSize = 13.sp)
                 Button(
                     onClick = {
-                        if (createAccount && password != confirmPassword) {
+                        if (createAccount && (firstName.isBlank() || lastName.isBlank() || nickname.isBlank() || birthDate.isBlank() || email.isBlank())) {
+                            error = "تکمیل نام، نام خانوادگی، نام مستعار، تاریخ تولد و ایمیل الزامی است."
+                        } else if (createAccount && !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                            error = "ایمیل معتبر وارد کنید."
+                        } else if (createAccount && password != confirmPassword) {
                             error = "تکرار رمز عبور یکسان نیست."
                         } else {
                             busy = true
@@ -348,6 +352,20 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                             Thread {
                                 try {
                                     val result = createOrLogin(phone, password, createAccount)
+                                    if (createAccount) {
+                                        val profilePrefs = context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE)
+                                        val generatedCode = "MF" + java.util.UUID.randomUUID().toString().replace("-", "").take(8).uppercase()
+                                        profilePrefs.edit()
+                                            .putString("firstName_" + result.phone, firstName.trim())
+                                            .putString("lastName_" + result.phone, lastName.trim())
+                                            .putString("nickname_" + result.phone, nickname.trim())
+                                            .putString("birthDate_" + result.phone, birthDate.trim())
+                                            .putString("email_" + result.phone, email.trim())
+                                            .putString("inviteCode_" + result.phone, generatedCode)
+                                            .putString("usedInvite_" + result.phone, inviteCode.trim())
+                                            .putInt("coins_" + result.phone, 0)
+                                            .apply()
+                                    }
                                     android.os.Handler(android.os.Looper.getMainLooper()).post {
                                         busy = false
                                         onAuthenticate(result)
@@ -371,7 +389,6 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                 TextButton(onClick = { createAccount = !createAccount; error = "" }) {
                     Text(if (createAccount) "قبلاً حساب دارم؛ ورود" else "حساب ندارم؛ ثبت‌نام", color = Neon)
                 }
-                Text("شماره تلفن از طریق پیامک تأیید نمی‌شود. رمز عبور را فراموش نکنید.", color = White.copy(alpha = 0.65f), fontSize = 12.sp)
             }
         }
     }
