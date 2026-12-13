@@ -35,6 +35,7 @@
         <nav class="sidebar panel" aria-label="بخش‌های مدیریت">
           <button class="nav-item active" data-page="overview">◈ نمای کلی</button>
           <button class="nav-item" data-page="design">✦ طراحی برنامه</button>
+          <button class="nav-item" data-page="ai-design">✧ استودیوی هوش مصنوعی</button>
           <button class="nav-item" data-page="users">♙ کاربران</button>
           <button class="nav-item" data-page="rooms">♟ اتاق‌ها و بازی</button>
           <button class="nav-item" data-page="moderators">♜ ناظران</button>
@@ -69,6 +70,23 @@
               <div class="wide actions"><button type="submit">ذخیره تنظیمات</button><span id="saveStatus" class="muted" aria-live="polite"></span></div>
             </form>
             <p class="footnote">ذخیره در Firestore / publicSettings / app انجام می‌شود. نمایش هر تغییر در اپ به پشتیبانی همان قابلیت در نسخه اندروید نیز وابسته است.</p>
+          </section>
+
+          <section class="page" id="page-ai-design">
+            <div class="page-heading"><div><p class="eyebrow">استودیوی خلاقیت</p><h2>ساخت تصویر با هوش مصنوعی</h2><p class="muted">ساخت پیش‌نمایش آواتار، بنر و طرح‌های گرافیکی</p></div></div>
+            <div class="panel">
+              <form id="aiImageForm">
+                <label>توضیح تصویر موردنظر
+                  <textarea id="aiImagePrompt" rows="4" minlength="5" maxlength="1000" required placeholder="مثلاً: آواتار مافیایی لوکس با کت مشکی، پس‌زمینه بنفش و نور سینمایی"></textarea>
+                </label>
+                <div class="actions"><button id="aiGenerateBtn" type="submit">ساخت تصویر</button><span id="aiImageStatus" class="muted" aria-live="polite">با زدن دکمه، درخواست ساخت تصویر ارسال می‌شود و ممکن است هزینه API داشته باشد.</span></div>
+              </form>
+              <div id="aiImageResult" class="ai-result" hidden>
+                <h3>پیش‌نمایش تصویر</h3>
+                <img id="aiGeneratedImage" alt="تصویر ساخته‌شده با هوش مصنوعی">
+              </div>
+            </div>
+            <p class="footnote">تصویر ابتدا فقط به‌صورت پیش‌نمایش نمایش داده می‌شود و خودکار در برنامه منتشر نمی‌شود.</p>
           </section>
 
           <section class="page" id="page-users"><div class="placeholder panel"><div class="placeholder-icon">♙</div><h2>مدیریت کاربران</h2><p>جست‌وجو، مشاهده پروفایل، مسدودسازی و مدیریت وضعیت حساب‌ها در این بخش قرار می‌گیرد.</p><span class="status-pill">در انتظار پیاده‌سازی پایگاه داده</span></div></section>
