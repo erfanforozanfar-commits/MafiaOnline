@@ -3,3 +3,43 @@
 .ai-result{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
 .ai-result img{display:block;width:min(100%,520px);height:auto;margin-top:12px;border:1px solid var(--line);border-radius:16px}
 #aiImagePrompt{min-height:110px;resize:vertical;line-height:1.9}
+
+/* Professional design studio */
+.design-intro{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:16px;background:linear-gradient(115deg,#251238,#171021 65%);border-color:#5a3977}
+.design-intro h3{font-size:20px;margin:6px 0}
+.design-orb{width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;border:1px solid var(--neon);border-radius:20px;color:var(--gold);font-size:36px;box-shadow:0 0 28px #843be866,inset 0 0 22px #843be833}
+.design-workspace{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(250px,.85fr);gap:16px;align-items:start}
+.settings-grid{gap:17px}
+.field-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line);margin-top:5px}
+.field-heading strong{color:var(--neon);font-size:14px}
+.field-heading span{font-size:11px;color:var(--muted)}
+.theme-presets{display:flex;flex-wrap:wrap;gap:8px}
+.theme-preset{display:flex;align-items:center;gap:7px;background:#100b18;border:1px solid var(--line);padding:9px 11px;font-size:12px;font-weight:normal}
+.theme-preset:hover{border-color:var(--neon);background:#2b1b3c}
+.theme-preset i{width:13px;height:13px;border-radius:50%;box-shadow:0 0 10px currentColor}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#100b18;border:1px solid var(--line);border-radius:13px;padding:13px}
+.toggle-row span{display:grid;gap:5px}
+.toggle-row b{font-size:13px}
+.toggle-row small{color:var(--muted);font-size:11px}
+.toggle-row input{width:20px;height:20px;accent-color:var(--purple)}
+.preview-column{position:sticky;top:14px}
+.preview-label{font-size:10px;letter-spacing:2px;color:var(--gold);text-align:center;margin:3px 0 10px}
+.phone-preview{max-width:330px;margin:auto;padding:15px 14px 12px;border:1px solid #68458b;border-radius:28px;background:linear-gradient(180deg,#1d122b,#0d0913);box-shadow:0 15px 45px #0008,inset 0 0 25px #843be81a;overflow:hidden}
+.phone-top{display:flex;justify-content:space-between;color:#c8b9d8;font-size:10px;padding:0 5px 16px}
+.preview-brand{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.preview-mark{display:grid;place-items:center;width:39px;height:39px;border:1px solid var(--neon);border-radius:12px;color:var(--neon);font-size:24px}
+.preview-brand div{display:grid;gap:3px;min-width:0}
+.preview-brand strong{font-size:13px;overflow-wrap:anywhere}
+.preview-brand small{font-size:8px;letter-spacing:2px;color:var(--muted)}
+.preview-banner{height:105px;border:1px solid var(--purple);border-radius:14px;background:radial-gradient(circle at 50% 30%,#5b278a,#140d20 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#fff;letter-spacing:4px;font-weight:bold}
+.preview-banner span{font-size:25px}
+.preview-banner small{font-size:8px;color:#d9baff}
+.preview-banner-image{width:100%;height:105px;object-fit:cover;border-radius:14px;border:1px solid var(--line)}
+.preview-announcement{font-size:12px;line-height:1.9;color:#eee4f7;min-height:42px;margin:13px 3px}
+.preview-action{display:flex;justify-content:space-between;align-items:center;padding:12px;margin:8px 0;border:1px solid #382849;border-radius:12px;background:#171021;color:#f1eaf8;font-size:12px}
+.preview-action b{font-size:17px;color:var(--neon)}
+.preview-nav{display:flex;justify-content:space-around;border-top:1px solid var(--line);margin-top:14px;padding-top:12px;font-size:17px}
+.preview-note{text-align:center;font-size:10px;color:var(--muted);line-height:1.8}
+#appName,#announcement,#bannerUrl,#primaryColor{min-width:0}
+@media(max-width:900px){.design-workspace{grid-template-columns:1fr}.preview-column{position:static}.phone-preview{max-width:360px}}
+@media(max-width:480px){.design-intro{padding:16px}.design-orb{width:48px;height:48px;flex-basis:48px;font-size:27px}.field-heading{align-items:flex-start;flex-direction:column}.theme-preset{font-size:11px;padding:8px}.design-workspace{gap:12px}}
