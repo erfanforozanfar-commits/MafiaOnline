@@ -4,6 +4,14 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val signingStoreFile = System.getenv("MAFIA_KEYSTORE_PATH")
+    ?: error("MAFIA_KEYSTORE_PATH is not configured")
+val signingStorePassword = System.getenv("MAFIA_KEYSTORE_PASSWORD")
+    ?: error("MAFIA_KEYSTORE_PASSWORD is not configured")
+val signingKeyAlias = System.getenv("MAFIA_KEY_ALIAS")
+    ?: error("MAFIA_KEY_ALIAS is not configured")
+val signingKeyPassword = System.getenv("MAFIA_KEY_PASSWORD") ?: signingStorePassword
+
 android {
     namespace = "com.example.mafiaonline"
     compileSdk = 35
@@ -12,8 +20,24 @@ android {
         applicationId = "com.example.mafiaonline"
         minSdk = 23
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 3
+        versionName = "0.3"
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = file(signingStoreFile)
+            storePassword = signingStorePassword
+            keyAlias = signingKeyAlias
+            keyPassword = signingKeyPassword
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
+        }
     }
 
     compileOptions {
