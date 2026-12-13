@@ -62,7 +62,8 @@ async function redeemReferral(request, env, origin) {
   if (newUserDoc.fields?.referredByUid?.stringValue) return response({ error: "برای این حساب قبلاً کد معرف ثبت شده است." }, 409, origin);
   const inviterDoc = await adminFirestoreGet(accessToken, "users/" + inviterUid);
   if (!inviterDoc) return response({ error: "حساب معرف پیدا نشد." }, 404, origin);
-  const reward = Math.max(1, Math.min(10000, Number(env.REFERRAL_REWARD_COINS || 500)));
+  const configuredReward = Number.parseInt(env.REFERRAL_REWARD_COINS || "500", 10);
+  const reward = Number.isFinite(configuredReward) ? Math.max(1, Math.min(10000, configuredReward)) : 500;
   const base = "https://firestore.googleapis.com/v1/projects/" + FIREBASE_PROJECT_ID + "/databases/(default)/documents";
   const commitResponse = await fetch(base + ":commit", {
     method: "POST", headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
