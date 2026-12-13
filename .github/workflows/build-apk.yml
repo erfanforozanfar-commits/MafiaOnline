@@ -1,4 +1,3 @@
-
 name: Build Mafia Online APK
 
 on:
@@ -25,19 +24,23 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Show Gradle projects
-        run: gradle projects
+      - name: Decode signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MAFIA_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/mafia-upload-key.jks"
+          test -s "$RUNNER_TEMP/mafia-upload-key.jks"
 
-      - name: Show available tasks
-        run: gradle :app:tasks --all
-
-      - name: Build APK
-        run: gradle :app:assembleDebug
+      - name: Build signed release APK
+        env:
+          MAFIA_KEYSTORE_PATH: ${{ runner.temp }}/mafia-upload-key.jks
+          MAFIA_KEYSTORE_PASSWORD: ${{ secrets.MAFIA_KEYSTORE_PASSWORD }}
+          MAFIA_KEY_ALIAS: ${{ secrets.MAFIA_KEY_ALIAS }}
+          MAFIA_KEY_PASSWORD: ${{ secrets.MAFIA_KEYSTORE_PASSWORD }}
+        run: gradle :app:assembleRelease
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Mafia-Online-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
-          
-          
+          path: app/build/outputs/apk/release/app-release.apk
