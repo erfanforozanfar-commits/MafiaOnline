@@ -88,7 +88,7 @@ if (missingConfig) {
         showLogin("این حساب مدیر اصلی نیست.");
       }
     } catch (error) {
-      loginError.textContent = "ورود ناموفق بود. ایمیل و رمز عبور را بررسی کنید.";
+      loginError.textContent = "ورود ناموفق بود: " + (error.code || error.message || "خطای ناشناخته");
     }
   });
 
