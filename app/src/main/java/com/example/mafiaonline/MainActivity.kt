@@ -167,7 +167,12 @@ private const val FIREBASE_PROJECT_ID = "mafia-online-2b4d6"
 private const val FIREBASE_BUCKET = "mafia-online-2b4d6.firebasestorage.app"
 
 private fun firestoreCall(method: String, documentPath: String, token: String, body: JSONObject? = null): JSONObject {
-    val url = URL("https://firestore.googleapis.com/v1/projects/$FIREBASE_PROJECT_ID/databases/(default)/documents/$documentPath?key=$FIREBASE_API_KEY")
+    val mask = if (method == "PATCH" && body?.optJSONObject("fields") != null) {
+        body.optJSONObject("fields")!!.keys().asSequence()
+            .joinToString("&") { "updateMask.fieldPaths=" + java.net.URLEncoder.encode(it, "UTF-8") }
+    } else ""
+    val query = if (mask.isBlank()) "key=$FIREBASE_API_KEY" else "$mask&key=$FIREBASE_API_KEY"
+    val url = URL("https://firestore.googleapis.com/v1/projects/$FIREBASE_PROJECT_ID/databases/(default)/documents/$documentPath?$query")
     val connection = (url.openConnection() as HttpURLConnection).apply {
         requestMethod = method
         connectTimeout = 15000
@@ -217,6 +222,7 @@ private fun syncCloudProfileToLocal(session: LoginSession, context: android.cont
         .putString("email_" + session.phone, value("email"))
         .putString("inviteCode_" + session.phone, value("inviteCode"))
         .putString("avatarUrl_" + session.phone, value("avatarUrl"))
+        .putInt("coins_" + session.phone, fields.optJSONObject("coins")?.optString("integerValue", "0")?.toIntOrNull() ?: 0)
         .apply()
 }
 
