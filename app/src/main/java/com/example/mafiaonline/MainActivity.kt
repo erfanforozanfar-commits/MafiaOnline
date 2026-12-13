@@ -198,6 +198,8 @@ private fun saveCloudProfile(session: LoginSession, firstName: String, lastName:
         .put("inviteCode", firestoreString(inviteCode))
         .put("avatarUrl", firestoreString(avatarUrl))
     firestoreCall("PATCH", "users/${session.uid}", session.idToken, JSONObject().put("fields", fields))
+    val publicFields = JSONObject().put("nickname", firestoreString(nickname)).put("avatarUrl", firestoreString(avatarUrl))
+    firestoreCall("PATCH", "publicProfiles/${session.uid}", session.idToken, JSONObject().put("fields", publicFields))
     val codeFields = JSONObject().put("uid", firestoreString(session.uid))
     firestoreCall("PATCH", "inviteCodes/$inviteCode", session.idToken, JSONObject().put("fields", codeFields))
 }
@@ -638,7 +640,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onLogou
 
     Header("پروفایل بازیکن")
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
     ) {
         val avatar = remember(photoUri) {
@@ -689,7 +691,23 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onLogou
     Text("ایمیل: " + (prefs.getString("email_" + phone, "—") ?: "—"), color = White, fontSize = 15.sp)
     Text("شماره موبایل: +$phone", color = White, fontSize = 15.sp)
     Spacer(Modifier.height(15.dp))
-    GameCard("کد دعوت اختصاصی", prefs.getString("inviteCode_" + phone, "—") ?: "—")
+    val ownInviteCode = prefs.getString("inviteCode_" + phone, "—") ?: "—"
+    GameCard("کد دعوت اختصاصی", ownInviteCode)
+    Button(
+        onClick = {
+            val share = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(android.content.Intent.EXTRA_TEXT, "به Mafia Online بپیوند! کد دعوت من: $ownInviteCode")
+            }
+            context.startActivity(android.content.Intent.createChooser(share, "دعوت دوستان"))
+        },
+        modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.buttonColors(containerColor = Purple)
+    ) { Text("دعوت دوستان و اشتراک‌گذاری کد") }
+    val cloudError = prefs.getString("cloudSyncError_" + phone, "") ?: ""
+    if (cloudError.isNotBlank()) Text("همگام‌سازی: $cloudError", color = Color(0xFFFF7777), fontSize = 12.sp)
+    val referralStatus = prefs.getString("referralStatus_" + phone, "") ?: ""
+    if (referralStatus.isNotBlank()) Text(referralStatus, color = Gold, fontSize = 13.sp)
     GameCard("سکه‌ها", prefs.getInt("coins_" + phone, 0).toString() + " سکه")
     GameCard("کد معرف ثبت‌شده", prefs.getString("usedInvite_" + phone, "بدون کد معرف")?.ifBlank { "بدون کد معرف" } ?: "بدون کد معرف")
     GameCard("سطح بازیکن", "سطح ۱")
