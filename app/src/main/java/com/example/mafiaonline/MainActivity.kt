@@ -141,8 +141,7 @@ fun MafiaApp() {
                     "بازی" -> RoomsPage()
                     "چت" -> ChatPage()
                     "فروشگاه" -> ShopPage()
-                    "پروفایل" -> ProfilePage { page = it }
-                    "پنل مدیریت" -> AdminPage()
+                    "پروفایل" -> ProfilePage()
                 }
             }
         }
@@ -214,7 +213,7 @@ fun ShopPage() {
 }
 
 @Composable
-fun ProfilePage(onNavigate: (String) -> Unit) {
+fun ProfilePage() {
     Header("پروفایل بازیکن")
     Text("👑 MafiaKing", color = Gold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
     Spacer(Modifier.height(15.dp))
@@ -222,34 +221,4 @@ fun ProfilePage(onNavigate: (String) -> Unit) {
     GameCard("سکه‌ها", "۰ سکه")
     GameCard("دوستان", "۰ دوست")
     GameCard("تنظیمات", "مدیریت حساب کاربری")
-    Spacer(Modifier.height(10.dp))
-    GameCard("🛡 پنل مدیریت", "پیش‌نمایش امکانات مدیریتی نسخه آزمایشی") {
-        onNavigate("پنل مدیریت")
-    }
-}
-
-@Composable
-fun AdminPage() {
-    Header("🛡 پنل مدیریت")
-    Text(
-        "پیش‌نمایش مدیریتی Mafia Online 0.2",
-        color = Gold,
-        fontSize = 15.sp,
-        fontWeight = FontWeight.Bold
-    )
-    Spacer(Modifier.height(8.dp))
-    GameCard("👥 مدیریت کاربران", "مشاهده کاربران، اخطار و مسدودسازی")
-    GameCard("🎮 مدیریت اتاق‌ها", "مشاهده و مدیریت اتاق‌های بازی")
-    GameCard("🛡 مدیران و ناظران", "تعیین نقش مدیر و Moderator")
-    GameCard("🚨 گزارش‌ها و شکایت‌ها", "بررسی گزارش‌های بازیکنان")
-    GameCard("🪙 مدیریت سکه و فروشگاه", "تنظیم آیتم‌ها، قیمت‌ها و موجودی")
-    GameCard("👑 مدیریت VIP", "سطوح ویژه و امکانات اعضا")
-    GameCard("🧾 تراکنش‌ها و خریدها", "بررسی سوابق خرید و پرداخت")
-    GameCard("📢 پیام همگانی", "ارسال اعلان برای بازیکنان")
-    Spacer(Modifier.height(10.dp))
-    Text(
-        "توجه: این صفحه فعلاً نمایشی است. برای فعال‌سازی واقعی و جلوگیری از دسترسی بازیکنان عادی، باید ورود مدیر، نقش‌های امن Firebase و قوانین دسترسی سرور پیاده‌سازی شوند.",
-        color = White,
-        fontSize = 12.sp
-    )
 }
