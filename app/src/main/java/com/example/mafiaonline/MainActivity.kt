@@ -1,6 +1,7 @@
 package com.example.mafiaonline
 
 import android.os.Bundle
+import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -14,6 +15,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 private val Background = Color(0xFF09070D)
 private val SurfaceDark = Color(0xFF171021)
@@ -21,6 +25,44 @@ private val Purple = Color(0xFF843BE8)
 private val Neon = Color(0xFFBD85FF)
 private val Gold = Color(0xFFE7B85B)
 private val White = Color(0xFFF1EAF8)
+
+private data class AppSettings(
+    val appName: String = "Mafia Online",
+    val primaryColor: String = "#843BE8",
+    val announcement: String = "به دنیای مافیا خوش آمدی!",
+    val showShop: Boolean = true,
+    val showChat: Boolean = true,
+    val bannerUrl: String = ""
+)
+
+private fun readString(fields: JSONObject, key: String, fallback: String): String =
+    fields.optJSONObject(key)?.optString("stringValue", fallback)?.takeIf { it.isNotBlank() } ?: fallback
+
+private fun readBoolean(fields: JSONObject, key: String, fallback: Boolean): Boolean =
+    fields.optJSONObject(key)?.optBoolean("booleanValue", fallback) ?: fallback
+
+private fun fetchAppSettings(): AppSettings {
+    val endpoint = "https://firestore.googleapis.com/v1/projects/mafia-online-2b4d6/databases/(default)/documents/publicSettings/app?key=AIzaSyDW4G4MSoXBuyXLXA0nSA8jVjOEncdmkBJ0"
+    val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = 10000
+        readTimeout = 10000
+    }
+    return try {
+        val response = connection.inputStream.bufferedReader().use { it.readText() }
+        val fields = JSONObject(response).optJSONObject("fields") ?: return AppSettings()
+        AppSettings(
+            appName = readString(fields, "appName", "Mafia Online"),
+            primaryColor = readString(fields, "primaryColor", "#843BE8"),
+            announcement = readString(fields, "announcement", "به دنیای مافیا خوش آمدی!"),
+            showShop = readBoolean(fields, "showShop", true),
+            showChat = readBoolean(fields, "showChat", true),
+            bannerUrl = readString(fields, "bannerUrl", "")
+        )
+    } finally {
+        connection.disconnect()
+    }
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,13 +74,38 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MafiaApp() {
     var page by remember { mutableStateOf("خانه") }
+    var settings by remember { mutableStateOf(AppSettings()) }
+    var accent by remember { mutableStateOf(Neon) }
+
+    LaunchedEffect(Unit) {
+        Thread {
+            val loaded = try { fetchAppSettings() } catch (_: Exception) { null }
+            if (loaded != null) {
+                runOnUiThread {
+                    settings = loaded
+                    accent = try { Color(AndroidColor.parseColor(loaded.primaryColor)) } catch (_: Exception) { Neon }
+                }
+            }
+        }.start()
+    }
+
+    val navigationItems = buildList {
+        add("خانه")
+        add("بازی")
+        if (settings.showChat) add("چت")
+        if (settings.showShop) add("فروشگاه")
+        add("پروفایل")
+    }
+
+    if (page == "چت" && !settings.showChat) page = "خانه"
+    if (page == "فروشگاه" && !settings.showShop) page = "خانه"
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Scaffold(
             containerColor = Background,
             bottomBar = {
                 NavigationBar(containerColor = SurfaceDark) {
-                    listOf("خانه", "بازی", "چت", "فروشگاه", "پروفایل").forEach { item ->
+                    navigationItems.forEach { item ->
                         NavigationBarItem(
                             selected = page == item,
                             onClick = { page = item },
@@ -56,9 +123,9 @@ fun MafiaApp() {
                             },
                             label = { Text(item) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Neon,
-                                selectedTextColor = Neon,
-                                indicatorColor = Purple.copy(alpha = 0.25f),
+                                selectedIconColor = accent,
+                                selectedTextColor = accent,
+                                indicatorColor = accent.copy(alpha = 0.22f),
                                 unselectedTextColor = White
                             )
                         )
@@ -70,7 +137,7 @@ fun MafiaApp() {
                 modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)
             ) {
                 when (page) {
-                    "خانه" -> HomePage { page = it }
+                    "خانه" -> HomePage(settings) { page = it }
                     "بازی" -> RoomsPage()
                     "چت" -> ChatPage()
                     "فروشگاه" -> ShopPage()
@@ -110,14 +177,14 @@ fun GameCard(title: String, description: String, onClick: () -> Unit = {}) {
 }
 
 @Composable
-fun HomePage(onNavigate: (String) -> Unit) {
-    Header("MAFIA ONLINE")
-    Text("به دنیای مافیا خوش آمدی!", color = White, fontSize = 20.sp)
+fun HomePage(settings: AppSettings, onNavigate: (String) -> Unit) {
+    Header(settings.appName.uppercase())
+    Text(settings.announcement, color = White, fontSize = 20.sp)
     Spacer(Modifier.height(18.dp))
     GameCard("🎮 اتاق‌های بازی", "ورود به بازی آنلاین") { onNavigate("بازی") }
     GameCard("🎙 اتاق صوتی", "گفت‌وگو با بازیکنان")
-    GameCard("💬 دوستان و چت", "ارتباط با دوستان") { onNavigate("چت") }
-    GameCard("🛍 فروشگاه", "خرید آواتار و استیکر") { onNavigate("فروشگاه") }
+    if (settings.showChat) GameCard("💬 دوستان و چت", "ارتباط با دوستان") { onNavigate("چت") }
+    if (settings.showShop) GameCard("🛍 فروشگاه", "خرید آواتار و استیکر") { onNavigate("فروشگاه") }
     GameCard("👤 پروفایل", "مشاهده حساب کاربری") { onNavigate("پروفایل") }
 }
 
