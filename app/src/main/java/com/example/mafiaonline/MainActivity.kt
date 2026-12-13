@@ -598,10 +598,12 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onLogou
     var cloudAvatar by remember(phone) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
     var uploadingPhoto by remember { mutableStateOf(false) }
     var photoError by remember { mutableStateOf("") }
-    LaunchedEffect(avatarUrl) {
-        if (!avatarUrl.isNullOrBlank() && photoUri.isNullOrBlank()) {
+    val currentAvatarUrl = avatarUrl
+    val hasLocalPhoto = !photoUri.isNullOrBlank()
+    LaunchedEffect(currentAvatarUrl, hasLocalPhoto) {
+        if (!currentAvatarUrl.isNullOrBlank() && !hasLocalPhoto) {
             cloudAvatar = withContext(Dispatchers.IO) {
-                try { android.graphics.BitmapFactory.decodeStream(java.net.URL(avatarUrl).openStream())?.asImageBitmap() }
+                try { android.graphics.BitmapFactory.decodeStream(java.net.URL(currentAvatarUrl).openStream())?.asImageBitmap() }
                 catch (_: Exception) { null }
             }
         }
