@@ -1,0 +1,70 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.uid == "dmSy451kaXNmoqlNnGplAEsHjFh1";
+    }
+
+    match /publicSettings/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /adminData/{document=**} {
+      allow read, write: if isAdmin();
+    }
+
+    // Private account data: only the account owner can read it.
+    // Coin balances and referral fields are intentionally excluded from client writes.
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+          "phone", "firstName", "lastName", "nickname",
+          "birthDate", "email", "inviteCode", "avatarUrl"
+        ]);
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "phone", "firstName", "lastName", "nickname",
+          "birthDate", "email", "inviteCode", "avatarUrl"
+        ]);
+      allow delete: if false;
+    }
+
+    // Public-facing profile fields only; never expose phone, email or birth date.
+    match /publicProfiles/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(["nickname", "avatarUrl"])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["nickname", "avatarUrl"]);
+      allow delete: if false;
+    }
+
+    // A user may claim a fresh invite code mapping only for their own UID.
+    match /inviteCodes/{code} {
+      allow read: if false;
+      allow create: if signedIn()
+        && !exists(/databases/$(database)/documents/inviteCodes/$(code))
+        && request.resource.data.keys().hasOnly(["uid"])
+        && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Referral claims and coin balances are server-managed only.
+    match /referralClaims/{uid} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
