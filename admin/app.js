@@ -11,7 +11,7 @@ const loginError=document.querySelector("#loginError");
 const saveStatus=document.querySelector("#saveStatus");
 const signedInAs=document.querySelector("#signedInAs");
 const missingConfig=Object.values(firebaseConfig).some(value=>typeof value!=="string"||value.startsWith("PASTE_"));
-let auth,settingsRef;
+let auth,settingsRef,currentUser=null;
 
 function showLogin(message=""){loginPanel.hidden=false;adminPanel.hidden=true;loginError.textContent=message;}
 function showAdmin(user){loginPanel.hidden=true;adminPanel.hidden=false;signedInAs.textContent=user.email||"مدیر";}
@@ -37,6 +37,7 @@ else{
  onAuthStateChanged(auth,async user=>{
   if(!user){showLogin();return;}
   if(user.uid!==ADMIN_UID){await signOut(auth);showLogin("این حساب اجازه ورود به پنل مدیریت را ندارد.");return;}
+  currentUser=user;
   showAdmin(user);
   try{await loadSettings();}catch(error){saveStatus.textContent="خطا در خواندن تنظیمات: "+error.message;}
  });
@@ -47,6 +48,34 @@ else{
   catch(error){loginError.textContent="ورود ناموفق بود: "+(error.code||error.message||"خطای ناشناخته");}
  });
  document.querySelector("#logoutBtn").addEventListener("click",()=>signOut(auth));
+ const aiImageForm=document.querySelector("#aiImageForm");
+ aiImageForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const prompt=document.querySelector("#aiImagePrompt").value.trim();
+  const button=document.querySelector("#aiGenerateBtn");
+  const status=document.querySelector("#aiImageStatus");
+  const resultBox=document.querySelector("#aiImageResult");
+  const image=document.querySelector("#aiGeneratedImage");
+  if(prompt.length<5||prompt.length>1000){status.textContent="توضیح تصویر باید بین ۵ تا ۱۰۰۰ نویسه باشد.";return;}
+  if(!currentUser){status.textContent="ابتدا دوباره وارد حساب مدیر شوید.";return;}
+  button.disabled=true;status.textContent="در حال ساخت تصویر؛ لطفاً صفحه را نبندید...";
+  resultBox.hidden=true;
+  try{
+   const token=await currentUser.getIdToken();
+   const response=await fetch("https://mafia-online-ai.erfanforozanfar.workers.dev/generate-image",{
+    method:"POST",
+    headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+    body:JSON.stringify({prompt})
+   });
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||"ساخت تصویر ناموفق بود.");
+   if(!data.imageBase64)throw new Error("تصویری از سرویس دریافت نشد.");
+   image.src="data:"+(data.mimeType||"image/png")+";base64,"+data.imageBase64;
+   resultBox.hidden=false;status.textContent="تصویر ساخته شد؛ این فقط پیش‌نمایش است.";
+  }catch(error){status.textContent="خطا: "+(error.message||"ارتباط با سرویس برقرار نشد.");}
+  finally{button.disabled=false;}
+ });
+
  settingsForm.addEventListener("submit",async event=>{
   event.preventDefault();saveStatus.textContent="در حال ذخیره...";
   const color=document.querySelector("#primaryColor").value.trim();
