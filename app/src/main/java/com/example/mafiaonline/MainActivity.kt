@@ -64,6 +64,96 @@ private fun fetchAppSettings(): AppSettings {
     }
 }
 
+private const val FIREBASE_API_KEY = "AIzaSyDW4G4MSoXBuyXLXA0nSA8jVjOEncdmkBJ0"
+private const val AUTH_PREFS = "mafia_auth"
+
+data class LoginSession(val phone: String, val idToken: String, val refreshToken: String)
+
+private fun normalizeIranPhone(raw: String): String? {
+    var digits = raw.filter { it.isDigit() }
+    if (digits.startsWith("0098")) digits = digits.drop(2)
+    if (digits.startsWith("0")) digits = "98" + digits.drop(1)
+    if (digits.startsWith("9") && digits.length == 10) digits = "98" + digits
+    return digits.takeIf { it.matches(Regex("989\\d{9}")) }
+}
+
+private fun phoneLoginEmail(phone: String) = "$phone@phone.mafia-online.invalid"
+
+private fun firebasePost(url: String, body: JSONObject): JSONObject {
+    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+        requestMethod = "POST"
+        connectTimeout = 15000
+        readTimeout = 15000
+        doOutput = true
+        setRequestProperty("Content-Type", "application/json")
+    }
+    return try {
+        connection.outputStream.bufferedWriter().use { it.write(body.toString()) }
+        val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+        val response = stream.bufferedReader().use { it.readText() }
+        val json = JSONObject(response)
+        if (connection.responseCode !in 200..299) {
+            val code = json.optJSONObject("error")?.optString("message", "خطای ورود") ?: "خطای ورود"
+            throw IllegalStateException(
+                when {
+                    code.contains("EMAIL_EXISTS") -> "این شماره قبلاً ثبت‌نام شده است؛ وارد حساب شوید."
+                    code.contains("INVALID_LOGIN_CREDENTIALS") || code.contains("EMAIL_NOT_FOUND") || code.contains("INVALID_PASSWORD") -> "شماره یا رمز عبور اشتباه است."
+                    code.contains("WEAK_PASSWORD") -> "رمز عبور باید حداقل ۶ کاراکتر باشد."
+                    code.contains("OPERATION_NOT_ALLOWED") -> "ورود با ایمیل و رمز عبور در Firebase فعال نشده است."
+                    code.contains("TOO_MANY_ATTEMPTS") -> "تلاش‌های زیادی انجام شده؛ کمی بعد دوباره امتحان کنید."
+                    else -> "خطای سرویس ورود: $code"
+                }
+            )
+        }
+        json
+    } finally {
+        connection.disconnect()
+    }
+}
+
+private fun createOrLogin(phone: String, password: String, create: Boolean): LoginSession {
+    val normalized = normalizeIranPhone(phone) ?: throw IllegalArgumentException("شماره موبایل ایران را به‌صورت 09xxxxxxxxx وارد کنید.")
+    if (password.length < 6) throw IllegalArgumentException("رمز عبور باید حداقل ۶ کاراکتر باشد.")
+    val action = if (create) "signUp" else "signInWithPassword"
+    val body = JSONObject()
+        .put("email", phoneLoginEmail(normalized))
+        .put("password", password)
+        .put("returnSecureToken", true)
+    val result = firebasePost("https://identitytoolkit.googleapis.com/v1/accounts:$action?key=$FIREBASE_API_KEY", body)
+    return LoginSession(normalized, result.getString("idToken"), result.getString("refreshToken"))
+}
+
+private fun refreshSession(phone: String, refreshToken: String): LoginSession {
+    val connection = (URL("https://securetoken.googleapis.com/v1/token?key=$FIREBASE_API_KEY").openConnection() as HttpURLConnection).apply {
+        requestMethod = "POST"
+        connectTimeout = 15000
+        readTimeout = 15000
+        doOutput = true
+        setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+    }
+    return try {
+        val body = "grant_type=refresh_token&refresh_token=" + java.net.URLEncoder.encode(refreshToken, "UTF-8")
+        connection.outputStream.bufferedWriter().use { it.write(body) }
+        val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+        val json = JSONObject(stream.bufferedReader().use { it.readText() })
+        if (connection.responseCode !in 200..299) throw IllegalStateException("نشست قبلی منقضی شده است؛ دوباره وارد شوید.")
+        LoginSession(phone, json.getString("id_token"), json.getString("refresh_token"))
+    } finally {
+        connection.disconnect()
+    }
+}
+
+private fun saveSession(context: android.content.Context, session: LoginSession) {
+    context.getSharedPreferences(AUTH_PREFS, android.content.Context.MODE_PRIVATE).edit()
+        .putString("phone", session.phone)
+        .putString("refreshToken", session.refreshToken)
+        .apply()
+}
+
+private fun clearSession(context: android.content.Context) {
+    context.getSharedPreferences(AUTH_PREFS, android.content.Context.MODE_PRIVATE).edit().clear().apply()
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -73,11 +163,26 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun MafiaApp() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var session by remember { mutableStateOf<LoginSession?>(null) }
+    var checkingSession by remember { mutableStateOf(true) }
     var page by remember { mutableStateOf("خانه") }
     var settings by remember { mutableStateOf(AppSettings()) }
     var accent by remember { mutableStateOf(Neon) }
 
     LaunchedEffect(Unit) {
+        Thread {
+            val prefs = context.getSharedPreferences(AUTH_PREFS, android.content.Context.MODE_PRIVATE)
+            val phone = prefs.getString("phone", null)
+            val refresh = prefs.getString("refreshToken", null)
+            val restored = if (phone != null && refresh != null) try { refreshSession(phone, refresh) } catch (_: Exception) { null } else null
+            if (restored != null) saveSession(context, restored) else if (phone != null) clearSession(context)
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                session = restored
+                checkingSession = false
+            }
+        }.start()
+
         Thread {
             val loaded = try { fetchAppSettings() } catch (_: Exception) { null }
             if (loaded != null) {
@@ -87,6 +192,24 @@ fun MafiaApp() {
                 }
             }
         }.start()
+    }
+
+    if (checkingSession) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                CircularProgressIndicator(color = Neon)
+            }
+        }
+        return
+    }
+
+    if (session == null) {
+        AuthPage(accent = accent) { phone, password, create ->
+            val result = createOrLogin(phone, password, create)
+            saveSession(context, result)
+            session = result
+        }
+        return
     }
 
     val navigationItems = buildList {
@@ -141,8 +264,94 @@ fun MafiaApp() {
                     "بازی" -> RoomsPage()
                     "چت" -> ChatPage()
                     "فروشگاه" -> ShopPage()
-                    "پروفایل" -> ProfilePage()
+                    "پروفایل" -> ProfilePage(session!!.phone) {
+                        clearSession(context)
+                        session = null
+                    }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun AuthPage(accent: Color, onAuthenticate: (String, String, Boolean) -> Unit) {
+    var phone by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var createAccount by remember { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("MAFIA ONLINE", color = Neon, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Text(if (createAccount) "ساخت حساب کاربری" else "ورود به حساب", color = White, fontSize = 21.sp)
+                Text("فقط شماره موبایل ایران؛ بدون پیامک", color = Gold, fontSize = 14.sp)
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it; error = "" },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("شماره موبایل (مثلاً 09123456789)") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it; error = "" },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("رمز عبور") },
+                    singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation()
+                )
+                if (createAccount) {
+                    OutlinedTextField(
+                        value = confirmPassword,
+                        onValueChange = { confirmPassword = it; error = "" },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("تکرار رمز عبور") },
+                        singleLine = true,
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation()
+                    )
+                }
+                if (error.isNotBlank()) Text(error, color = Color(0xFFFF7777), fontSize = 13.sp)
+                Button(
+                    onClick = {
+                        if (createAccount && password != confirmPassword) {
+                            error = "تکرار رمز عبور یکسان نیست."
+                        } else {
+                            busy = true
+                            error = ""
+                            Thread {
+                                try {
+                                    val result = createOrLogin(phone, password, createAccount)
+                                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                        busy = false
+                                        onAuthenticate(result.phone, password, createAccount)
+                                    }
+                                } catch (e: Exception) {
+                                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                        busy = false
+                                        error = e.message ?: "ارتباط برقرار نشد؛ دوباره تلاش کنید."
+                                    }
+                                }
+                            }.start()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !busy,
+                    colors = ButtonDefaults.buttonColors(containerColor = accent)
+                ) {
+                    if (busy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = White, strokeWidth = 2.dp)
+                    else Text(if (createAccount) "ثبت‌نام" else "ورود")
+                }
+                TextButton(onClick = { createAccount = !createAccount; error = "" }) {
+                    Text(if (createAccount) "قبلاً حساب دارم؛ ورود" else "حساب ندارم؛ ثبت‌نام", color = Neon)
+                }
+                Text("شماره تلفن از طریق پیامک تأیید نمی‌شود. رمز عبور را فراموش نکنید.", color = White.copy(alpha = 0.65f), fontSize = 12.sp)
             }
         }
     }
@@ -213,12 +422,17 @@ fun ShopPage() {
 }
 
 @Composable
-fun ProfilePage() {
+fun ProfilePage(phone: String, onLogout: () -> Unit) {
     Header("پروفایل بازیکن")
-    Text("👑 MafiaKing", color = Gold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    Text("حساب کاربری", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    Text("شماره موبایل: +$phone", color = White, fontSize = 15.sp)
     Spacer(Modifier.height(15.dp))
     GameCard("سطح بازیکن", "سطح ۱")
     GameCard("سکه‌ها", "۰ سکه")
     GameCard("دوستان", "۰ دوست")
     GameCard("تنظیمات", "مدیریت حساب کاربری")
+    Spacer(Modifier.height(16.dp))
+    Button(onClick = onLogout, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B3030))) {
+        Text("خروج از حساب")
+    }
 }
