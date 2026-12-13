@@ -22,6 +22,32 @@ function setFormValues(data={}) {
  document.querySelector("#announcement").value=data.announcement??"";
  document.querySelector("#showShop").checked=data.showShop??true;
  document.querySelector("#showChat").checked=data.showChat??true;
+ syncDesignPreview();
+}
+function syncDesignPreview(){
+ const name=document.querySelector("#appName").value.trim()||"Mafia Online";
+ const color=document.querySelector("#primaryColor").value.trim()||"#843BE8";
+ const announcement=document.querySelector("#announcement").value.trim()||"به دنیای مافیا خوش آمدی!";
+ const banner=document.querySelector("#bannerUrl").value.trim();
+ document.querySelector("#previewName").textContent=name.toUpperCase();
+ document.querySelector("#previewAnnouncement").textContent=announcement;
+ document.querySelector("#previewName").style.color=color;
+ document.querySelector(".preview-mark").style.color=color;
+ document.querySelector(".preview-banner").style.borderColor=color;
+ document.querySelectorAll(".preview-action b").forEach(el=>el.style.color=color);
+ const bannerImage=document.querySelector("#previewBannerImage");
+ const bannerFallback=document.querySelector("#previewBanner");
+ if(banner){
+  bannerImage.src=banner;bannerImage.hidden=false;bannerFallback.hidden=true;
+ }else{
+  bannerImage.removeAttribute("src");bannerImage.hidden=true;bannerFallback.hidden=false;
+ }
+ const shop=document.querySelector("#showShop").checked;
+ const chat=document.querySelector("#showChat").checked;
+ document.querySelector("#previewShop").hidden=!shop;
+ document.querySelector("#previewNavShop").hidden=!shop;
+ document.querySelector("#previewChat").hidden=!chat;
+ document.querySelector("#previewNavChat").hidden=!chat;
 }
 async function loadSettings(){const snapshot=await getDoc(settingsRef);setFormValues(snapshot.exists()?snapshot.data():{});}
 function openPage(name){
@@ -30,6 +56,20 @@ function openPage(name){
 }
 document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>openPage(button.dataset.page)));
 document.querySelectorAll("[data-goto]").forEach(button=>button.addEventListener("click",()=>openPage(button.dataset.goto)));
+["appName","primaryColor","announcement","bannerUrl","showShop","showChat"].forEach(id=>{
+ const field=document.querySelector("#"+id);
+ field.addEventListener("input",syncDesignPreview);
+ field.addEventListener("change",syncDesignPreview);
+});
+document.querySelectorAll("[data-color]").forEach(button=>button.addEventListener("click",()=>{
+ document.querySelector("#primaryColor").value=button.dataset.color;
+ syncDesignPreview();
+}));
+document.querySelector("#previewBannerImage").addEventListener("error",()=>{
+ document.querySelector("#previewBannerImage").hidden=true;
+ document.querySelector("#previewBanner").hidden=false;
+});
+
 
 if(missingConfig){showLogin("ابتدا فایل admin/firebase-config.js را با تنظیمات Web app در Firebase تکمیل کنید.");loginForm.querySelector("button").disabled=true;}
 else{
