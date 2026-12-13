@@ -1,13 +1,14 @@
-// مقادیر این فایل را از Firebase Console > Project settings > Your apps > Web app بردارید.
-// این فایل فقط شامل تنظیمات عمومی Firebase است؛ هرگز کلید Service Account را اینجا قرار ندهید.
+// Firebase Web configuration for Mafia Online Admin
+// These values identify the Firebase web app; do not put service-account secrets here.
 export const firebaseConfig = {
-  apiKey: "PASTE_WEB_API_KEY_HERE",
-  authDomain: "mafia-online.firebaseapp.com",
-  projectId: "mafia-online",
-  storageBucket: "mafia-online.firebasestorage.app",
-  messagingSenderId: "PASTE_MESSAGING_SENDER_ID_HERE",
-  appId: "PASTE_WEB_APP_ID_HERE"
+  apiKey: "AIzaSyDWG4MSoXBuyXLXA0nSA8jVjOEncdmkBJ0",
+  authDomain: "mafia-online-2b4d6.firebaseapp.com",
+  projectId: "mafia-online-2b4d6",
+  storageBucket: "mafia-online-2b4d6.firebasestorage.app",
+  messagingSenderId: "212807566710",
+  appId: "1:212807566710:web:c750dd78697c95ba7b2657",
+  measurementId: "G-PXRS053YPJ"
 };
 
-// دفاع تکمیلی در رابط کاربری؛ کنترل اصلی دسترسی در Firestore Rules انجام می‌شود.
+// UI-level admin check; enforce access in Firebase Security Rules too.
 export const ADMIN_UID = "dmSy451kaXNmoqlNnGplAEsHjFh1";
