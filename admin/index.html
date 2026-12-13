@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09070d">
+  <title>مدیریت Mafia Online</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="brand">
+      <div class="brand-mark">♠</div>
+      <div><h1>MAFIA ONLINE</h1><p>پنل مدیریت</p></div>
+    </header>
+
+    <section id="loginPanel" class="panel narrow">
+      <h2>ورود مدیر</h2>
+      <p class="muted">این صفحه فقط برای مدیر اصلی است. امکان ثبت‌نام عمومی وجود ندارد.</p>
+      <form id="loginForm">
+        <label>ایمیل مدیر<input id="email" type="email" autocomplete="username" required></label>
+        <label>رمز عبور<input id="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit">ورود امن</button>
+        <p id="loginError" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="adminPanel" class="panel" hidden>
+      <div class="topline"><div><h2>تنظیمات برنامه</h2><p id="signedInAs" class="muted"></p></div><button id="logoutBtn" class="secondary" type="button">خروج</button></div>
+      <form id="settingsForm" class="settings-grid">
+        <label>نام برنامه<input id="appName" maxlength="40" required></label>
+        <label>رنگ اصلی (HEX)<input id="primaryColor" type="text" pattern="#[0-9A-Fa-f]{6}" placeholder="#843BE8"></label>
+        <label class="wide">آدرس تصویر بنر<input id="bannerUrl" type="url" placeholder="https://..."></label>
+        <label class="wide">پیام صفحه اصلی<textarea id="announcement" rows="3" maxlength="300"></textarea></label>
+        <label class="check"><input id="showShop" type="checkbox"> نمایش فروشگاه</label>
+        <label class="check"><input id="showChat" type="checkbox"> نمایش چت</label>
+        <div class="wide actions"><button type="submit">ذخیره تنظیمات</button><span id="saveStatus" class="muted" aria-live="polite"></span></div>
+      </form>
+      <p class="footnote">تنظیمات در Firestore / publicSettings / app ذخیره می‌شوند. تا زمانی که اپ اندروید به این سند متصل نشود، تغییرات در اپ نمایش داده نمی‌شوند.</p>
+    </section>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
