@@ -19,8 +19,7 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
-    // Private account data: only the account owner can read it.
-    // Coin balances and referral fields are intentionally excluded from client writes.
+    // Private account data. Coin balances and referral claims are server-managed.
     match /users/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow create: if signedIn()
@@ -38,7 +37,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Public-facing profile fields only; never expose phone, email or birth date.
+    // Public profile fields only; private contact details stay hidden.
     match /publicProfiles/{uid} {
       allow read: if signedIn();
       allow create: if signedIn()
@@ -50,7 +49,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // A user may claim a fresh invite code mapping only for their own UID.
+    // Users may create their own invite-code mapping only.
     match /inviteCodes/{code} {
       allow read: if false;
       allow create: if signedIn()
@@ -60,34 +59,16 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-
-    // Public gallery metadata: signed-in users can view; only owner can add or remove their photos.
+    // Gallery records are visible to signed-in users; owners manage their own records.
     match /publicGallery/{photoDoc} {
       allow read: if signedIn();
       allow create: if signedIn()
-        && photoDoc.matches('^' + request.auth.uid + '_.*
-    match /referralClaims/{uid} {
-      allow read, write: if false;
-    }
-
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-})
+        && photoDoc.matches('^' + request.auth.uid + '_.*$')
         && request.resource.data.keys().hasOnly(["uid", "url", "photoId", "createdAt"])
         && request.resource.data.uid == request.auth.uid;
       allow update: if false;
-      allow delete: if signedIn() && photoDoc.matches('^' + request.auth.uid + '_.*
-    match /referralClaims/{uid} {
-      allow read, write: if false;
-    }
-
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-});
+      allow delete: if signedIn()
+        && photoDoc.matches('^' + request.auth.uid + '_.*$');
     }
 
     // Referral claims and coin balances are server-managed only.
