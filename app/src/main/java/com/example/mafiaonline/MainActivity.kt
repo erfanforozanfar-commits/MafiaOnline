@@ -205,8 +205,10 @@ private fun saveCloudProfile(session: LoginSession, firstName: String, lastName:
     firestoreCall("PATCH", "users/${session.uid}", session.idToken, JSONObject().put("fields", fields))
     val publicFields = JSONObject().put("nickname", firestoreString(nickname)).put("avatarUrl", firestoreString(avatarUrl))
     firestoreCall("PATCH", "publicProfiles/${session.uid}", session.idToken, JSONObject().put("fields", publicFields))
-    val codeFields = JSONObject().put("uid", firestoreString(session.uid))
-    firestoreCall("PATCH", "inviteCodes/$inviteCode", session.idToken, JSONObject().put("fields", codeFields))
+    if (inviteCode.isNotBlank()) {
+        val codeFields = JSONObject().put("uid", firestoreString(session.uid))
+        firestoreCall("PATCH", "inviteCodes/$inviteCode", session.idToken, JSONObject().put("fields", codeFields))
+    }
 }
 
 private fun syncCloudProfileToLocal(session: LoginSession, context: android.content.Context) {
@@ -251,8 +253,11 @@ private fun redeemReferral(session: LoginSession, code: String, context: android
 }
 
 private fun uploadProfilePhoto(context: android.content.Context, session: LoginSession, uri: android.net.Uri): String {
-    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+    val bitmap = context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it) }
         ?: throw IllegalStateException("خواندن عکس انتخاب‌شده ممکن نیست.")
+    val output = java.io.ByteArrayOutputStream()
+    bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, output)
+    val bytes = output.toByteArray()
     if (bytes.size > 5 * 1024 * 1024) throw IllegalStateException("حجم عکس باید کمتر از ۵ مگابایت باشد.")
     val objectName = java.net.URLEncoder.encode("avatars/${session.uid}.jpg", "UTF-8")
     val url = URL("https://firebasestorage.googleapis.com/v0/b/$FIREBASE_BUCKET/o?uploadType=media&name=$objectName")
