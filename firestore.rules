@@ -60,6 +60,36 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+
+    // Public gallery metadata: signed-in users can view; only owner can add or remove their photos.
+    match /publicGallery/{photoDoc} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && photoDoc.matches('^' + request.auth.uid + '_.*
+    match /referralClaims/{uid} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+})
+        && request.resource.data.keys().hasOnly(["uid", "url", "photoId", "createdAt"])
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if false;
+      allow delete: if signedIn() && photoDoc.matches('^' + request.auth.uid + '_.*
+    match /referralClaims/{uid} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+});
+    }
+
     // Referral claims and coin balances are server-managed only.
     match /referralClaims/{uid} {
       allow read, write: if false;
