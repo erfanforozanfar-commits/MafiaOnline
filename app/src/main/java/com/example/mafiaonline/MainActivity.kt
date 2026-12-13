@@ -161,6 +161,88 @@ private fun clearSession(context: android.content.Context) {
     context.getSharedPreferences(AUTH_PREFS, android.content.Context.MODE_PRIVATE).edit().clear().apply()
 }
 
+private const val FIREBASE_PROJECT_ID = "mafia-online-2b4d6"
+private const val FIREBASE_BUCKET = "mafia-online-2b4d6.firebasestorage.app"
+
+private fun firestoreCall(method: String, documentPath: String, token: String, body: JSONObject? = null): JSONObject {
+    val url = URL("https://firestore.googleapis.com/v1/projects/$FIREBASE_PROJECT_ID/databases/(default)/documents/$documentPath?key=$FIREBASE_API_KEY")
+    val connection = (url.openConnection() as HttpURLConnection).apply {
+        requestMethod = method
+        connectTimeout = 15000
+        readTimeout = 15000
+        setRequestProperty("Authorization", "Bearer $token")
+        setRequestProperty("Content-Type", "application/json")
+        if (body != null) doOutput = true
+    }
+    return try {
+        if (body != null) connection.outputStream.bufferedWriter().use { it.write(body.toString()) }
+        val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+        val text = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
+        if (connection.responseCode !in 200..299) throw IllegalStateException("ذخیره اطلاعات آنلاین ناموفق بود: $text")
+        if (text.isBlank()) JSONObject() else JSONObject(text)
+    } finally { connection.disconnect() }
+}
+
+private fun firestoreString(value: String) = JSONObject().put("stringValue", value)
+
+private fun saveCloudProfile(session: LoginSession, firstName: String, lastName: String, nickname: String, birthDate: String, email: String, inviteCode: String) {
+    val fields = JSONObject()
+        .put("phone", firestoreString(session.phone))
+        .put("firstName", firestoreString(firstName))
+        .put("lastName", firestoreString(lastName))
+        .put("nickname", firestoreString(nickname))
+        .put("birthDate", firestoreString(birthDate))
+        .put("email", firestoreString(email))
+        .put("inviteCode", firestoreString(inviteCode))
+        .put("avatarUrl", firestoreString(""))
+    firestoreCall("PATCH", "users/\${session.uid}", session.idToken, JSONObject().put("fields", fields))
+    val codeFields = JSONObject().put("uid", firestoreString(session.uid))
+    firestoreCall("PATCH", "inviteCodes/$inviteCode", session.idToken, JSONObject().put("fields", codeFields))
+}
+
+private fun syncCloudProfileToLocal(session: LoginSession, context: android.content.Context) {
+    val doc = firestoreCall("GET", "users/\${session.uid}", session.idToken)
+    val fields = doc.optJSONObject("fields") ?: return
+    fun value(key: String) = fields.optJSONObject(key)?.optString("stringValue", "") ?: ""
+    val prefs = context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE)
+    prefs.edit()
+        .putString("firstName_" + session.phone, value("firstName"))
+        .putString("lastName_" + session.phone, value("lastName"))
+        .putString("nickname_" + session.phone, value("nickname"))
+        .putString("birthDate_" + session.phone, value("birthDate"))
+        .putString("email_" + session.phone, value("email"))
+        .putString("inviteCode_" + session.phone, value("inviteCode"))
+        .putString("avatarUrl_" + session.phone, value("avatarUrl"))
+        .apply()
+}
+
+private fun uploadProfilePhoto(context: android.content.Context, session: LoginSession, uri: android.net.Uri): String {
+    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+        ?: throw IllegalStateException("خواندن عکس انتخاب‌شده ممکن نیست.")
+    if (bytes.size > 5 * 1024 * 1024) throw IllegalStateException("حجم عکس باید کمتر از ۵ مگابایت باشد.")
+    val objectName = java.net.URLEncoder.encode("avatars/\${session.uid}.jpg", "UTF-8")
+    val url = URL("https://firebasestorage.googleapis.com/v0/b/$FIREBASE_BUCKET/o?uploadType=media&name=$objectName")
+    val connection = (url.openConnection() as HttpURLConnection).apply {
+        requestMethod = "POST"
+        connectTimeout = 20000
+        readTimeout = 20000
+        doOutput = true
+        setRequestProperty("Authorization", "Bearer \${session.idToken}")
+        setRequestProperty("Content-Type", "image/jpeg")
+    }
+    val result = try {
+        connection.outputStream.use { it.write(bytes) }
+        val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+        val text = stream.bufferedReader().use { it.readText() }
+        if (connection.responseCode !in 200..299) throw IllegalStateException("بارگذاری عکس ناموفق بود: $text")
+        JSONObject(text)
+    } finally { connection.disconnect() }
+    val token = result.optString("downloadTokens")
+    if (token.isBlank()) throw IllegalStateException("لینک دریافت عکس از فضای ابری ساخته نشد.")
+    return "https://firebasestorage.googleapis.com/v0/b/$FIREBASE_BUCKET/o/$objectName?alt=media&token=$token"
+}
+
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
