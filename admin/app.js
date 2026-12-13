@@ -1,0 +1,120 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
+
+const loginPanel = document.querySelector("#loginPanel");
+const adminPanel = document.querySelector("#adminPanel");
+const loginForm = document.querySelector("#loginForm");
+const settingsForm = document.querySelector("#settingsForm");
+const loginError = document.querySelector("#loginError");
+const saveStatus = document.querySelector("#saveStatus");
+const signedInAs = document.querySelector("#signedInAs");
+
+const missingConfig = Object.values(firebaseConfig).some(value =>
+  typeof value !== "string" || value.startsWith("PASTE_")
+);
+
+let auth;
+let db;
+let settingsRef;
+
+function showLogin(message = "") {
+  loginPanel.hidden = false;
+  adminPanel.hidden = true;
+  loginError.textContent = message;
+}
+
+function showAdmin(user) {
+  loginPanel.hidden = true;
+  adminPanel.hidden = false;
+  signedInAs.textContent = user.email || "مدیر";
+}
+
+function setFormValues(data = {}) {
+  document.querySelector("#appName").value = data.appName ?? "Mafia Online";
+  document.querySelector("#primaryColor").value = data.primaryColor ?? "#843BE8";
+  document.querySelector("#bannerUrl").value = data.bannerUrl ?? "";
+  document.querySelector("#announcement").value = data.announcement ?? "";
+  document.querySelector("#showShop").checked = data.showShop ?? true;
+  document.querySelector("#showChat").checked = data.showChat ?? true;
+}
+
+async function loadSettings() {
+  const snapshot = await getDoc(settingsRef);
+  setFormValues(snapshot.exists() ? snapshot.data() : {});
+}
+
+if (missingConfig) {
+  showLogin("ابتدا فایل admin/firebase-config.js را با تنظیمات Web app در Firebase تکمیل کنید.");
+  loginForm.querySelector("button").disabled = true;
+} else {
+  const app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = getFirestore(app);
+  settingsRef = doc(db, "publicSettings", "app");
+
+  onAuthStateChanged(auth, async user => {
+    if (!user) {
+      showLogin();
+      return;
+    }
+    if (user.uid !== ADMIN_UID) {
+      await signOut(auth);
+      showLogin("این حساب اجازه ورود به پنل مدیریت را ندارد.");
+      return;
+    }
+    showAdmin(user);
+    try {
+      await loadSettings();
+    } catch (error) {
+      saveStatus.textContent = "خطا در خواندن تنظیمات: " + error.message;
+    }
+  });
+
+  loginForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    loginError.textContent = "";
+    const email = document.querySelector("#email").value.trim();
+    const password = document.querySelector("#password").value;
+    try {
+      const credential = await signInWithEmailAndPassword(auth, email, password);
+      if (credential.user.uid !== ADMIN_UID) {
+        await signOut(auth);
+        showLogin("این حساب مدیر اصلی نیست.");
+      }
+    } catch (error) {
+      loginError.textContent = "ورود ناموفق بود. ایمیل و رمز عبور را بررسی کنید.";
+    }
+  });
+
+  document.querySelector("#logoutBtn").addEventListener("click", () => signOut(auth));
+
+  settingsForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    saveStatus.textContent = "در حال ذخیره...";
+    const color = document.querySelector("#primaryColor").value.trim();
+    if (color && !/^#[0-9a-fA-F]{6}$/.test(color)) {
+      saveStatus.textContent = "رنگ باید به شکل #843BE8 باشد.";
+      return;
+    }
+    try {
+      await setDoc(settingsRef, {
+        appName: document.querySelector("#appName").value.trim(),
+        primaryColor: color || "#843BE8",
+        bannerUrl: document.querySelector("#bannerUrl").value.trim(),
+        announcement: document.querySelector("#announcement").value.trim(),
+        showShop: document.querySelector("#showShop").checked,
+        showChat: document.querySelector("#showChat").checked,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      saveStatus.textContent = "تنظیمات با موفقیت ذخیره شد.";
+    } catch (error) {
+      saveStatus.textContent = "ذخیره انجام نشد؛ اتصال و قوانین Firestore را بررسی کنید.";
+    }
+  });
+}
