@@ -197,13 +197,13 @@ private fun saveCloudProfile(session: LoginSession, firstName: String, lastName:
         .put("email", firestoreString(email))
         .put("inviteCode", firestoreString(inviteCode))
         .put("avatarUrl", firestoreString(avatarUrl))
-    firestoreCall("PATCH", "users/\${session.uid}", session.idToken, JSONObject().put("fields", fields))
+    firestoreCall("PATCH", "users/${session.uid}", session.idToken, JSONObject().put("fields", fields))
     val codeFields = JSONObject().put("uid", firestoreString(session.uid))
     firestoreCall("PATCH", "inviteCodes/$inviteCode", session.idToken, JSONObject().put("fields", codeFields))
 }
 
 private fun syncCloudProfileToLocal(session: LoginSession, context: android.content.Context) {
-    val doc = firestoreCall("GET", "users/\${session.uid}", session.idToken)
+    val doc = firestoreCall("GET", "users/${session.uid}", session.idToken)
     val fields = doc.optJSONObject("fields") ?: return
     fun value(key: String) = fields.optJSONObject(key)?.optString("stringValue", "") ?: ""
     val prefs = context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE)
@@ -225,7 +225,7 @@ private fun redeemReferral(session: LoginSession, code: String, context: android
         connectTimeout = 20000
         readTimeout = 20000
         doOutput = true
-        setRequestProperty("Authorization", "Bearer \${session.idToken}")
+        setRequestProperty("Authorization", "Bearer ${session.idToken}")
         setRequestProperty("Content-Type", "application/json")
     }
     try {
@@ -246,14 +246,14 @@ private fun uploadProfilePhoto(context: android.content.Context, session: LoginS
     val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
         ?: throw IllegalStateException("خواندن عکس انتخاب‌شده ممکن نیست.")
     if (bytes.size > 5 * 1024 * 1024) throw IllegalStateException("حجم عکس باید کمتر از ۵ مگابایت باشد.")
-    val objectName = java.net.URLEncoder.encode("avatars/\${session.uid}.jpg", "UTF-8")
+    val objectName = java.net.URLEncoder.encode("avatars/${session.uid}.jpg", "UTF-8")
     val url = URL("https://firebasestorage.googleapis.com/v0/b/$FIREBASE_BUCKET/o?uploadType=media&name=$objectName")
     val connection = (url.openConnection() as HttpURLConnection).apply {
         requestMethod = "POST"
         connectTimeout = 20000
         readTimeout = 20000
         doOutput = true
-        setRequestProperty("Authorization", "Bearer \${session.idToken}")
+        setRequestProperty("Authorization", "Bearer ${session.idToken}")
         setRequestProperty("Content-Type", "image/jpeg")
     }
     val result = try {
