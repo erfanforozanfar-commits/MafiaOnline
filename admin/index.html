@@ -17,7 +17,7 @@
     <section id="loginPanel" class="panel narrow">
       <h2>ورود مدیر</h2>
       <p class="muted">این صفحه فقط برای مدیر اصلی است. امکان ثبت‌نام عمومی وجود ندارد.</p>
-      <form id="loginForm">
+      <form id="loginForm" onsubmit="return false;">
         <label>ایمیل مدیر<input id="email" type="email" autocomplete="username" required></label>
         <label>رمز عبور<input id="password" type="password" autocomplete="current-password" required></label>
         <button type="submit">ورود امن</button>
@@ -39,6 +39,16 @@
       <p class="footnote">تنظیمات در Firestore / publicSettings / app ذخیره می‌شوند. تا زمانی که اپ اندروید به این سند متصل نشود، تغییرات در اپ نمایش داده نمی‌شوند.</p>
     </section>
   </main>
+  <script>
+    window.addEventListener("error", function (event) {
+      var box = document.getElementById("loginError");
+      if (box) box.textContent = "خطای اجرای پنل: " + (event.message || "بارگذاری فایل‌ها ناموفق بود.");
+    });
+    window.addEventListener("unhandledrejection", function (event) {
+      var box = document.getElementById("loginError");
+      if (box) box.textContent = "خطای اتصال پنل: " + String(event.reason || "خطای ناشناخته");
+    });
+  </script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
