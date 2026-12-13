@@ -4,7 +4,12 @@ import android.os.Bundle
 import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -263,7 +268,7 @@ fun MafiaApp() {
                     "بازی" -> RoomsPage()
                     "چت" -> ChatPage()
                     "فروشگاه" -> ShopPage()
-                    "پروفایل" -> ProfilePage(session!!.phone) {
+                    "پروفایل" -> ProfilePage(session!!.phone, context) {
                         clearSession(context)
                         session = null
                     }
@@ -421,8 +426,67 @@ fun ShopPage() {
 }
 
 @Composable
-fun ProfilePage(phone: String, onLogout: () -> Unit) {
+fun ProfilePage(phone: String, context: android.content.Context, onLogout: () -> Unit) {
+    val prefs = remember(phone) {
+        context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE)
+    }
+    var photoUri by remember(phone) { mutableStateOf(prefs.getString("photoUri_$phone", null)) }
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Exception) { }
+            photoUri = uri.toString()
+            prefs.edit().putString("photoUri_$phone", photoUri).apply()
+        }
+    }
+
     Header("پروفایل بازیکن")
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+    ) {
+        val avatar = remember(photoUri) {
+            try {
+                photoUri?.let { uri ->
+                    context.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use {
+                        android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap()
+                    }
+                }
+            } catch (_: Exception) { null }
+        }
+        if (avatar != null) {
+            Image(
+                bitmap = avatar,
+                contentDescription = "تصویر پروفایل",
+                modifier = Modifier.size(112.dp),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Surface(
+                modifier = Modifier.size(112.dp),
+                shape = RoundedCornerShape(56.dp),
+                color = SurfaceDark
+            ) {
+                Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    Text("👤", fontSize = 48.sp)
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Button(
+            onClick = { photoPicker.launch(arrayOf("image/*")) },
+            colors = ButtonDefaults.buttonColors(containerColor = Purple)
+        ) {
+            Text(if (photoUri == null) "انتخاب عکس از گالری" else "تغییر عکس پروفایل")
+        }
+    }
+    Spacer(Modifier.height(18.dp))
     Text("حساب کاربری", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     Text("شماره موبایل: +$phone", color = White, fontSize = 15.sp)
     Spacer(Modifier.height(15.dp))
