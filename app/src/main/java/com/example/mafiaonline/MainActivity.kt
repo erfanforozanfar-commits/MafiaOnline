@@ -185,7 +185,7 @@ private fun firestoreCall(method: String, documentPath: String, token: String, b
 
 private fun firestoreString(value: String) = JSONObject().put("stringValue", value)
 
-private fun saveCloudProfile(session: LoginSession, firstName: String, lastName: String, nickname: String, birthDate: String, email: String, inviteCode: String) {
+private fun saveCloudProfile(session: LoginSession, firstName: String, lastName: String, nickname: String, birthDate: String, email: String, inviteCode: String, avatarUrl: String = "") {
     val fields = JSONObject()
         .put("phone", firestoreString(session.phone))
         .put("firstName", firestoreString(firstName))
@@ -194,7 +194,7 @@ private fun saveCloudProfile(session: LoginSession, firstName: String, lastName:
         .put("birthDate", firestoreString(birthDate))
         .put("email", firestoreString(email))
         .put("inviteCode", firestoreString(inviteCode))
-        .put("avatarUrl", firestoreString(""))
+        .put("avatarUrl", firestoreString(avatarUrl))
     firestoreCall("PATCH", "users/\${session.uid}", session.idToken, JSONObject().put("fields", fields))
     val codeFields = JSONObject().put("uid", firestoreString(session.uid))
     firestoreCall("PATCH", "inviteCodes/$inviteCode", session.idToken, JSONObject().put("fields", codeFields))
@@ -214,6 +214,30 @@ private fun syncCloudProfileToLocal(session: LoginSession, context: android.cont
         .putString("inviteCode_" + session.phone, value("inviteCode"))
         .putString("avatarUrl_" + session.phone, value("avatarUrl"))
         .apply()
+}
+
+
+private fun redeemReferral(session: LoginSession, code: String, context: android.content.Context) {
+    val connection = (URL("https://mafia-online-ai.erfanforozanfar.workers.dev/referral/redeem").openConnection() as HttpURLConnection).apply {
+        requestMethod = "POST"
+        connectTimeout = 20000
+        readTimeout = 20000
+        doOutput = true
+        setRequestProperty("Authorization", "Bearer \${session.idToken}")
+        setRequestProperty("Content-Type", "application/json")
+    }
+    try {
+        connection.outputStream.bufferedWriter().use { it.write(JSONObject().put("code", code).toString()) }
+        val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+        val text = stream.bufferedReader().use { it.readText() }
+        if (connection.responseCode !in 200..299) throw IllegalStateException(text)
+        val result = JSONObject(text)
+        context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE).edit()
+            .putInt("coins_" + session.phone, result.optInt("newUserCoins", 500))
+            .putString("usedInvite_" + session.phone, code)
+            .putString("referralStatus_" + session.phone, "پاداش دعوت ثبت شد")
+            .apply()
+    } finally { connection.disconnect() }
 }
 
 private fun uploadProfilePhoto(context: android.content.Context, session: LoginSession, uri: android.net.Uri): String {
@@ -352,7 +376,7 @@ fun MafiaApp() {
                     "بازی" -> RoomsPage()
                     "چت" -> ChatPage()
                     "فروشگاه" -> ShopPage()
-                    "پروفایل" -> ProfilePage(session!!.phone, context) {
+                    "پروفایل" -> ProfilePage(session!!, context) {
                         clearSession(context)
                         session = null
                     }
@@ -447,6 +471,14 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                                             .putString("usedInvite_" + result.phone, inviteCode.trim())
                                             .putInt("coins_" + result.phone, 0)
                                             .apply()
+                                        try {
+                                            saveCloudProfile(result, firstName.trim(), lastName.trim(), nickname.trim(), birthDate.trim(), email.trim(), generatedCode)
+                                            if (inviteCode.isNotBlank()) redeemReferral(result, inviteCode.trim(), context)
+                                        } catch (syncError: Exception) {
+                                            profilePrefs.edit().putString("cloudSyncError_" + result.phone, syncError.message ?: "خطای همگام‌سازی").apply()
+                                        }
+                                    } else {
+                                        try { syncCloudProfileToLocal(result, context) } catch (_: Exception) { }
                                     }
                                     android.os.Handler(android.os.Looper.getMainLooper()).post {
                                         busy = false
