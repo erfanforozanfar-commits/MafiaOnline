@@ -26,7 +26,7 @@ private val Neon = Color(0xFFBD85FF)
 private val Gold = Color(0xFFE7B85B)
 private val White = Color(0xFFF1EAF8)
 
-private data class AppSettings(
+data class AppSettings(
     val appName: String = "Mafia Online",
     val primaryColor: String = "#843BE8",
     val announcement: String = "به دنیای مافیا خوش آمدی!",
@@ -81,7 +81,7 @@ fun MafiaApp() {
         Thread {
             val loaded = try { fetchAppSettings() } catch (_: Exception) { null }
             if (loaded != null) {
-                runOnUiThread {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
                     settings = loaded
                     accent = try { Color(AndroidColor.parseColor(loaded.primaryColor)) } catch (_: Exception) { Neon }
                 }
