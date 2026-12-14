@@ -4,7 +4,7 @@ run-name: Publish Mafia Online APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, redesign-lobby-v1-9]
     paths:
       - "app/**"
       - ".github/workflows/build-apk.yml"
