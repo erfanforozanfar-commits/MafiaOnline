@@ -79,7 +79,7 @@ function syncDesignPreview(){
  document.querySelector("#previewChat").textContent=labels[2]||"چت و دوستان";
 }
 function setMasterControls(data={}){document.querySelector("#masterAppEnabled").checked=data.appEnabled??true;document.querySelector("#masterRoomsEnabled").checked=data.roomsEnabled??true;document.querySelector("#masterAllowRoomCreation").checked=data.allowRoomCreation??true;document.querySelector("#masterAllowRoomJoining").checked=data.allowRoomJoining??true;document.querySelector("#masterShowChat").checked=data.showChat??true;document.querySelector("#masterShowShop").checked=data.showShop??true;}
-async function loadSettings(){const snapshot=await getDoc(settingsRef);const data=snapshot.exists()?snapshot.data():{};setFormValues(data);readNavUi(data.navUi||{});readHomeLayout(data.homeLayout||{});setMasterControls(data);}
+async function loadSettings(){const snapshot=await getDoc(settingsRef);const data=snapshot.exists()?snapshot.data():{};setFormValues(data);readNavUi(data.navUi||{});readHomeLayout(data.homeLayout||{});setMasterControls(data);designerLoadPublished(data);}
 const homeLayoutDefaults={showProfile:false,profilePosition:"top",showTopRules:false,showRulesTile:true,showRoomEntry:true};
 function readHomeLayout(data={}){Object.entries(homeLayoutDefaults).forEach(([key,value])=>{const el=document.querySelector("#home"+key[0].toUpperCase()+key.slice(1));if(el){if(el.type==="checkbox")el.checked=data[key]??value;else el.value=data[key]??value;}});}
 function collectHomeLayout(){const out={};Object.keys(homeLayoutDefaults).forEach(key=>{const el=document.querySelector("#home"+key[0].toUpperCase()+key.slice(1));out[key]=el.type==="checkbox"?el.checked:el.value;});return out;}
