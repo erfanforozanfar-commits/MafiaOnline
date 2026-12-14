@@ -194,8 +194,8 @@ private fun firebasePost(url: String, body: JSONObject): JSONObject {
 private fun createOrLogin(phone: String, password: String, create: Boolean, realEmail: String = ""): LoginSession {
     val normalized = normalizeIranPhone(phone) ?: throw IllegalArgumentException("شماره موبایل ایران را به‌صورت 09xxxxxxxxx وارد کنید.")
     if (password.length < 6) throw IllegalArgumentException("رمز عبور باید حداقل ۶ کاراکتر باشد.")
-    val emailForAuth = if (create) realEmail.trim().lowercase() else phoneLoginEmail(normalized)
-    if (create && !android.util.Patterns.EMAIL_ADDRESS.matcher(emailForAuth).matches()) {
+    val emailForAuth = if (realEmail.isNotBlank()) realEmail.trim().lowercase() else phoneLoginEmail(normalized)
+    if ((create || realEmail.isNotBlank()) && !android.util.Patterns.EMAIL_ADDRESS.matcher(emailForAuth).matches()) {
         throw IllegalArgumentException("ایمیل معتبر وارد کنید.")
     }
     val action = if (create) "signUp" else "signInWithPassword"
@@ -830,12 +830,12 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                             Spacer(Modifier.height(10.dp))
                             AuthGlassField(birthDate, { birthDate = it; error = "" }, "تاریخ تولد (مثلاً ۱۳۸۰/۰۵/۲۱)", false)
                             Spacer(Modifier.height(10.dp))
-                            AuthGlassField(email, { email = it.trim(); error = "" }, "ایمیل واقعی", false)
-                            Spacer(Modifier.height(10.dp))
                             AuthGlassField(referralCode, { referralCode = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(10); error = "" }, "کد معرف (اختیاری)", false)
                             Spacer(Modifier.height(10.dp))
                         }
 
+                        AuthGlassField(email, { email = it.trim(); error = "" }, if (createAccount) "ایمیل واقعی" else "ایمیل حساب (برای حساب‌های جدید)", false)
+                        Spacer(Modifier.height(10.dp))
                         AuthGlassField(phone, { phone = it; error = "" }, "شماره موبایل", false, true)
                         Spacer(Modifier.height(10.dp))
                         AuthGlassField(password, { password = it; error = "" }, "رمز عبور", true)
@@ -870,7 +870,7 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                                     createAccount && nickname.isBlank() -> error = "نام مستعار را وارد کنید."
                                     createAccount && birthDate.isBlank() -> error = "تاریخ تولد را وارد کنید."
                                     createAccount && email.isBlank() -> error = "ایمیل را وارد کنید."
-                                    createAccount && !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> error = "ایمیل معتبر وارد کنید."
+                                    (createAccount || email.isNotBlank()) && !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> error = "ایمیل معتبر وارد کنید."
                                     createAccount && password != confirmPassword -> error = "تکرار رمز عبور یکسان نیست."
                                     else -> {
                                         busy = true
