@@ -332,6 +332,29 @@ async function adminUsersApi(request,env,origin,url){
 }
 
 
+async function publicGalleryApi(request, env, origin) {
+ if (request.method !== "GET") throw Object.assign(new Error("روش درخواست پشتیبانی نمی‌شود."), { status: 405 });
+ const currentUid = await verifiedUid(request, env);
+ const token = await googleAccessToken(env);
+ const base = "https://firestore.googleapis.com/v1/projects/" + FIREBASE_PROJECT_ID + "/databases/(default)/documents";
+ const r = await fetch(base + "/publicGallery?pageSize=1000", { headers: { authorization: "Bearer " + token } });
+ const d = await r.json();
+ if (!r.ok) throw Object.assign(new Error(d.error?.message || "دریافت گالری ناموفق بود."), { status: 500 });
+ const photos = (d.documents || []).map(doc => {
+  const f = doc.fields || {};
+  return { id: f.photoId?.stringValue || doc.name.split("/").pop(), uid: f.uid?.stringValue || "", url: f.url?.stringValue || "" };
+ }).filter(p => p.uid && p.url);
+ const owners = [...new Set(photos.map(p => p.uid).filter(uid => uid !== currentUid))];
+ const privacy = await Promise.all(owners.map(async uid => {
+  try {
+   const settings = await adminFirestoreGet(token, "userSettings/" + uid);
+   return [uid, settings?.fields?.galleryPublic?.booleanValue !== false];
+  } catch { return [uid, false]; }
+ }));
+ const visibility = new Map(privacy);
+ return response({ photos: photos.filter(p => p.uid === currentUid || visibility.get(p.uid) !== false) }, 200, origin);
+}
+
 async function verifiedUid(request, env) {
   const h=request.headers.get("Authorization")||"", token=h.startsWith("Bearer ")?h.slice(7):"";
   if(!token) throw Object.assign(new Error("ورود کاربر لازم است."),{status:401});
@@ -491,6 +514,10 @@ export default {
     if (url.pathname === "/admin/users" || url.pathname.startsWith("/admin/users/")) { try { return await adminUsersApi(request, env, ALLOWED_ORIGIN, url); } catch (error) { return response({ error: error.message || "خطای مدیریت کاربران." }, error.status || 500, ALLOWED_ORIGIN); } }
     if (url.pathname.startsWith("/admin/store/")) { try { return await adminStoreApi(request, env, ALLOWED_ORIGIN, url); } catch (error) { return response({ error: error.message || "خطای مدیریت فروشگاه." }, error.status || 500, ALLOWED_ORIGIN); } }
     if (url.pathname.startsWith("/store/")) { try { return await storeApi(request, env, ALLOWED_ORIGIN, url); } catch (error) { return response({ error: error.message || "خطای فروشگاه." }, error.status || 500, ALLOWED_ORIGIN); } }
+    if (url.pathname === "/gallery/public") {
+      try { return await publicGalleryApi(request, env, ALLOWED_ORIGIN); }
+      catch (error) { return response({ error: error.message || "خطای گالری عمومی." }, error.status || 500, ALLOWED_ORIGIN); }
+    }
     if (url.pathname === "/referral/redeem" && request.method === "POST") {
       try { return await redeemReferral(request, env, ALLOWED_ORIGIN); }
       catch (error) { return response({ error: error.message || "خطا در ثبت دعوت." }, 500, ALLOWED_ORIGIN); }
