@@ -62,3 +62,12 @@
 #page-store .table-panel h3{margin:0 0 14px}
 #page-store .data-table button{margin:3px}
 @media(max-width:650px){#page-store .settings-grid{grid-template-columns:1fr}#page-store .settings-grid .wide{grid-column:auto}}
+
+/* UI studio editor and device preview */
+.ui-phone-preview{background:#09070d;transition:background .2s,color .2s}
+.ui-preview-header,.ui-preview-identity,.ui-preview-wallet,.ui-preview-level,.ui-preview-gallery,.ui-preview-details,.ui-preview-privacy{padding:12px;margin:9px 0;background:#191225;border:1px solid #382849;border-radius:18px;font-size:12px}
+.ui-preview-header{display:flex;align-items:center;gap:10px}.ui-preview-header div{display:grid;gap:4px}.ui-preview-header small,.ui-preview-identity small{display:block;color:#b9adc7;font-size:10px;margin-top:5px}
+.ui-preview-wallet{display:flex;justify-content:space-between}.ui-preview-shortcuts{display:grid;gap:7px;margin:10px 0}.ui-preview-shortcuts button{font-size:11px;padding:10px;border-radius:18px}
+.ui-preview-details,.ui-preview-privacy{color:#e7b85b}
+#uiStudioForm select{width:100%;border:1px solid var(--line);border-radius:12px;background:#0d0913;color:var(--text);padding:13px;font:inherit}
+@media(max-width:900px){.ui-phone-preview{max-width:360px}}

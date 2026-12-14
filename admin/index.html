@@ -35,6 +35,7 @@
         <nav class="sidebar panel" aria-label="بخش‌های مدیریت">
           <button class="nav-item active" data-page="overview">◈ نمای کلی</button>
           <button class="nav-item" data-page="design">✦ طراحی برنامه</button>
+          <button class="nav-item" data-page="ui-studio">✧ استودیوی رابط کاربری</button>
           <button class="nav-item" data-page="ai-design">✧ استودیوی هوش مصنوعی</button>
           <button class="nav-item" data-page="users">♙ کاربران</button>
           <button class="nav-item" data-page="rooms">♟ اتاق‌ها و بازی</button>
@@ -114,6 +115,59 @@
               </aside>
             </div>
             <p class="footnote">تنظیمات در Firebase ذخیره می‌شوند. تغییر نام، رنگ، پیام و نمایش چت/فروشگاه در نسخه فعلی اپ پشتیبانی می‌شود. بنر در پنل پیش‌نمایش دارد؛ نمایش آن در اپ اندروید هنوز نیازمند به‌روزرسانی اپ است.</p>
+          </section>
+
+          <section class="page" id="page-ui-studio">
+            <div class="page-heading"><div><p class="eyebrow">VISUAL EXPERIENCE DESIGNER</p><h2>استودیوی طراحی رابط کاربری</h2><p class="muted">طراحی صفحه‌ها، کارت‌ها، دکمه‌ها و اجزای بصری از داخل پنل</p></div></div>
+            <div class="design-intro panel"><div><span class="eyebrow">LIVE UI WORKSHOP</span><h3>کارگاه طراحی رابط Mafia Online</h3><p class="muted">صفحه موردنظر را انتخاب کن، ظاهر و اجزا را تغییر بده و قبل از ذخیره پیش‌نمایش را بررسی کن.</p></div><div class="design-orb">✧</div></div>
+            <div class="design-workspace">
+              <form id="uiStudioForm" class="settings-grid panel">
+                <div class="wide field-heading"><strong>صفحه و ساختار</strong><span>بخش موردنظر برای طراحی</span></div>
+                <label>صفحه هدف<select id="uiTargetPage"><option value="home">صفحه اصلی</option><option value="profile">پروفایل کاربر</option><option value="shop">فروشگاه</option><option value="chat">پیام‌رسان</option><option value="game">خانه بازی</option></select></label>
+                <label>عنوان نمایشی<input id="uiPageTitle" maxlength="40" value="پروفایل بازیکن"></label>
+                <div class="wide field-heading"><strong>رنگ‌بندی و پس‌زمینه</strong><span>رنگ‌ها با کد HEX وارد شوند</span></div>
+                <label>رنگ اصلی<input id="uiPrimary" type="text" value="#843BE8" pattern="#[0-9A-Fa-f]{6}"></label>
+                <label>رنگ تأکیدی / طلایی<input id="uiAccent" type="text" value="#E7B85B" pattern="#[0-9A-Fa-f]{6}"></label>
+                <label>رنگ پس‌زمینه<input id="uiBackground" type="text" value="#09070D" pattern="#[0-9A-Fa-f]{6}"></label>
+                <label>رنگ کارت‌ها<input id="uiCardColor" type="text" value="#191225" pattern="#[0-9A-Fa-f]{6}"></label>
+                <label class="wide">آدرس تصویر پس‌زمینه<input id="uiBackgroundImage" type="url" placeholder="https://example.com/background.jpg"></label>
+                <div class="wide field-heading"><strong>شکل اجزای رابط</strong><span>ظاهر کارت‌ها و دکمه‌ها</span></div>
+                <label>گردی گوشه کارت‌ها<select id="uiCardRadius"><option value="12">کم</option><option value="18" selected>متوسط</option><option value="26">زیاد</option><option value="32">بسیار گرد</option></select></label>
+                <label>سبک دکمه‌ها<select id="uiButtonStyle"><option value="gradient">گرادیانی</option><option value="solid">یک‌رنگ</option><option value="outline">خط‌دار</option><option value="glass">شیشه‌ای</option></select></label>
+                <label>اندازه متن<select id="uiTextScale"><option value="0.9">کوچک</option><option value="1" selected>معمولی</option><option value="1.1">بزرگ</option><option value="1.2">خیلی بزرگ</option></select></label>
+                <label>چیدمان صفحه<select id="uiLayout"><option value="cards">کارت‌بندی</option><option value="compact">فشرده</option><option value="spacious">باز و خلوت</option></select></label>
+                <div class="wide field-heading"><strong>نمایش اجزای صفحه</strong><span>هر بخش را جداگانه روشن یا خاموش کن</span></div>
+                <label class="toggle-row"><span><b>هدر و تصویر بنر</b><small>نمایش سربرگ صفحه</small></span><input id="uiShowHeader" type="checkbox" checked></label>
+                <label class="toggle-row"><span><b>کارت اطلاعات بازیکن</b><small>نام مستعار و شناسه</small></span><input id="uiShowIdentity" type="checkbox" checked></label>
+                <label class="toggle-row"><span><b>کیف پول سکه</b><small>نمایش موجودی در صفحه</small></span><input id="uiShowWallet" type="checkbox" checked></label>
+                <label class="toggle-row"><span><b>سطح بازیکن</b><small>نمایش سطح و نشان کاربر</small></span><input id="uiShowLevel" type="checkbox" checked></label>
+                <label class="toggle-row"><span><b>گالری تصاویر</b><small>نمایش بخش گالری</small></span><input id="uiShowGallery" type="checkbox" checked></label>
+                <label class="toggle-row"><span><b>دکمه‌های میان‌بر</b><small>نمایش عملیات سریع</small></span><input id="uiShowShortcuts" type="checkbox" checked></label>
+                <label class="toggle-row"><span><b>اطلاعات تکمیلی پروفایل</b><small>نمایش مشخصات کاربر</small></span><input id="uiShowDetails" type="checkbox" checked></label>
+                <label class="toggle-row"><span><b>تنظیمات و حریم خصوصی</b><small>نمایش دسترسی به تنظیمات</small></span><input id="uiShowPrivacy" type="checkbox" checked></label>
+                <div class="wide field-heading"><strong>متن و ترتیب میان‌برها</strong><span>نام دکمه‌های کاربردی</span></div>
+                <label>دکمه ویرایش پروفایل<input id="uiEditLabel" maxlength="24" value="ویرایش پروفایل"></label>
+                <label>دکمه گالری<input id="uiGalleryLabel" maxlength="24" value="گالری من"></label>
+                <label>دکمه حریم خصوصی<input id="uiPrivacyLabel" maxlength="24" value="تنظیمات و حریم خصوصی"></label>
+                <label class="wide">ترتیب میان‌برها (با ویرگول جدا کن)<input id="uiShortcutOrder" value="edit,gallery,privacy,wallet"></label>
+                <div class="wide actions"><button type="submit">ذخیره تنظیمات رابط کاربری</button><button type="button" class="secondary" id="uiResetPreview">بازنشانی پیش‌نمایش</button><span id="uiStudioStatus" class="muted" aria-live="polite"></span></div>
+              </form>
+              <aside class="preview-column">
+                <div class="preview-label">INTERACTIVE UI PREVIEW</div>
+                <div class="phone-preview ui-phone-preview" id="uiPreview">
+                  <div class="phone-top"><span>9:41</span><span>● ● ●</span></div>
+                  <div class="ui-preview-header" id="uiPreviewHeader"><span class="preview-mark">♠</span><div><strong id="uiPreviewTitle">پروفایل بازیکن</strong><small>MAFIA ONLINE</small></div></div>
+                  <div class="ui-preview-identity" id="uiPreviewIdentity"><b>بازیکن نمونه</b><small>شناسه بازیکن: MO-2048</small></div>
+                  <div class="ui-preview-wallet" id="uiPreviewWallet">🪙 کیف پول <b>۱۲٬۵۰۰ سکه</b></div>
+                  <div class="ui-preview-level" id="uiPreviewLevel">نشان بازیکن · سطح ۱</div>
+                  <div class="ui-preview-gallery" id="uiPreviewGallery">▦ گالری تصاویر</div>
+                  <div class="ui-preview-shortcuts" id="uiPreviewShortcuts"><button type="button">ویرایش پروفایل</button><button type="button">گالری من</button><button type="button">تنظیمات و حریم خصوصی</button></div>
+                  <div class="ui-preview-details" id="uiPreviewDetails">اطلاعات تکمیلی کاربر</div>
+                  <div class="ui-preview-privacy" id="uiPreviewPrivacy">⚙ تنظیمات و حریم خصوصی</div>
+                  <p class="preview-note">این پیش‌نمایش نمونه بصری است؛ انتشار روی اپ نیازمند اتصال نسخه اندروید به تنظیمات جدید است.</p>
+                </div>
+              </aside>
+            </div>
           </section>
 
           <section class="page" id="page-ai-design">
