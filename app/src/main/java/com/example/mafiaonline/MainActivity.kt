@@ -403,7 +403,7 @@ private fun uploadGalleryPhoto(context: android.content.Context, session: LoginS
 private fun fetchPublicGallery(session: LoginSession): List<GalleryPhoto> {
     val doc = firestoreCall("GET", "publicGallery", session.idToken)
     val docs = doc.optJSONArray("documents") ?: org.json.JSONArray()
-    return (0 until docs.length()).mapNotNull { i ->
+    val allPhotos = (0 until docs.length()).mapNotNull { i ->
         val item = docs.optJSONObject(i) ?: return@mapNotNull null
         val f = item.optJSONObject("fields") ?: return@mapNotNull null
         val uid = f.optJSONObject("uid")?.optString("stringValue", "") ?: ""
@@ -411,6 +411,13 @@ private fun fetchPublicGallery(session: LoginSession): List<GalleryPhoto> {
         val id = f.optJSONObject("photoId")?.optString("stringValue", "") ?: ""
         if (uid.isBlank() || url.isBlank()) null else GalleryPhoto(id, uid, url)
     }
+    val visibility = allPhotos.map { it.uid }.distinct().filter { it != session.uid }.associateWith { uid ->
+        try {
+            val profile = firestoreCall("GET", "publicProfiles/$uid", session.idToken)
+            profile.optJSONObject("fields")?.optJSONObject("galleryPublic")?.optBoolean("booleanValue", true) ?: true
+        } catch (_: Exception) { false }
+    }
+    return allPhotos.filter { it.uid == session.uid || visibility[it.uid] != false }
 }
 
 @Composable
@@ -2236,6 +2243,8 @@ private fun saveUserPrivacySettings(session: LoginSession, value: UserPrivacySet
         .put("gameNotifications", JSONObject().put("booleanValue", value.gameNotifications))
         .put("updatedAt", JSONObject().put("timestampValue", java.time.Instant.now().toString()))
     firestoreCall("PATCH", "userSettings/${session.uid}", session.idToken, JSONObject().put("fields", fields))
+    val publicFields = JSONObject().put("galleryPublic", JSONObject().put("booleanValue", value.galleryPublic))
+    firestoreCall("PATCH", "publicProfiles/${session.uid}", session.idToken, JSONObject().put("fields", publicFields))
 }
 
 @Composable
