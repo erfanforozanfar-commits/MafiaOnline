@@ -138,6 +138,14 @@
           <section class="page" id="page-moderators"><div class="placeholder panel"><div class="placeholder-icon">♜</div><h2>مدیریت ناظران</h2><p>افزودن ناظر، تعیین سطح دسترسی و لغو دسترسی‌ها با مجوزهای محدود.</p><span class="status-pill">در انتظار طراحی نقش‌ها و مجوزها</span></div></section>
           <section class="page" id="page-economy">
   <div class="page-heading"><div><p class="eyebrow">اقتصاد کاربران</p><h2>تاریخچه تراکنش‌های سکه</h2><p class="muted">تغییرات مدیر، خریدهای فروشگاه و پاداش‌های دعوت</p></div><button id="refreshCoinTransactionsBtn" class="secondary" type="button">بروزرسانی</button></div>
+  <div class="panel inner-panel">
+   <h3>تنظیم پاداش دعوت دوستان</h3>
+   <div class="settings-grid">
+    <label>پاداش معرف (سکه)<input id="referralInviterRewardCoins" type="number" min="1" max="10000" step="1" value="500"></label>
+    <label>پاداش دعوت‌شونده (سکه)<input id="referralNewUserRewardCoins" type="number" min="1" max="10000" step="1" value="500"></label>
+    <div class="wide actions"><button id="saveReferralRewardsBtn" type="button">ذخیره پاداش‌ها</button><span id="referralRewardsStatus" class="muted" aria-live="polite"></span></div>
+   </div>
+  </div>
   <div class="panel users-toolbar"><span id="coinTransactionsStatus" class="muted">برای دریافت سوابق، بروزرسانی را بزن.</span></div>
   <div class="panel table-panel"><div class="table-scroll"><table class="data-table"><thead><tr><th>نوع</th><th>شناسه کاربر</th><th>تغییر سکه</th><th>شرح</th><th>تاریخ</th></tr></thead><tbody id="coinTransactionsBody"><tr><td colspan="5">هنوز اطلاعاتی دریافت نشده است.</td></tr></tbody></table></div></div>
   <p class="footnote">این فهرست سوابق ثبت‌شده در سیستم را نشان می‌دهد؛ درگاه پرداخت در این نسخه فعال نیست.</p>
