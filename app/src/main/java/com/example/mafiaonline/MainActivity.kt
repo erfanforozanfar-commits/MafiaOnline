@@ -771,7 +771,7 @@ fun MafiaApp() {
             modifier = Modifier.fillMaxSize(),
             containerColor = Color.Transparent,
             bottomBar = {
-                if (page != "پروفایل") {
+                if (page != "پروفایل" && page != "تنظیمات") {
                     Surface(
                     modifier = Modifier.fillMaxWidth()
                         .navigationBarsPadding()
@@ -872,7 +872,7 @@ fun MafiaApp() {
         ) { padding ->
             Column(
                 modifier = Modifier.fillMaxSize().background(Color.Transparent).padding(padding)
-                    .then(if (page == "پروفایل") Modifier else Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                    .then(if (page == "پروفایل" || page == "تنظیمات") Modifier else Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             ) {
                 if (page == "خانه") {
                     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
@@ -3101,16 +3101,26 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
             ) {
                 Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
-                    Surface(
-                        modifier = Modifier.offset(y = (-42).dp).size(88.dp).clickable { photoPicker.launch(arrayOf("image/*")) },
-                        shape = androidx.compose.foundation.shape.CircleShape, color = Color.White,
-                        border = androidx.compose.foundation.BorderStroke(4.dp, Color.White), shadowElevation = 3.dp
-                    ) {
-                        Box(Modifier.padding(3.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFFEAE7EE)),
-                            contentAlignment = androidx.compose.ui.Alignment.Center) {
-                            if (shownAvatar != null) Image(shownAvatar, contentDescription = "تصویر پروفایل",
-                                modifier = Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.CircleShape), contentScale = ContentScale.Crop)
-                            else Text("♟", color = Purple, fontSize = 38.sp)
+                    Box(Modifier.offset(y = (-42).dp).size(96.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Surface(
+                            modifier = Modifier.size(88.dp).clickable { photoPicker.launch(arrayOf("image/*")) },
+                            shape = androidx.compose.foundation.shape.CircleShape, color = Color.White,
+                            border = androidx.compose.foundation.BorderStroke(4.dp, Color.White), shadowElevation = 3.dp
+                        ) {
+                            Box(Modifier.padding(3.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFFEAE7EE)),
+                                contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                if (shownAvatar != null) Image(shownAvatar, contentDescription = "تصویر پروفایل",
+                                    modifier = Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.CircleShape), contentScale = ContentScale.Crop)
+                                else Text("♟", color = Color(0xFF7C3AED), fontSize = 38.sp)
+                            }
+                        }
+                        Surface(
+                            Modifier.align(androidx.compose.ui.Alignment.BottomEnd).size(30.dp)
+                                .clickable { photoPicker.launch(arrayOf("image/*")) },
+                            shape = androidx.compose.foundation.shape.CircleShape, color = Color(0xFF7C3AED),
+                            border = androidx.compose.foundation.BorderStroke(2.dp, Color.White), shadowElevation = 3.dp
+                        ) {
+                            Box(contentAlignment = androidx.compose.ui.Alignment.Center) { Text("📷", fontSize = 14.sp) }
                         }
                     }
                 }
@@ -3338,12 +3348,25 @@ private fun UserSettingsPage(session: LoginSession, onBack: () -> Unit, onLogout
         }.start()
     }
 
-    Header("تنظیمات و حریم خصوصی")
     Column(
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().background(Color(0xFFF7F5FC)).padding(horizontal = 18.dp, vertical = 14.dp)
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("حریم خصوصی", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Surface(Modifier.size(42.dp).clickable { onBack() }, shape = androidx.compose.foundation.shape.CircleShape,
+                color = Color(0xFFEDE5FC)) {
+                Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    Text("‹", color = Color(0xFF6D28D9), fontSize = 30.sp)
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                Text("MAFIA ONLINE", color = Color(0xFF8B5CF6), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("تنظیمات و حریم خصوصی", color = Color(0xFF302442), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+        Text("حریم خصوصی", color = Color(0xFF6D28D9), fontSize = 18.sp, fontWeight = FontWeight.Bold)
         PrivacySettingRow(
             title = "نمایش گالری برای دیگران",
             description = "با خاموش‌کردن این گزینه، عکس‌های گالری فقط برای خودت قابل مشاهده‌اند.",
@@ -3358,7 +3381,7 @@ private fun UserSettingsPage(session: LoginSession, onBack: () -> Unit, onLogout
         ) { update(privacy.copy(allowDirectMessages = it)) }
 
         Spacer(Modifier.height(4.dp))
-        Text("وضعیت و اعلان‌ها", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text("وضعیت و اعلان‌ها", color = Color(0xFF6D28D9), fontSize = 18.sp, fontWeight = FontWeight.Bold)
         PrivacySettingRow(
             title = "نمایش وضعیت آنلاین",
             description = "ذخیره ترجیح نمایش وضعیت آنلاین؛ نمایش واقعی پس از راه‌اندازی سرویس حضور فعال می‌شود.",
@@ -3372,13 +3395,13 @@ private fun UserSettingsPage(session: LoginSession, onBack: () -> Unit, onLogout
             enabled = !loading && !saving
         ) { update(privacy.copy(gameNotifications = it)) }
 
-        if (loading) CircularProgressIndicator(color = Neon, modifier = Modifier.size(24.dp))
-        if (message.isNotBlank()) Text(message, color = if (message.contains("ناموفق")) Color(0xFFFF8B9B) else Neon, fontSize = 12.sp)
+        if (loading) CircularProgressIndicator(color = Color(0xFF7C3AED), modifier = Modifier.size(24.dp))
+        if (message.isNotBlank()) Text(message, color = if (message.contains("ناموفق")) Color(0xFFB4234D) else Color(0xFF6D28D9), fontSize = 12.sp)
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-            Text("بازگشت به پروفایل", color = White)
+            Text("بازگشت به پروفایل", color = Color(0xFF6D28D9))
         }
         OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF8B9B))) {
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFB4234D))) {
             Text("خروج از حساب")
         }
     }
@@ -3395,20 +3418,20 @@ private fun PrivacySettingRow(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        color = SurfaceDark,
-        border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = 0.30f))
+        color = Color.White,
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD9CCF2))
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(15.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text(title, color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(title, color = Color(0xFF302442), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(5.dp))
-                Text(description, color = White.copy(alpha = 0.62f), fontSize = 11.sp)
+                Text(description, color = Color(0xFF777180), fontSize = 11.sp)
             }
             Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled,
-                colors = SwitchDefaults.colors(checkedThumbColor = White, checkedTrackColor = Purple))
+                colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Color(0xFF7C3AED), uncheckedThumbColor = Color(0xFF8B8497), uncheckedTrackColor = Color(0xFFE7E1F0)))
         }
     }
 }
