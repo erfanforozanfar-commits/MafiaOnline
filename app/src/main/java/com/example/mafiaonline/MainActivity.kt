@@ -429,6 +429,7 @@ private fun syncCloudProfileToLocal(session: LoginSession, context: android.cont
         .putString("avatarUrl_" + session.phone, value("avatarUrl"))
         .putString("username_" + session.phone, stableUsername)
         .putString("memberSince_" + session.phone, doc.optString("createTime", ""))
+        .putString("accountStatus_" + session.phone, value("accountStatus").ifBlank { value("status").ifBlank { "فعال" } })
         .putInt("coins_" + session.phone, fields.optJSONObject("coins")?.optString("integerValue", "0")?.toIntOrNull() ?: 0)
         .apply()
 }
@@ -2647,6 +2648,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
     var bio by remember(phone) { mutableStateOf(prefs.getString("bio_$phone", "") ?: "") }
     var favoriteRole by remember(phone) { mutableStateOf(prefs.getString("favoriteRole_$phone", "فرقی ندارد") ?: "فرقی ندارد") }
     var memberSince by remember(phone) { mutableStateOf(prefs.getString("memberSince_$phone", "") ?: "") }
+    var accountStatus by remember(phone) { mutableStateOf(prefs.getString("accountStatus_$phone", "فعال") ?: "فعال") }
     var birthDate by remember(phone) { mutableStateOf(prefs.getString("birthDate_$phone", "") ?: "") }
     var editProfile by remember { mutableStateOf(false) }
     var roleMenuExpanded by remember { mutableStateOf(false) }
@@ -2665,6 +2667,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
         bio = prefs.getString("bio_$phone", "") ?: ""
         favoriteRole = prefs.getString("favoriteRole_$phone", "فرقی ندارد") ?: "فرقی ندارد"
         memberSince = prefs.getString("memberSince_$phone", "") ?: ""
+        accountStatus = prefs.getString("accountStatus_$phone", "فعال") ?: "فعال"
     }
     var walletBalance by remember(session.uid) { mutableIntStateOf(prefs.getInt("coins_$phone", 0)) }
     var walletLoading by remember { mutableStateOf(false) }
@@ -2797,7 +2800,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
             bio = bio,
             favoriteRole = favoriteRole,
             memberSince = memberSince,
-            accountStatus = "فعال",
+            accountStatus = accountStatus,
             completionPercent = MafiaUserProfileEngine.completionPercent(
                 firstName, lastName, nickname, birthDate, bio,
                 !photoUri.isNullOrBlank() || !avatarUrl.isNullOrBlank()
