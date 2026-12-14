@@ -640,6 +640,7 @@ fun MafiaApp() {
                 }
                 when (page) {
                     "خانه" -> HomePage(settings) { page = it }
+                    "قوانین" -> RulesPage()
                     "بازی" -> RoomsPage(session!!, context, settings)
                     "چت" -> ChatPage(session!!)
                     "فروشگاه" -> ShopPage(session!!, context)
@@ -1011,6 +1012,43 @@ fun GameCard(title: String, description: String, onClick: () -> Unit = {}) {
 }
 
 @Composable
+private fun RulesPage() {
+    val sections = listOf(
+        "هدف بازی" to "بازیکنان در دو گروه اصلی شهروندان و مافیا بازی می‌کنند. هر گروه با همکاری و تصمیم‌گیری درست تلاش می‌کند گروه مقابل را از بازی خارج کند.",
+        "چرخه شب و روز" to "بازی با اعلام گرداننده بین شب و روز جابه‌جا می‌شود. در شب، نقش‌های دارای توانایی طبق ترتیب اعلام‌شده اقدام می‌کنند؛ در روز، بازیکنان درباره اتفاقات گفت‌وگو می‌کنند.",
+        "مرحله شب" to "بازیکنان باید سکوت کنند و فقط نقش‌هایی که نوبت اقدام دارند، انتخاب خود را به گرداننده اعلام کنند. افشای پیام‌ها یا اطلاعات خصوصی شب مجاز نیست.",
+        "گفت‌وگو و رأی‌گیری روز" to "در روز، هر بازیکن فرصت دارد محترمانه صحبت کند و از تحلیل خود دفاع کند. سپس رأی‌گیری طبق اعلام گرداننده انجام می‌شود و نتیجه به همه اعلام می‌گردد.",
+        "پس از خروج از بازی" to "بازیکنی که از بازی خارج شده است نباید اطلاعات نقش‌ها، تصمیم‌های شب یا نتیجه‌های پنهان را به بازیکنان داخل بازی منتقل کند.",
+        "رفتار منصفانه" to "استفاده از حساب جایگزین برای تقلب، هماهنگی خارج از بازی، توهین، تهدید، انتشار اطلاعات خصوصی و سوءاستفاده از باگ‌ها ممنوع است. تخلف می‌تواند باعث محدودیت حساب شود.",
+        "اختیار گرداننده" to "گرداننده مسئول اجرای منظم مراحل، اعلام زمان‌ها و حل اختلاف‌هاست. همه بازیکنان باید از قوانین اعلام‌شده پیش از شروع همان مسابقه پیروی کنند."
+    )
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("قوانین بازی مافیا", color = White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Text("برای تجربه‌ای منصفانه و لذت‌بخش، این اصول را پیش از ورود به اتاق بخوانید.", color = Neon.copy(alpha = 0.9f), fontSize = 13.sp)
+            sections.forEachIndexed { index, section ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF49345F))
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("${index + 1}. ${section.first}", color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(7.dp))
+                        Text(section.second, color = White.copy(alpha = 0.86f), fontSize = 13.sp, lineHeight = 21.sp)
+                    }
+                }
+            }
+            Text("توجه: قوانین اختصاصی هر اتاق و نقش‌ها ممکن است پیش از شروع مسابقه توسط گرداننده اعلام شود.", color = Neon, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
 fun HomePage(settings: AppSettings, onNavigate: (String) -> Unit) {
     var menuExpanded by remember { mutableStateOf(false) }
     var infoMessage by remember { mutableStateOf("") }
@@ -1081,6 +1119,10 @@ fun HomePage(settings: AppSettings, onNavigate: (String) -> Unit) {
                 Text("شروع بازی", color = White, fontSize = 16.sp,
                     fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
             }
+        }
+        Spacer(Modifier.height(8.dp))
+        TextButton(onClick = { onNavigate("قوانین") }) {
+            Text("📜  قوانین بازی و رفتار بازیکنان", color = Neon, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 
