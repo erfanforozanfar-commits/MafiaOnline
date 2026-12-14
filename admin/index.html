@@ -170,6 +170,31 @@
             </div>
           </section>
 
+          
+            <div class="panel inner-panel nav-button-studio">
+              <div class="field-heading"><strong>طراحی دکمه‌های نوار اصلی</strong><span>ظاهر نوار پایین برنامه را مستقل تنظیم کن</span></div>
+              <form id="navUiForm" class="settings-grid">
+                <label>پس‌زمینه نوار<input id="navUiBackground" type="text" value="#100B18"></label>
+                <label>رنگ دکمه فعال<input id="navUiActive" type="text" value="#76509A"></label>
+                <label>رنگ آیکون فعال<input id="navUiActiveIcon" type="text" value="#E7B85B"></label>
+                <label>رنگ آیکون غیرفعال<input id="navUiInactiveIcon" type="text" value="#B5A5C5"></label>
+                <label>رنگ متن فعال<input id="navUiActiveText" type="text" value="#FFFFFF"></label>
+                <label>رنگ متن غیرفعال<input id="navUiInactiveText" type="text" value="#9D90AA"></label>
+                <label>ارتفاع نوار<select id="navUiHeight"><option value="68">کم</option><option value="76">متوسط</option><option value="82" selected>استاندارد</option><option value="92">بلند</option></select></label>
+                <label>گردی نوار<select id="navUiBarRadius"><option value="16">کم</option><option value="22">متوسط</option><option value="28" selected>زیاد</option><option value="36">بسیار گرد</option></select></label>
+                <label>گردی دکمه فعال<select id="navUiButtonRadius"><option value="8">کم</option><option value="12" selected>متوسط</option><option value="18">زیاد</option><option value="24">بسیار گرد</option></select></label>
+                <label>اندازه آیکون<select id="navUiIconSize"><option value="18">کوچک</option><option value="21">متوسط</option><option value="24" selected>بزرگ</option><option value="27">خیلی بزرگ</option></select></label>
+                <label>اندازه عنوان<select id="navUiLabelSize"><option value="8">کوچک</option><option value="9" selected>متوسط</option><option value="10">بزرگ</option><option value="11">خیلی بزرگ</option></select></label>
+                <label class="toggle-row"><span><b>نمایش عنوان زیر آیکون</b><small>نام هر بخش در نوار اصلی</small></span><input id="navUiShowLabels" type="checkbox" checked></label>
+                <label class="toggle-row"><span><b>نشانگر خطی دکمه فعال</b><small>خط طلایی زیر دکمه انتخاب‌شده</small></span><input id="navUiIndicator" type="checkbox" checked></label>
+                <div class="wide actions"><button type="submit">ذخیره طراحی نوار اصلی</button><button type="button" class="secondary" id="navUiReset">بازنشانی</button><span id="navUiStatus" class="muted" aria-live="polite"></span></div>
+              </form>
+              <div class="nav-ui-live-preview" id="navUiPreview">
+                <div class="nav-ui-preview-item selected"><b>⌂</b><span>خانه</span><i></i></div><div class="nav-ui-preview-item"><b>♟</b><span>بازی</span><i></i></div><div class="nav-ui-preview-item"><b>◉</b><span>پیام‌رسان</span><i></i></div><div class="nav-ui-preview-item"><b>◇</b><span>فروشگاه</span><i></i></div>
+              </div>
+              <p class="footnote">نام و آیکون هر دکمه و ترتیب نمایش آن نیز از بخش «طراحی برنامه» قابل تغییر است.</p>
+            </div>
+
           <section class="page" id="page-ai-design">
             <div class="page-heading"><div><p class="eyebrow">استودیوی خلاقیت</p><h2>ساخت تصویر با هوش مصنوعی</h2><p class="muted">ساخت پیش‌نمایش آواتار، بنر و طرح‌های گرافیکی</p></div></div>
             <div class="panel">
