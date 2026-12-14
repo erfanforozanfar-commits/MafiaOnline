@@ -78,7 +78,12 @@ function syncDesignPreview(){
  document.querySelector("#previewShop").textContent=labels[3]||"فروشگاه";
  document.querySelector("#previewChat").textContent=labels[2]||"چت و دوستان";
 }
-async function loadSettings(){const snapshot=await getDoc(settingsRef);const data=snapshot.exists()?snapshot.data():{};setFormValues(data);readNavUi(data.navUi||{});}
+async function loadSettings(){const snapshot=await getDoc(settingsRef);const data=snapshot.exists()?snapshot.data():{};setFormValues(data);readNavUi(data.navUi||{});readHomeLayout(data.homeLayout||{});}
+const homeLayoutDefaults={showProfile:false,profilePosition:"top",showTopRules:false,showRulesTile:true,showRoomEntry:true};
+function readHomeLayout(data={}){Object.entries(homeLayoutDefaults).forEach(([key,value])=>{const el=document.querySelector("#home"+key[0].toUpperCase()+key.slice(1));if(el){if(el.type==="checkbox")el.checked=data[key]??value;else el.value=data[key]??value;}});}
+function collectHomeLayout(){const out={};Object.keys(homeLayoutDefaults).forEach(key=>{const el=document.querySelector("#home"+key[0].toUpperCase()+key.slice(1));out[key]=el.type==="checkbox"?el.checked:el.value;});return out;}
+document.querySelector("#homeLayoutForm").addEventListener("submit",async event=>{event.preventDefault();const status=document.querySelector("#homeLayoutStatus");status.textContent="در حال ذخیره چیدمان...";try{await setDoc(settingsRef,{homeLayout:collectHomeLayout(),updatedAt:serverTimestamp()},{merge:true});status.textContent="چیدمان صفحه خانه ذخیره شد؛ پس از دریافت تنظیمات در اپ اعمال می‌شود.";}catch(error){status.textContent="ذخیره ناموفق بود: "+error.message;}});
+document.querySelector("#homeLayoutReset").addEventListener("click",()=>readHomeLayout(homeLayoutDefaults));
 
 const navUiDefaults={background:"#100B18",active:"#76509A",activeIcon:"#E7B85B",inactiveIcon:"#B5A5C5",activeText:"#FFFFFF",inactiveText:"#9D90AA",height:"82",barRadius:"28",buttonRadius:"12",iconSize:"24",labelSize:"9",showLabels:true,indicator:true};
 function readNavUi(data={}){Object.entries(navUiDefaults).forEach(([key,value])=>{const el=document.querySelector("#navUi"+key[0].toUpperCase()+key.slice(1));if(el){if(el.type==="checkbox")el.checked=data[key]??value;else el.value=data[key]??value;}});syncNavUiPreview();}
