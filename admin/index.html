@@ -47,6 +47,7 @@
           <button class="nav-item" data-page="reports">⚑ گزارش تخلفات</button>
           <button class="nav-item" data-page="analytics">▥ آمار و گزارش‌ها</button>
           <button class="nav-item" data-page="releases">⇧ انتشار و به‌روزرسانی</button>
+          <button class="nav-item" data-page="emoji-studio">😀 سازنده ایموجی هوشمند</button>
         </nav>
 
         <div class="workspace">
@@ -389,6 +390,34 @@
  <div class="panel users-toolbar"><span id="reportsStatus" class="muted">برای دریافت گزارش‌ها، بروزرسانی را بزن.</span></div>
  <div class="panel table-panel"><div class="table-scroll"><table class="data-table"><thead><tr><th>زمان</th><th>دسته</th><th>گزارش‌دهنده</th><th>کاربر گزارش‌شده</th><th>شرح</th><th>وضعیت</th><th>رسیدگی</th></tr></thead><tbody id="reportsBody"><tr><td colspan="7">هنوز گزارشی دریافت نشده است.</td></tr></tbody></table></div></div>
 </section>
+          <section class="page" id="page-emoji-studio">
+            <div class="page-heading"><div><p class="eyebrow">EMOJI CREATOR / HOME</p><h2>سازنده ایموجی هوشمند</h2><p class="muted">ساخت مجموعه ایموجی‌های اختصاصی برای صفحه خانه و مدیریت نمایش آن‌ها</p></div><span class="live-tag">Emoji Studio</span></div>
+            <div class="emoji-studio-grid">
+              <div class="panel inner-panel">
+                <div class="field-heading"><strong>طراحی ایموجی</strong><span>پیش‌نمایش زنده</span></div>
+                <label>انتخاب ایموجی<input id="emojiGlyph" maxlength="12" value="🕵️" placeholder="ایموجی را وارد یا جای‌گذاری کن"></label>
+                <div class="emoji-quick-picks" aria-label="ایموجی‌های پیشنهادی">
+                  <button type="button" data-emoji-pick="🕵️">🕵️</button><button type="button" data-emoji-pick="🎭">🎭</button><button type="button" data-emoji-pick="♟️">♟️</button><button type="button" data-emoji-pick="👑">👑</button><button type="button" data-emoji-pick="💎">💎</button><button type="button" data-emoji-pick="🔥">🔥</button><button type="button" data-emoji-pick="🎁">🎁</button><button type="button" data-emoji-pick="🛡️">🛡️</button><button type="button" data-emoji-pick="⭐">⭐</button><button type="button" data-emoji-pick="🪙">🪙</button>
+                </div>
+                <label>عنوان یا کاربرد<input id="emojiLabel" maxlength="36" placeholder="مثلاً اتاق بازی"></label>
+                <div class="emoji-control-row"><label>اندازه ایموجی<select id="emojiSize"><option value="24">کوچک</option><option value="32" selected>متوسط</option><option value="44">بزرگ</option><option value="56">خیلی بزرگ</option></select></label><label>رنگ پس‌زمینه<input id="emojiBg" type="color" value="#241735"></label></div>
+                <div class="emoji-control-row"><label>رنگ درخشش<input id="emojiGlow" type="color" value="#A855F7"></label><label>شدت درخشش<select id="emojiGlowStrength"><option value="0">بدون درخشش</option><option value="12" selected>ملایم</option><option value="24">قوی</option><option value="38">خیلی قوی</option></select></label></div>
+                <label class="check-line"><input id="emojiVisible" type="checkbox" checked> نمایش این ایموجی در مجموعه صفحه خانه</label>
+                <div class="actions"><button type="button" id="addHomeEmojiBtn">افزودن به مجموعه</button><button type="button" class="secondary" id="resetHomeEmojiBtn">پاک‌کردن فرم</button></div>
+              </div>
+              <div class="panel inner-panel emoji-preview-panel">
+                <div class="field-heading"><strong>پیش‌نمایش ایموجی</strong><span>نمایش نمونه</span></div>
+                <div id="homeEmojiPreview" class="home-emoji-preview"><span id="homeEmojiPreviewGlyph">🕵️</span><small id="homeEmojiPreviewLabel">نمونه ایموجی</small></div>
+                <p class="muted">ایموجی‌ها از فونت و پشتیبانی دستگاه کاربر استفاده می‌کنند؛ ظاهر دقیق ممکن است بین گوشی‌ها کمی متفاوت باشد.</p>
+              </div>
+            </div>
+            <div class="panel inner-panel">
+              <div class="field-heading"><strong>مجموعه ایموجی‌های صفحه خانه</strong><span id="homeEmojiCount">۰ ایموجی</span></div>
+              <div id="homeEmojiCollection" class="home-emoji-collection"><p class="muted">هنوز ایموجی‌ای اضافه نشده است.</p></div>
+              <div class="actions"><button type="button" id="saveHomeEmojiBtn">ذخیره مجموعه در Firebase</button><button type="button" class="secondary" id="reloadHomeEmojiBtn">بارگذاری تنظیمات ذخیره‌شده</button><span id="homeEmojiStatus" class="muted" aria-live="polite"></span></div>
+            </div>
+            <p class="footnote">توجه: این ابزار مجموعه و تنظیمات ایموجی را در Firebase ذخیره می‌کند. برای نمایش واقعی آن‌ها داخل APK، صفحه خانه اندروید نیز باید این تنظیمات را بخواند و رندر کند؛ ذخیره پنل به‌تنهایی ظاهر APK را تغییر نمی‌دهد.</p>
+          </section>
           <section class="page" id="page-releases">
             <div class="page-heading"><div><p class="eyebrow">RELEASE CENTER / APK</p><h2>انتشار و به‌روزرسانی</h2><p class="muted">مدیریت نسخه‌ها، تاریخچه تغییرات و دریافت نسخه‌های منتشرشده</p></div><span class="live-tag">مدیریت نسخه</span></div>
             <div class="release-version-grid">
