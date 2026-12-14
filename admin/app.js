@@ -37,11 +37,12 @@ function setFormValues(data={}) {
  syncDesignPreview();
  pageUiSettings=data.pageUi||{};
  if(!Object.keys(pageUiSettings).length&&data.profileUi)pageUiSettings.profile=data.profileUi;
- const ui=pageUiSettings[document.querySelector("#uiTargetPage").value]||{};
+ activeUiPage=document.querySelector("#uiTargetPage").value;
+ const ui=pageUiSettings[activeUiPage]||{};
  applyUiFormValues(ui);
 }
 function applyUiFormValues(ui={}){
- const uiDefaults={targetPage:"profile",pageTitle:"پروفایل بازیکن",primary:"#843BE8",accent:"#E7B85B",background:"#09070D",cardColor:"#191225",backgroundImage:"",cardRadius:"18",buttonStyle:"gradient",textScale:"1",layout:"cards",showHeader:true,showIdentity:true,showWallet:true,showLevel:true,showGallery:true,showShortcuts:true,showDetails:true,showPrivacy:true,editLabel:"ویرایش پروفایل",galleryLabel:"گالری من",privacyLabel:"تنظیمات و حریم خصوصی",shortcutOrder:"edit,gallery,privacy,wallet"};
+ const uiDefaults={targetPage:activeUiPage,pageTitle:"پروفایل بازیکن",primary:"#843BE8",accent:"#E7B85B",background:"#09070D",cardColor:"#191225",backgroundImage:"",cardRadius:"18",buttonStyle:"gradient",textScale:"1",layout:"cards",showHeader:true,showIdentity:true,showWallet:true,showLevel:true,showGallery:true,showShortcuts:true,showDetails:true,showPrivacy:true,editLabel:"ویرایش پروفایل",galleryLabel:"گالری من",privacyLabel:"تنظیمات و حریم خصوصی",shortcutOrder:"edit,gallery,privacy,wallet"};
  Object.entries(uiDefaults).forEach(([key,value])=>{const el=document.querySelector("#ui"+key[0].toUpperCase()+key.slice(1));if(!el)return;if(el.type==="checkbox")el.checked=ui[key]??value;else el.value=ui[key]??value;});
  syncUiPreview();
 }
@@ -223,6 +224,7 @@ document.querySelector("#previewBannerImage").addEventListener("error",()=>{
 
 
 let pageUiSettings={};
+let activeUiPage="profile";
 function collectUiSettings(){
  const keys=["targetPage","pageTitle","primary","accent","background","cardColor","backgroundImage","cardRadius","buttonStyle","textScale","layout","showHeader","showIdentity","showWallet","showLevel","showGallery","showShortcuts","showDetails","showPrivacy","editLabel","galleryLabel","privacyLabel","shortcutOrder"];
  const data={};keys.forEach(key=>{const el=document.querySelector("#ui"+key[0].toUpperCase()+key.slice(1));if(el)data[key]=el.type==="checkbox"?el.checked:el.value.trim();});return data;
@@ -244,8 +246,9 @@ function syncUiPreview(){
 }
 document.querySelectorAll("#uiStudioForm input,#uiStudioForm select").forEach(el=>{el.addEventListener("input",syncUiPreview);el.addEventListener("change",syncUiPreview);});
 document.querySelector("#uiTargetPage").addEventListener("change",()=>{
- const current=collectUiSettings();pageUiSettings[current.targetPage]=current;
- const next=pageUiSettings[document.querySelector("#uiTargetPage").value]||{};
+ const current=collectUiSettings();current.targetPage=activeUiPage;pageUiSettings[activeUiPage]=current;
+ activeUiPage=document.querySelector("#uiTargetPage").value;
+ const next=pageUiSettings[activeUiPage]||{};
  applyUiFormValues(next);
 });
 
