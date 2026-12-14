@@ -35,6 +35,10 @@ function setFormValues(data={}) {
  });
  renderNavOrder(data.navOrder||"home,game,chat,shop");
  syncDesignPreview();
+ const ui=data.profileUi||{};
+ const uiDefaults={targetPage:"profile",pageTitle:"پروفایل بازیکن",primary:"#843BE8",accent:"#E7B85B",background:"#09070D",cardColor:"#191225",backgroundImage:"",cardRadius:"18",buttonStyle:"gradient",textScale:"1",layout:"cards",showHeader:true,showIdentity:true,showWallet:true,showLevel:true,showGallery:true,showShortcuts:true,showDetails:true,showPrivacy:true,editLabel:"ویرایش پروفایل",galleryLabel:"گالری من",privacyLabel:"تنظیمات و حریم خصوصی",shortcutOrder:"edit,gallery,privacy,wallet"};
+ Object.entries(uiDefaults).forEach(([key,value])=>{const el=document.querySelector("#ui"+key[0].toUpperCase()+key.slice(1));if(!el)return;if(el.type==="checkbox")el.checked=ui[key]??value;else el.value=ui[key]??value;});
+ syncUiPreview();
 }
 function syncDesignPreview(){
  const name=document.querySelector("#appName").value.trim()||"Mafia Online";
@@ -212,6 +216,37 @@ document.querySelector("#previewBannerImage").addEventListener("error",()=>{
  document.querySelector("#previewBanner").hidden=false;
 });
 
+
+function collectUiSettings(){
+ const keys=["targetPage","pageTitle","primary","accent","background","cardColor","backgroundImage","cardRadius","buttonStyle","textScale","layout","showHeader","showIdentity","showWallet","showLevel","showGallery","showShortcuts","showDetails","showPrivacy","editLabel","galleryLabel","privacyLabel","shortcutOrder"];
+ const data={};keys.forEach(key=>{const el=document.querySelector("#ui"+key[0].toUpperCase()+key.slice(1));if(el)data[key]=el.type==="checkbox"?el.checked:el.value.trim();});return data;
+}
+function syncUiPreview(){
+ const d=collectUiSettings(),root=document.querySelector("#uiPreview");
+ root.style.background=d.background;root.style.color="#f1eaf8";root.style.borderColor=d.primary;
+ root.style.backgroundImage=d.backgroundImage? "linear-gradient(#09070d99,#09070dcc),url("+JSON.stringify(d.backgroundImage)+")":"";
+ root.style.backgroundSize="cover";root.style.fontSize=(14*Number(d.textScale||1))+"px";
+ root.querySelectorAll(".ui-preview-header,.ui-preview-identity,.ui-preview-wallet,.ui-preview-level,.ui-preview-gallery,.ui-preview-details,.ui-preview-privacy").forEach(el=>{el.style.background=d.cardColor;el.style.borderColor=d.primary;el.style.borderRadius=d.cardRadius+"px";});
+ document.querySelector("#uiPreviewTitle").textContent=d.pageTitle||"صفحه نمونه";
+ document.querySelector("#uiPreviewTitle").style.color=d.accent;
+ ["Header","Identity","Wallet","Level","Gallery","Shortcuts","Details","Privacy"].forEach(k=>{const el=document.querySelector("#uiPreview"+k);const key="show"+k; if(el)el.hidden=!d[key];});
+ const buttons=document.querySelectorAll("#uiPreviewShortcuts button");
+ [d.editLabel,d.galleryLabel,d.privacyLabel].forEach((v,i)=>{if(buttons[i])buttons[i].textContent=v;});
+ buttons.forEach(b=>{b.style.borderRadius=d.cardRadius+"px";b.style.background=d.buttonStyle==="outline"?"transparent":d.buttonStyle==="solid"?d.primary:d.buttonStyle==="glass"?"#ffffff18":"linear-gradient(110deg,"+d.primary+","+d.accent+")";b.style.border=d.buttonStyle==="outline"?"1px solid "+d.primary:"1px solid transparent";});
+ document.querySelector("#uiPreviewWallet").style.color=d.accent;
+ document.querySelector("#uiPreviewLevel").style.color=d.accent;
+}
+document.querySelectorAll("#uiStudioForm input,#uiStudioForm select").forEach(el=>{el.addEventListener("input",syncUiPreview);el.addEventListener("change",syncUiPreview);});
+document.querySelector("#uiResetPreview").addEventListener("click",()=>{document.querySelector("#uiStudioForm").reset();syncUiPreview();});
+document.querySelector("#uiStudioForm").addEventListener("submit",async event=>{
+ event.preventDefault();const status=document.querySelector("#uiStudioStatus"),data=collectUiSettings();
+ for(const key of ["primary","accent","background","cardColor"])if(!/^#[0-9a-fA-F]{6}$/.test(data[key])){status.textContent="کد رنگ "+key+" معتبر نیست.";return;}
+ if(data.backgroundImage&&!/^https:\/\//i.test(data.backgroundImage)){status.textContent="آدرس پس‌زمینه باید با https شروع شود.";return;}
+ status.textContent="در حال ذخیره تنظیمات رابط کاربری...";
+ try{await setDoc(settingsRef,{profileUi:data,updatedAt:serverTimestamp()},{merge:true});status.textContent="تنظیمات رابط کاربری با موفقیت در Firebase ذخیره شد.";}
+ catch(error){status.textContent="ذخیره ناموفق بود: "+error.message;}
+});
+syncUiPreview();
 
 if(missingConfig){showLogin("ابتدا فایل admin/firebase-config.js را با تنظیمات Web app در Firebase تکمیل کنید.");loginForm.querySelector("button").disabled=true;}
 else{
