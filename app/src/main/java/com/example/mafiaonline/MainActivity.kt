@@ -479,20 +479,7 @@ fun MafiaApp() {
         return
     }
 
-    val navDefinitions = mapOf(
-        "home" to Triple("خانه", settings.navHomeLabel, settings.navHomeIcon),
-        "game" to Triple("بازی", settings.navGameLabel, settings.navGameIcon),
-        "chat" to Triple("چت", settings.navChatLabel, settings.navChatIcon),
-        "shop" to Triple("فروشگاه", settings.navShopLabel, settings.navShopIcon)
-    )
-    val navigationItems = settings.navOrder.split(",").map { it.trim() }
-        .filter { it in navDefinitions.keys }
-        .distinct()
-        .let { ordered -> (ordered + navDefinitions.keys.filterNot { it in ordered }).distinct() }
-        .filter { key -> key != "chat" || settings.showChat }
-        .filter { key -> key != "shop" || settings.showShop }
-        .mapNotNull { navDefinitions[it] }
-
+    var menuExpanded by remember { mutableStateOf(false) }
     if (page == "چت" && !settings.showChat) page = "خانه"
     if (page == "فروشگاه" && !settings.showShop) page = "خانه"
 
@@ -503,73 +490,69 @@ fun MafiaApp() {
                 Surface(
                     modifier = Modifier.fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                        .border(1.dp, Color(0xFF30213F), RoundedCornerShape(22.dp)),
-                    color = Color(0xF5100C16),
-                    shape = RoundedCornerShape(22.dp),
-                    shadowElevation = 14.dp
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                        .border(1.dp, Color(0xFF604080).copy(alpha = 0.65f), RoundedCornerShape(26.dp)),
+                    color = Color(0xF5110C19),
+                    shape = RoundedCornerShape(26.dp),
+                    shadowElevation = 18.dp
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(64.dp)
-                            .padding(horizontal = 8.dp, vertical = 5.dp),
+                        modifier = Modifier.fillMaxWidth().height(70.dp).padding(horizontal = 7.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
-                        navigationItems.forEach { item ->
-                            val (route, _, icon) = item
-                            val selected = page == route
-                            Column(
-                                modifier = Modifier.weight(1f).fillMaxHeight()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable { page = route },
-                                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .width(48.dp)
-                                        .height(34.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(
-                                            if (selected) Color(0xFF39204F)
-                                            else Color.Transparent
-                                        ),
-                                    contentAlignment = androidx.compose.ui.Alignment.Center
+                        val tabs = listOf(
+                            Triple("خانه", "⌂", true),
+                            Triple("چت", "◉", settings.showChat),
+                            Triple("فروشگاه", "◇", settings.showShop),
+                            Triple("منو", "☰", true)
+                        )
+                        tabs.filter { it.first == "خانه" || it.first == "منو" || it.first == "چت" && settings.showChat || it.first == "فروشگاه" && settings.showShop }
+                            .forEach { (label, icon, _) ->
+                                val selected = page == label
+                                Column(
+                                    modifier = Modifier.weight(1f).fillMaxHeight()
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .clickable {
+                                            if (label == "منو") menuExpanded = true else page = label
+                                        },
+                                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
                                 ) {
-                                    Text(
-                                        icon,
-                                        color = if (selected) Color(0xFFD8B2FF)
-                                            else Color(0xFF9B8AA9),
-                                        fontSize = 25.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                    )
+                                    Box(
+                                        modifier = Modifier.width(54.dp).height(36.dp)
+                                            .clip(RoundedCornerShape(13.dp))
+                                            .background(if (selected || label == "منو" && menuExpanded) Color(0xFF4A2868) else Color.Transparent)
+                                            .border(
+                                                if (label == "منو") 1.dp else 0.dp,
+                                                if (label == "منو") Neon.copy(alpha = 0.48f) else Color.Transparent,
+                                                RoundedCornerShape(13.dp)
+                                            ),
+                                        contentAlignment = androidx.compose.ui.Alignment.Center
+                                    ) {
+                                        Text(icon, color = if (selected || label == "منو" && menuExpanded) Color(0xFFE6C9FF) else Color(0xFFAA9AB8),
+                                            fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(label, color = if (selected || label == "منو" && menuExpanded) Neon else White.copy(alpha = 0.55f),
+                                        fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                                 }
-                                Spacer(Modifier.height(3.dp))
-                                Box(
-                                    Modifier.width(if (selected) 16.dp else 4.dp)
-                                        .height(2.dp)
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(
-                                            if (selected) Color(0xFFB879F5)
-                                            else Color.Transparent
-                                        )
-                                )
                             }
-                        }
                     }
                 }
             }
         ) { padding ->
-            Column(
-                modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
+            Column(modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                 ) {
-                    Text("MAFIA ONLINE", color = Neon.copy(alpha = 0.78f),
-                        fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Column {
+                        Text("MAFIA ONLINE", color = Neon.copy(alpha = 0.78f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(when (page) { "چت" -> "پیام‌رسان"; "فروشگاه" -> "فروشگاه و کیف پول"; "خانه" -> "خوش آمدی"; else -> page },
+                            color = White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    }
                     Surface(
                         modifier = Modifier.size(46.dp).clickable { page = "پروفایل" },
                         shape = androidx.compose.foundation.shape.CircleShape,
@@ -577,9 +560,7 @@ fun MafiaApp() {
                         border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.8f)),
                         shadowElevation = 10.dp
                     ) {
-                        Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-                            Text("👤", fontSize = 23.sp)
-                        }
+                        Box(contentAlignment = androidx.compose.ui.Alignment.Center) { Text("👤", fontSize = 23.sp) }
                     }
                 }
                 when (page) {
@@ -594,6 +575,51 @@ fun MafiaApp() {
                     "تنظیمات" -> UserSettingsPage(session!!) { page = "پروفایل" }
                 }
             }
+        }
+
+        if (menuExpanded) {
+            AlertDialog(
+                onDismissRequest = { menuExpanded = false },
+                containerColor = Color(0xFF171020),
+                shape = RoundedCornerShape(28.dp),
+                title = {
+                    Column {
+                        Text("منوی Mafia Online", color = White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("دسترسی سریع به بخش‌های حساب", color = Neon.copy(alpha = 0.8f), fontSize = 11.sp)
+                    }
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        listOf(
+                            Triple("پروفایل کاربری", "👤", "پروفایل"),
+                            Triple("تنظیمات و حریم خصوصی", "⚙", "تنظیمات"),
+                            Triple("بازگشت به خانه", "⌂", "خانه")
+                        ).forEach { item ->
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().clickable {
+                                    page = item.third
+                                    menuExpanded = false
+                                },
+                                color = Color(0xFF251832),
+                                shape = RoundedCornerShape(17.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = 0.45f))
+                            ) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 13.dp),
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    Text(item.second, color = Neon, fontSize = 22.sp)
+                                    Spacer(Modifier.width(13.dp))
+                                    Text(item.first, color = White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Spacer(Modifier.weight(1f))
+                                    Text("‹", color = Gold, fontSize = 22.sp)
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { menuExpanded = false }) { Text("بستن", color = Neon) }
+                }
+            )
         }
     }
 }
