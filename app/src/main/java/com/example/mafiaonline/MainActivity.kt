@@ -2146,7 +2146,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
             }
         }
 
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Neon, trackColor = Color(0xFF302442).copy(alpha = 0.10f))
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Neon, trackColor = Color(0xFFD9CCF2))
         if (error.isNotBlank()) {
             Text(error, color = Color(0xFFFF8585), fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
         }
@@ -2186,7 +2186,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(room.name, color = Color(0xFF302442), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                            Text("سازنده: ${room.hostNickname}", color = Color(0xFF302442).copy(alpha = 0.62f), fontSize = 11.sp)
+                            Text("سازنده: ${room.hostNickname}", color = Color(0xFF625873), fontSize = 11.sp)
                         }
                         Surface(color = Neon.copy(alpha = 0.12f), shape = RoundedCornerShape(50.dp)) {
                             Text(if (isMember) "عضو هستی" else "عمومی", color = Neon, fontSize = 10.sp,
@@ -2235,7 +2235,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                             shape = RoundedCornerShape(13.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Purple)
                         ) {
-                            Text("ورود به بازی در حال اجرا", color = Color(0xFF302442), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text("ورود به بازی در حال اجرا", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2757,7 +2757,7 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Column {
-                    Text("موجودی کیف پول", color = Color(0xFF302442).copy(alpha = .7f), fontSize = 12.sp)
+                    Text("موجودی کیف پول", color = Color(0xFF625873), fontSize = 12.sp)
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { CoinMark(30.dp); Text("$balance سکه", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
                 }
                 Text("🪙", fontSize = 30.sp)
@@ -2778,7 +2778,7 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
                     Text(product.icon, fontSize = 32.sp)
                     Column(Modifier.weight(1f)) {
                         Text(product.name, color = Color(0xFF302442), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        if (product.description.isNotBlank()) Text(product.description, color = Color(0xFF302442).copy(alpha = .65f), fontSize = 12.sp)
+                        if (product.description.isNotBlank()) Text(product.description, color = Color(0xFF625873), fontSize = 12.sp)
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { CoinMark(18.dp); Text("${product.priceCoins} سکه", color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
                     }
                     MafiaAnimatedButton(onClick = { confirmProduct = product },
