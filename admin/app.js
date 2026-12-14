@@ -22,6 +22,10 @@ function setFormValues(data={}) {
  document.querySelector("#announcement").value=data.announcement??"";
  document.querySelector("#showShop").checked=data.showShop??true;
  document.querySelector("#showChat").checked=data.showChat??true;
+ document.querySelector("#appEnabled").checked=data.appEnabled??true;
+ document.querySelector("#roomsEnabled").checked=data.roomsEnabled??true;
+ document.querySelector("#allowRoomCreation").checked=data.allowRoomCreation??true;
+ document.querySelector("#allowRoomJoining").checked=data.allowRoomJoining??true;
  ["Home","Game","Chat","Shop"].forEach(key=>{
   const id=key==="Home"?"home":key==="Game"?"game":key==="Chat"?"chat":"shop";
   document.querySelector("#nav"+key+"Label").value=data["nav"+key+"Label"]??({home:"خانه",game:"بازی",chat:"چت",shop:"فروشگاه"}[id]);
@@ -190,6 +194,14 @@ else{
   finally{button.disabled=false;}
  });
 
+ document.querySelector("#saveAppStatusBtn").addEventListener("click",async()=>{
+  const status=document.querySelector("#appStatusSave");status.textContent="در حال ذخیره...";
+  try{await setDoc(settingsRef,{appEnabled:document.querySelector("#appEnabled").checked,updatedAt:serverTimestamp()},{merge:true});status.textContent="وضعیت برنامه ذخیره شد.";}catch(error){status.textContent="ذخیره ناموفق بود: "+error.message;}
+ });
+ document.querySelector("#saveRoomControlsBtn").addEventListener("click",async()=>{
+  const status=document.querySelector("#roomControlsSave");status.textContent="در حال ذخیره...";
+  try{await setDoc(settingsRef,{roomsEnabled:document.querySelector("#roomsEnabled").checked,allowRoomCreation:document.querySelector("#allowRoomCreation").checked,allowRoomJoining:document.querySelector("#allowRoomJoining").checked,updatedAt:serverTimestamp()},{merge:true});status.textContent="تنظیمات اتاق‌ها ذخیره شد.";}catch(error){status.textContent="ذخیره ناموفق بود: "+error.message;}
+ });
  settingsForm.addEventListener("submit",async event=>{
   event.preventDefault();saveStatus.textContent="در حال ذخیره...";
   const color=document.querySelector("#primaryColor").value.trim();

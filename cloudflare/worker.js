@@ -37,6 +37,13 @@ async function adminFirestoreGet(accessToken, path) {
   if (!response.ok) throw new Error(data.error?.message || "Firestore read failed.");
   return data;
 }
+async function getPublicAppSettings(accessToken) {
+  const doc = await adminFirestoreGet(accessToken, "publicSettings/app");
+  const fields = doc?.fields || {};
+  const readBool = (key, fallback = true) => fields[key]?.booleanValue ?? fallback;
+  return { appEnabled: readBool("appEnabled"), roomsEnabled: readBool("roomsEnabled"),
+    allowRoomCreation: readBool("allowRoomCreation"), allowRoomJoining: readBool("allowRoomJoining") };
+}
 async function redeemReferral(request, env, origin) {
   const authHeader = request.headers.get("Authorization") || "";
   const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
@@ -144,6 +151,9 @@ function roomJson(doc) {
 async function roomsApi(request, env, origin, url) {
   const uid = await authenticatedUid(request);
   const accessToken = await googleAccessToken(env);
+  const controls = await getPublicAppSettings(accessToken);
+  if (!controls.appEnabled) throw Object.assign(new Error("برنامه موقتاً غیرفعال است."), { status: 503 });
+  if (!controls.roomsEnabled) throw Object.assign(new Error("اتاق‌های بازی در حال حاضر غیرفعال هستند."), { status: 403 });
   const base = "https://firestore.googleapis.com/v1/projects/" + FIREBASE_PROJECT_ID + "/databases/(default)/documents";
   const method = request.method;
   const pathParts = url.pathname.split("/").filter(Boolean);
@@ -156,6 +166,7 @@ async function roomsApi(request, env, origin, url) {
   }
 
   if (method === "POST" && pathParts.length === 1) {
+    if (!controls.allowRoomCreation) throw Object.assign(new Error("ساخت اتاق جدید توسط مدیر غیرفعال شده است."), { status: 403 });
     let input;
     try { input = await request.json(); } catch { throw Object.assign(new Error("اطلاعات اتاق نامعتبر است."), { status: 400 }); }
     const name = typeof input.name === "string" ? input.name.trim().slice(0, 32) : "";
@@ -193,6 +204,7 @@ async function roomsApi(request, env, origin, url) {
     if (room.status !== "waiting") throw Object.assign(new Error("این اتاق دیگر فعال نیست."), { status: 409 });
 
     if (action === "join") {
+      if (!controls.allowRoomJoining) throw Object.assign(new Error("ورود به اتاق‌ها توسط مدیر غیرفعال شده است."), { status: 403 });
       if (room.players.includes(uid)) return response({ success: true, room }, 200, origin);
       if (room.players.length >= room.capacity) throw Object.assign(new Error("ظرفیت اتاق تکمیل است."), { status: 409 });
       const players = [...room.players, uid];

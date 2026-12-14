@@ -58,7 +58,12 @@ data class AppSettings(
     val navGameLabel: String = "بازی", val navGameIcon: String = "♟",
     val navChatLabel: String = "چت", val navChatIcon: String = "◉",
     val navShopLabel: String = "فروشگاه", val navShopIcon: String = "◇",
-    val navOrder: String = "home,game,chat,shop"
+    val navOrder: String = "home,game,chat,shop",
+    val appEnabled: Boolean = true,
+    val maintenanceMessage: String = "برنامه موقتاً غیرفعال است. لطفاً بعداً دوباره تلاش کنید.",
+    val roomsEnabled: Boolean = true,
+    val allowRoomCreation: Boolean = true,
+    val allowRoomJoining: Boolean = true
 )
 
 private fun readString(fields: JSONObject, key: String, fallback: String): String =
@@ -92,7 +97,12 @@ private fun fetchAppSettings(): AppSettings {
             navChatIcon = readString(fields, "navChatIcon", "◉"),
             navShopLabel = readString(fields, "navShopLabel", "فروشگاه"),
             navShopIcon = readString(fields, "navShopIcon", "◇"),
-            navOrder = readString(fields, "navOrder", "home,game,chat,shop")
+            navOrder = readString(fields, "navOrder", "home,game,chat,shop"),
+            appEnabled = readBoolean(fields, "appEnabled", true),
+            maintenanceMessage = readString(fields, "maintenanceMessage", "برنامه موقتاً غیرفعال است. لطفاً بعداً دوباره تلاش کنید."),
+            roomsEnabled = readBoolean(fields, "roomsEnabled", true),
+            allowRoomCreation = readBoolean(fields, "allowRoomCreation", true),
+            allowRoomJoining = readBoolean(fields, "allowRoomJoining", true)
         )
     } finally {
         connection.disconnect()
@@ -421,6 +431,11 @@ fun MafiaApp() {
         return
     }
 
+    if (!settings.appEnabled) {
+        MaintenancePage(settings.maintenanceMessage)
+        return
+    }
+
     if (session == null) {
         AuthPage(accent = accent) { result ->
             saveSession(context, result)
@@ -531,13 +546,33 @@ fun MafiaApp() {
                 }
                 when (page) {
                     "خانه" -> HomePage(settings) { page = it }
-                    "بازی" -> RoomsPage(session!!, context)
+                    "بازی" -> RoomsPage(session!!, context, settings)
                     "چت" -> ChatPage()
                     "فروشگاه" -> ShopPage()
                     "پروفایل" -> ProfilePage(session!!, context) {
                         clearSession(context)
                         session = null
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MaintenancePage(message: String) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Box(Modifier.fillMaxSize().background(Background).padding(28.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF191225)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.55f))) {
+                Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                    Text("♠", color = Gold, fontSize = 42.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(14.dp))
+                    Text("Mafia Online", color = White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.height(10.dp))
+                    Text("برنامه موقتاً در دسترس نیست", color = Neon, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Text(message, color = White.copy(alpha = 0.75f), fontSize = 13.sp, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -1058,7 +1093,7 @@ private fun parseOnlineRoom(json: JSONObject): OnlineRoom {
 }
 
 @Composable
-fun RoomsPage(session: LoginSession, context: android.content.Context) {
+fun RoomsPage(session: LoginSession, context: android.content.Context, settings: AppSettings) {
     var rooms by remember { mutableStateOf<List<OnlineRoom>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -1121,6 +1156,18 @@ fun RoomsPage(session: LoginSession, context: android.content.Context) {
         }.start()
     }
 
+    if (!settings.roomsEnabled) {
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF191225))) {
+            Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                Text("♟", fontSize = 38.sp, color = Neon)
+                Spacer(Modifier.height(10.dp))
+                Text("اتاق‌های بازی غیرفعال هستند", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("مدیر برنامه دسترسی به بخش بازی را موقتاً بسته است.", color = White.copy(alpha = 0.7f), fontSize = 12.sp)
+            }
+        }
+        return
+    }
+
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 14.dp)
     ) {
@@ -1140,12 +1187,12 @@ fun RoomsPage(session: LoginSession, context: android.content.Context) {
                 Spacer(Modifier.height(15.dp))
                 Button(
                     onClick = { showCreateDialog = true; notice = ""; error = "" },
-                    enabled = !busy,
+                    enabled = !busy && settings.allowRoomCreation,
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Purple)
                 ) {
-                    Text("＋  ساخت اتاق جدید", color = White, fontWeight = FontWeight.Bold)
+                    Text(if (settings.allowRoomCreation) "＋  ساخت اتاق جدید" else "ساخت اتاق غیرفعال است", color = White, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -1230,11 +1277,11 @@ fun RoomsPage(session: LoginSession, context: android.content.Context) {
                         } else {
                             Button(
                                 onClick = { performRoomAction("/rooms/${room.id}?action=join", successMessage = "با موفقیت وارد اتاق شدی.") },
-                                enabled = !busy && room.playerCount < room.capacity,
+                                enabled = !busy && settings.allowRoomJoining && room.playerCount < room.capacity,
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(13.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = Purple)
-                            ) { Text(if (room.playerCount >= room.capacity) "ظرفیت تکمیل" else "ورود به اتاق", color = White, fontSize = 12.sp) }
+                            ) { Text(when { !settings.allowRoomJoining -> "ورود غیرفعال"; room.playerCount >= room.capacity -> "ظرفیت تکمیل"; else -> "ورود به اتاق" }, color = White, fontSize = 12.sp) }
                         }
                         OutlinedButton(
                             onClick = { selectedRoom = room },
