@@ -27,22 +27,22 @@ import kotlin.math.sin
  * No bitmap decoding, runtime blur, shaders, or per-particle animation jobs.
  */
 @Composable
-internal fun CinematicBackground(modifier: Modifier = Modifier) {
+internal fun CinematicBackground(profile: MafiaPerformanceProfile, modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "mafia-visual-engine")
     val drift by transition.animateFloat(
         initialValue = 0f,
-        targetValue = 1f,
+        targetValue = if (profile.animationsEnabled) 1f else 0f,
         animationSpec = infiniteRepeatable(
-            animation = tween(32000, easing = LinearEasing),
+            animation = if (profile.animationsEnabled) tween(32000, easing = LinearEasing) else tween(0),
             repeatMode = RepeatMode.Restart
         ),
         label = "cinematic-drift"
     )
     val breathe by transition.animateFloat(
         initialValue = 0.78f,
-        targetValue = 1f,
+        targetValue = if (profile.animationsEnabled) 1f else 0f,
         animationSpec = infiniteRepeatable(
-            animation = tween(5200, easing = LinearEasing),
+            animation = if (profile.animationsEnabled) tween(5200, easing = LinearEasing) else tween(0),
             repeatMode = RepeatMode.Reverse
         ),
         label = "ambient-light"
@@ -138,7 +138,7 @@ internal fun CinematicBackground(modifier: Modifier = Modifier) {
         )
 
         // Fixed particle field. A single shared clock animates all 22 particles.
-        for (i in 0 until 22) {
+        for (i in 0 until profile.particleCount) {
             val seed = i.toFloat()
             val xBase = ((i * 37 + 11) % 101) / 101f
             val yBase = ((i * 61 + 7) % 97) / 97f
