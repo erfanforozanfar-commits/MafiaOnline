@@ -3100,9 +3100,9 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
                 Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 18.dp),
                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
             ) {
-                Box(Modifier.offset(y = (-58).dp).padding(bottom = (-48).dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(76.dp), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
                     Surface(
-                        modifier = Modifier.size(132.dp),
+                        modifier = Modifier.offset(y = (-58).dp).size(132.dp),
                         shape = androidx.compose.foundation.shape.CircleShape,
                         color = Color.White,
                         border = androidx.compose.foundation.BorderStroke(5.dp, Color.White),
@@ -3306,17 +3306,13 @@ private fun ProfileSummaryCard(
 
 @Composable
 private fun ProfileInfoRow(label: String, value: String) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = Color(0xFF241A32),
-        shape = RoundedCornerShape(13.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = 0.16f))
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 10.dp)) {
-            Text(label, color = Neon.copy(alpha = 0.78f), fontSize = 11.sp, fontWeight = FontWeight.Medium)
-            Spacer(Modifier.height(4.dp))
-            Text(value, color = White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        }
+        Text(value, color = Color(0xFF37323D), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = Color(0xFF96919D), fontSize = 13.sp)
     }
 }
 
