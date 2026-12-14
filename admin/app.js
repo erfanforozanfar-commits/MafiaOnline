@@ -22,6 +22,12 @@ function setFormValues(data={}) {
  document.querySelector("#announcement").value=data.announcement??"";
  document.querySelector("#showShop").checked=data.showShop??true;
  document.querySelector("#showChat").checked=data.showChat??true;
+ ["Home","Game","Chat","Shop"].forEach(key=>{
+  const id=key==="Home"?"home":key==="Game"?"game":key==="Chat"?"chat":"shop";
+  document.querySelector("#nav"+key+"Label").value=data["nav"+key+"Label"]??({home:"خانه",game:"بازی",chat:"چت",shop:"فروشگاه"}[id]);
+  document.querySelector("#nav"+key+"Icon").value=data["nav"+key+"Icon"]??({home:"⌂",game:"♟",chat:"◉",shop:"◇"}[id]);
+ });
+ renderNavOrder(data.navOrder||"home,game,chat,shop");
  syncDesignPreview();
 }
 function syncDesignPreview(){
@@ -48,6 +54,9 @@ function syncDesignPreview(){
  document.querySelector("#previewNavShop").hidden=!shop;
  document.querySelector("#previewChat").hidden=!chat;
  document.querySelector("#previewNavChat").hidden=!chat;
+ const labels=["Home","Game","Chat","Shop"].map(key=>document.querySelector("#nav"+key+"Label").value.trim());
+ document.querySelector("#previewShop").textContent=labels[3]||"فروشگاه";
+ document.querySelector("#previewChat").textContent=labels[2]||"چت و دوستان";
 }
 async function loadSettings(){const snapshot=await getDoc(settingsRef);setFormValues(snapshot.exists()?snapshot.data():{});}
 
@@ -92,6 +101,26 @@ async function adjustUserCoins(user){
  }catch(error){window.alert("خطا: "+error.message);}
 }
 
+const navKeys=["home","game","chat","shop"];
+const navDefaults={home:"خانه",game:"بازی",chat:"چت",shop:"فروشگاه"};
+let navOrder=["home","game","chat","shop"];
+function renderNavOrder(value){
+ const parsed=String(value).split(",").filter(key=>navKeys.includes(key));
+ navOrder=[...new Set(parsed),...navKeys.filter(key=>!parsed.includes(key))];
+ const host=document.querySelector("#navOrderEditor");host.replaceChildren();
+ navOrder.forEach((key,index)=>{
+  const row=document.createElement("div");row.className="nav-order-row";
+  const label=document.createElement("strong");label.textContent=navDefaults[key];row.appendChild(label);
+  const controls=document.createElement("div");
+  [["↑",index>0,-1],["↓",index<navOrder.length-1,1]].forEach(([caption,enabled,step])=>{
+   const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=caption;button.disabled=!enabled;
+   button.addEventListener("click",()=>{const next=index+step;[navOrder[index],navOrder[next]]=[navOrder[next],navOrder[index]];renderNavOrder(navOrder.join(","));});
+   controls.appendChild(button);
+  });
+  row.appendChild(controls);host.appendChild(row);
+ });
+}
+
 function openPage(name){
  document.querySelectorAll(".page").forEach(page=>page.classList.toggle("active",page.id==="page-"+name));
  document.querySelectorAll(".nav-item").forEach(button=>button.classList.toggle("active",button.dataset.page===name));
@@ -101,7 +130,7 @@ document.querySelector("#refreshUsersBtn").addEventListener("click",loadAdminUse
 let usersSearchTimer;
 document.querySelector("#userSearch").addEventListener("input",()=>{clearTimeout(usersSearchTimer);usersSearchTimer=setTimeout(loadAdminUsers,350);});
 document.querySelectorAll("[data-goto]").forEach(button=>button.addEventListener("click",()=>openPage(button.dataset.goto)));
-["appName","primaryColor","announcement","bannerUrl","showShop","showChat"].forEach(id=>{
+["appName","primaryColor","announcement","bannerUrl","showShop","showChat","navHomeLabel","navHomeIcon","navGameLabel","navGameIcon","navChatLabel","navChatIcon","navShopLabel","navShopIcon"].forEach(id=>{
  const field=document.querySelector("#"+id);
  field.addEventListener("input",syncDesignPreview);
  field.addEventListener("change",syncDesignPreview);
@@ -169,7 +198,12 @@ else{
    await setDoc(settingsRef,{
     appName:document.querySelector("#appName").value.trim(),primaryColor:color||"#843BE8",
     bannerUrl:document.querySelector("#bannerUrl").value.trim(),announcement:document.querySelector("#announcement").value.trim(),
-    showShop:document.querySelector("#showShop").checked,showChat:document.querySelector("#showChat").checked,updatedAt:serverTimestamp()
+    showShop:document.querySelector("#showShop").checked,showChat:document.querySelector("#showChat").checked,
+    navHomeLabel:document.querySelector("#navHomeLabel").value.trim()||"خانه",navHomeIcon:document.querySelector("#navHomeIcon").value.trim()||"⌂",
+    navGameLabel:document.querySelector("#navGameLabel").value.trim()||"بازی",navGameIcon:document.querySelector("#navGameIcon").value.trim()||"♟",
+    navChatLabel:document.querySelector("#navChatLabel").value.trim()||"چت",navChatIcon:document.querySelector("#navChatIcon").value.trim()||"◉",
+    navShopLabel:document.querySelector("#navShopLabel").value.trim()||"فروشگاه",navShopIcon:document.querySelector("#navShopIcon").value.trim()||"◇",
+    navOrder:navOrder.join(","),updatedAt:serverTimestamp()
    },{merge:true});
    saveStatus.textContent="تنظیمات با موفقیت ذخیره شد.";
   }catch(error){saveStatus.textContent="ذخیره انجام نشد؛ اتصال و قوانین Firestore را بررسی کنید.";}
