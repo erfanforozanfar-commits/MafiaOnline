@@ -2,7 +2,7 @@ name: Deploy Mafia Online Admin
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/user-profile-engine]
     paths:
       - "admin/**"
       - ".github/workflows/deploy-admin.yml"
