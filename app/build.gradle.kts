@@ -20,8 +20,8 @@ android {
         applicationId = "com.example.mafiaonline"
         minSdk = 23
         targetSdk = 35
-        versionCode = 18
-        versionName = "1.8"
+        versionCode = 21
+        versionName = "2.1"
     }
 
     signingConfigs {
