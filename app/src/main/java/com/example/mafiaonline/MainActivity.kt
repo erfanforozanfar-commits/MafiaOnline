@@ -51,7 +51,7 @@ private fun readBoolean(fields: JSONObject, key: String, fallback: Boolean): Boo
     fields.optJSONObject(key)?.optBoolean("booleanValue", fallback) ?: fallback
 
 private fun fetchAppSettings(): AppSettings {
-    val endpoint = "https://firestore.googleapis.com/v1/projects/mafia-online-2b4d6/databases/(default)/documents/publicSettings/app?key=AIzaSyDW4G4MSoXBuyXLXA0nSA8jVjOEncdmkBJ0"
+    val endpoint = "https://firestore.googleapis.com/v1/projects/mafia-online-2b4d6/databases/(default)/documents/publicSettings/app?key=AIzaSyDWG4G4MSoXBuyXLXA0nSA8jVjOEncdmkBJ0"
     val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
         requestMethod = "GET"
         connectTimeout = 10000
@@ -73,7 +73,7 @@ private fun fetchAppSettings(): AppSettings {
     }
 }
 
-private const val FIREBASE_API_KEY = "AIzaSyDW4G4MSoXBuyXLXA0nSA8jVjOEncdmkBJ0"
+private const val FIREBASE_API_KEY = "AIzaSyDWG4G4MSoXBuyXLXA0nSA8jVjOEncdmkBJ0"
 private const val AUTH_PREFS = "mafia_auth"
 
 data class LoginSession(val phone: String, val idToken: String, val refreshToken: String, val uid: String)
