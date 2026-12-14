@@ -176,7 +176,7 @@ private fun firebasePost(url: String, body: JSONObject): JSONObject {
             val code = json.optJSONObject("error")?.optString("message", "خطای ورود") ?: "خطای ورود"
             throw IllegalStateException(
                 when {
-                    code.contains("EMAIL_EXISTS") -> "این شماره قبلاً ثبت‌نام شده است؛ وارد حساب شوید."
+                    code.contains("EMAIL_EXISTS") -> "این ایمیل قبلاً ثبت شده است؛ با حساب قبلی وارد شوید."
                     code.contains("INVALID_LOGIN_CREDENTIALS") || code.contains("EMAIL_NOT_FOUND") || code.contains("INVALID_PASSWORD") -> "شماره یا رمز عبور اشتباه است."
                     code.contains("WEAK_PASSWORD") -> "رمز عبور باید حداقل ۶ کاراکتر باشد."
                     code.contains("OPERATION_NOT_ALLOWED") -> "ورود با ایمیل و رمز عبور در Firebase فعال نشده است."
@@ -191,12 +191,16 @@ private fun firebasePost(url: String, body: JSONObject): JSONObject {
     }
 }
 
-private fun createOrLogin(phone: String, password: String, create: Boolean): LoginSession {
+private fun createOrLogin(phone: String, password: String, create: Boolean, realEmail: String = ""): LoginSession {
     val normalized = normalizeIranPhone(phone) ?: throw IllegalArgumentException("شماره موبایل ایران را به‌صورت 09xxxxxxxxx وارد کنید.")
     if (password.length < 6) throw IllegalArgumentException("رمز عبور باید حداقل ۶ کاراکتر باشد.")
+    val emailForAuth = if (create) realEmail.trim().lowercase() else phoneLoginEmail(normalized)
+    if (create && !android.util.Patterns.EMAIL_ADDRESS.matcher(emailForAuth).matches()) {
+        throw IllegalArgumentException("ایمیل معتبر وارد کنید.")
+    }
     val action = if (create) "signUp" else "signInWithPassword"
     val body = JSONObject()
-        .put("email", phoneLoginEmail(normalized))
+        .put("email", emailForAuth)
         .put("password", password)
         .put("returnSecureToken", true)
     val result = firebasePost("https://identitytoolkit.googleapis.com/v1/accounts:$action?key=$FIREBASE_API_KEY", body)
@@ -863,7 +867,7 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                                         error = ""
                                         Thread {
                                             try {
-                                                val result = createOrLogin(phone, password, createAccount)
+                                                val result = createOrLogin(phone, password, createAccount, email)
                                                 if (createAccount) {
                                                     val generatedCode = "MF" + java.util.UUID.randomUUID()
                                                         .toString().replace("-", "").take(8).uppercase()
