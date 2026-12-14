@@ -563,7 +563,7 @@ fun MafiaApp() {
         "پروفایل" -> "profile"
         "فروشگاه" -> "shop"
         "چت" -> "chat"
-        "بازی" -> "game"
+        "بازی" -> "rooms"
         else -> "home"
     }
     val activePageUi = settings.pageUi[activePageKey] ?: UiPageSettings()
