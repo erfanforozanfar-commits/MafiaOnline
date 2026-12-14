@@ -932,7 +932,7 @@ fun MafiaApp() {
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
                 }
                 when (page) {
-                    "خانه" -> HomePage(settings, session!!) { page = it }
+                    "خانه" -> HomePage(settings, session!!, performanceProfile) { page = it }
                     "اعلان‌ها" -> AnnouncementsPage(session!!)
                     "قوانین" -> RulesPage()
                     "سناریوها" -> ScenariosPage()
@@ -1523,7 +1523,7 @@ private fun LobbyActionTile(title: String, subtitle: String, symbol: String, mod
 }
 
 @Composable
-fun HomePage(settings: AppSettings, session: LoginSession, onNavigate: (String) -> Unit) {
+fun HomePage(settings: AppSettings, session: LoginSession, profile: MafiaPerformanceProfile, onNavigate: (String) -> Unit) {
     var announcements by remember(session.uid) { mutableStateOf<List<PublicAnnouncement>>(emptyList()) }
     LaunchedEffect(session.uid) {
         announcements = withContext(Dispatchers.IO) {
@@ -1554,7 +1554,7 @@ fun HomePage(settings: AppSettings, session: LoginSession, onNavigate: (String) 
                     }
                 }
             }
-            MafiaCharacterShowcase(profile = performanceProfile, modifier = Modifier.padding(top = 2.dp))
+            MafiaCharacterShowcase(profile = profile, modifier = Modifier.padding(top = 2.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 LobbyActionTile("اعلان‌ها", "خبرها و اطلاعیه‌های بازی", "◉", Modifier.weight(1f)) { onNavigate("اعلان‌ها") }
                 LobbyActionTile("قوانین", "راهنمای رسمی مسابقه", "⚖", Modifier.weight(1f)) { onNavigate("قوانین") }
