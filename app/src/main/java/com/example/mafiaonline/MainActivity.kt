@@ -1518,7 +1518,6 @@ private fun LobbyActionTile(title: String, subtitle: String, symbol: String, mod
 @Composable
 private fun HomePage(settings: AppSettings, session: LoginSession, profile: MafiaPerformanceProfile, onNavigate: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val context = androidx.compose.ui.platform.LocalContext.current
     val gold = Color(0xFFE5BD70)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(
