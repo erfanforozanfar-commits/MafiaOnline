@@ -1543,10 +1543,9 @@ private fun HomePage(settings: AppSettings, session: LoginSession, profile: Mafi
     }
     val gold = Color(0xFFE5BD70)
     val goldLight = Color(0xFFFFE3A0)
-    val black = Color(0xFF080706)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(
-            Modifier.fillMaxSize().background(black).verticalScroll(rememberScrollState())
+            Modifier.fillMaxSize().background(Color.Transparent).verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
