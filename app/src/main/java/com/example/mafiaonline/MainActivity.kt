@@ -479,7 +479,20 @@ fun MafiaApp() {
         return
     }
 
-    var menuExpanded by remember { mutableStateOf(false) }
+    val navDefinitions = mapOf(
+        "home" to Triple("خانه", settings.navHomeLabel, settings.navHomeIcon),
+        "game" to Triple("بازی", settings.navGameLabel, settings.navGameIcon),
+        "chat" to Triple("چت", settings.navChatLabel, settings.navChatIcon),
+        "shop" to Triple("فروشگاه", settings.navShopLabel, settings.navShopIcon)
+    )
+    val navigationItems = settings.navOrder.split(",").map { it.trim() }
+        .filter { it in navDefinitions.keys }
+        .distinct()
+        .let { ordered -> (ordered + navDefinitions.keys.filterNot { it in ordered }).distinct() }
+        .filter { key -> key != "chat" || settings.showChat }
+        .filter { key -> key != "shop" || settings.showShop }
+        .mapNotNull { navDefinitions[it] }
+
     if (page == "چت" && !settings.showChat) page = "خانه"
     if (page == "فروشگاه" && !settings.showShop) page = "خانه"
 
@@ -490,69 +503,73 @@ fun MafiaApp() {
                 Surface(
                     modifier = Modifier.fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 14.dp, vertical = 7.dp)
-                        .border(1.dp, Color(0xFF604080).copy(alpha = 0.65f), RoundedCornerShape(26.dp)),
-                    color = Color(0xF5110C19),
-                    shape = RoundedCornerShape(26.dp),
-                    shadowElevation = 18.dp
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .border(1.dp, Color(0xFF30213F), RoundedCornerShape(22.dp)),
+                    color = Color(0xF5100C16),
+                    shape = RoundedCornerShape(22.dp),
+                    shadowElevation = 14.dp
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(70.dp).padding(horizontal = 7.dp, vertical = 6.dp),
+                        modifier = Modifier.fillMaxWidth().height(64.dp)
+                            .padding(horizontal = 8.dp, vertical = 5.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
-                        val tabs = listOf(
-                            Triple("خانه", "⌂", true),
-                            Triple("چت", "◉", settings.showChat),
-                            Triple("فروشگاه", "◇", settings.showShop),
-                            Triple("منو", "☰", true)
-                        )
-                        tabs.filter { it.first == "خانه" || it.first == "منو" || it.first == "چت" && settings.showChat || it.first == "فروشگاه" && settings.showShop }
-                            .forEach { (label, icon, _) ->
-                                val selected = page == label
-                                Column(
-                                    modifier = Modifier.weight(1f).fillMaxHeight()
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .clickable {
-                                            if (label == "منو") menuExpanded = true else page = label
-                                        },
-                                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
+                        navigationItems.forEach { item ->
+                            val (route, _, icon) = item
+                            val selected = page == route
+                            Column(
+                                modifier = Modifier.weight(1f).fillMaxHeight()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable { page = route },
+                                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(48.dp)
+                                        .height(34.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(
+                                            if (selected) Color(0xFF39204F)
+                                            else Color.Transparent
+                                        ),
+                                    contentAlignment = androidx.compose.ui.Alignment.Center
                                 ) {
-                                    Box(
-                                        modifier = Modifier.width(54.dp).height(36.dp)
-                                            .clip(RoundedCornerShape(13.dp))
-                                            .background(if (selected || label == "منو" && menuExpanded) Color(0xFF4A2868) else Color.Transparent)
-                                            .border(
-                                                if (label == "منو") 1.dp else 0.dp,
-                                                if (label == "منو") Neon.copy(alpha = 0.48f) else Color.Transparent,
-                                                RoundedCornerShape(13.dp)
-                                            ),
-                                        contentAlignment = androidx.compose.ui.Alignment.Center
-                                    ) {
-                                        Text(icon, color = if (selected || label == "منو" && menuExpanded) Color(0xFFE6C9FF) else Color(0xFFAA9AB8),
-                                            fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                    Spacer(Modifier.height(3.dp))
-                                    Text(label, color = if (selected || label == "منو" && menuExpanded) Neon else White.copy(alpha = 0.55f),
-                                        fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                                    Text(
+                                        icon,
+                                        color = if (selected) Color(0xFFD8B2FF)
+                                            else Color(0xFF9B8AA9),
+                                        fontSize = 25.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    )
                                 }
+                                Spacer(Modifier.height(3.dp))
+                                Box(
+                                    Modifier.width(if (selected) 16.dp else 4.dp)
+                                        .height(2.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(
+                                            if (selected) Color(0xFFB879F5)
+                                            else Color.Transparent
+                                        )
+                                )
                             }
+                        }
                     }
                 }
             }
         ) { padding ->
-            Column(modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                 ) {
-                    Column {
-                        Text("MAFIA ONLINE", color = Neon.copy(alpha = 0.78f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Text(when (page) { "چت" -> "پیام‌رسان"; "فروشگاه" -> "فروشگاه و کیف پول"; "خانه" -> "خوش آمدی"; else -> page },
-                            color = White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                    }
+                    Text("MAFIA ONLINE", color = Neon.copy(alpha = 0.78f),
+                        fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Surface(
                         modifier = Modifier.size(46.dp).clickable { page = "پروفایل" },
                         shape = androidx.compose.foundation.shape.CircleShape,
@@ -560,7 +577,9 @@ fun MafiaApp() {
                         border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.8f)),
                         shadowElevation = 10.dp
                     ) {
-                        Box(contentAlignment = androidx.compose.ui.Alignment.Center) { Text("👤", fontSize = 23.sp) }
+                        Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            Text("👤", fontSize = 23.sp)
+                        }
                     }
                 }
                 when (page) {
@@ -575,51 +594,6 @@ fun MafiaApp() {
                     "تنظیمات" -> UserSettingsPage(session!!) { page = "پروفایل" }
                 }
             }
-        }
-
-        if (menuExpanded) {
-            AlertDialog(
-                onDismissRequest = { menuExpanded = false },
-                containerColor = Color(0xFF171020),
-                shape = RoundedCornerShape(28.dp),
-                title = {
-                    Column {
-                        Text("منوی Mafia Online", color = White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("دسترسی سریع به بخش‌های حساب", color = Neon.copy(alpha = 0.8f), fontSize = 11.sp)
-                    }
-                },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        listOf(
-                            Triple("پروفایل کاربری", "👤", "پروفایل"),
-                            Triple("تنظیمات و حریم خصوصی", "⚙", "تنظیمات"),
-                            Triple("بازگشت به خانه", "⌂", "خانه")
-                        ).forEach { item ->
-                            Surface(
-                                modifier = Modifier.fillMaxWidth().clickable {
-                                    page = item.third
-                                    menuExpanded = false
-                                },
-                                color = Color(0xFF251832),
-                                shape = RoundedCornerShape(17.dp),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = 0.45f))
-                            ) {
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 13.dp),
-                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                    Text(item.second, color = Neon, fontSize = 22.sp)
-                                    Spacer(Modifier.width(13.dp))
-                                    Text(item.first, color = White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    Spacer(Modifier.weight(1f))
-                                    Text("‹", color = Gold, fontSize = 22.sp)
-                                }
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { menuExpanded = false }) { Text("بستن", color = Neon) }
-                }
-            )
         }
     }
 }
@@ -1142,7 +1116,752 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
         }.start()
     }
 
-    LaunchedEffect(session.uid) { refreshWallet() }
+    LaunchedEffect(session.uid) {
+        while (true) {
+            try {
+                val result = withContext(Dispatchers.IO) { roomApiRequest("GET", "/rooms", session) }
+                val array = result.optJSONArray("rooms") ?: org.json.JSONArray()
+                rooms = (0 until array.length()).map { parseOnlineRoom(array.getJSONObject(it)) }
+                error = ""
+            } catch (e: Exception) {
+                error = e.message ?: "اتصال به سرور اتاق‌ها برقرار نشد."
+            }
+            kotlinx.coroutines.delay(5000)
+        }
+    }
+
+    fun performRoomAction(path: String, body: JSONObject? = null, successMessage: String) {
+        if (busy) return
+        busy = true
+        error = ""
+        Thread {
+            try {
+                roomApiRequest("POST", path, session, body)
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    busy = false
+                    notice = successMessage
+                    refreshRooms()
+                }
+            } catch (e: Exception) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    busy = false
+                    error = e.message ?: "عملیات اتاق ناموفق بود."
+                }
+            }
+        }.start()
+    }
+
+    if (!settings.roomsEnabled) {
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF191225))) {
+            Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                Text("♟", fontSize = 38.sp, color = Neon)
+                Spacer(Modifier.height(10.dp))
+                Text("اتاق‌های بازی غیرفعال هستند", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("مدیر برنامه دسترسی به بخش بازی را موقتاً بسته است.", color = White.copy(alpha = 0.7f), fontSize = 12.sp)
+            }
+        }
+        return
+    }
+
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 14.dp)
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+            shape = RoundedCornerShape(26.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF28133F)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.55f))
+        ) {
+            Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                Text("♟  MAFIA ARENA", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(9.dp))
+                Text("اتاق‌های آنلاین مافیا", color = White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.height(6.dp))
+                Text("اتاق بساز، دوستانت را دعوت کن یا به یک بازی بپیوند.",
+                    color = White.copy(alpha = 0.72f), fontSize = 12.sp)
+                Spacer(Modifier.height(15.dp))
+                Button(
+                    onClick = { showCreateDialog = true; notice = ""; error = "" },
+                    enabled = !busy && settings.allowRoomCreation,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Purple)
+                ) {
+                    Text(if (settings.allowRoomCreation) "＋  ساخت اتاق جدید" else "ساخت اتاق غیرفعال است", color = White, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text("اتاق‌های فعال", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Text("${rooms.size} اتاق", color = Neon, fontSize = 12.sp)
+            IconButton(onClick = { refreshRooms() }, enabled = !busy) {
+                Text("↻", color = Neon, fontSize = 22.sp)
+            }
+        }
+
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Neon, trackColor = White.copy(alpha = 0.10f))
+        if (error.isNotBlank()) {
+            Text(error, color = Color(0xFFFF8585), fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
+        }
+        if (notice.isNotBlank()) {
+            Text(notice, color = Gold, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
+        }
+
+        if (rooms.isEmpty() && error.isBlank()) {
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF191225))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                    Text("♟", fontSize = 34.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text("هنوز اتاق فعالی وجود ندارد", color = White, fontWeight = FontWeight.Bold)
+                    Text("اولین اتاق را بساز و دوستانت را دعوت کن.", color = White.copy(alpha = 0.62f), fontSize = 11.sp)
+                }
+            }
+        }
+
+        rooms.forEach { room ->
+            val isMember = room.players.contains(session.uid)
+            val isHost = room.hostUid == session.uid
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF191225)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, if (isMember) Neon.copy(alpha = 0.55f) else Purple.copy(alpha = 0.35f))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Surface(shape = RoundedCornerShape(14.dp), color = Purple.copy(alpha = 0.20f)) {
+                            Text("♟", fontSize = 22.sp, modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp), color = Neon)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(room.name, color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text("سازنده: ${room.hostNickname}", color = White.copy(alpha = 0.62f), fontSize = 11.sp)
+                        }
+                        Surface(color = Neon.copy(alpha = 0.12f), shape = RoundedCornerShape(50.dp)) {
+                            Text(if (isMember) "عضو هستی" else "عمومی", color = Neon, fontSize = 10.sp,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(13.dp))
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text("کد اتاق: ${room.id}", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        Text("${room.playerCount} / ${room.capacity} بازیکن", color = Neon, fontSize = 11.sp)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    LinearProgressIndicator(
+                        progress = room.playerCount.toFloat() / room.capacity.coerceAtLeast(1).toFloat(),
+                        modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(10.dp)),
+                        color = Neon, trackColor = White.copy(alpha = 0.10f)
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (isMember) {
+                            OutlinedButton(
+                                onClick = { performRoomAction("/rooms/${room.id}?action=leave", successMessage = if (isHost) "اتاق بسته شد." else "از اتاق خارج شدی.") },
+                                enabled = !busy,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(13.dp)
+                            ) { Text(if (isHost) "بستن اتاق" else "خروج از اتاق", color = White, fontSize = 12.sp) }
+                        } else {
+                            Button(
+                                onClick = { performRoomAction("/rooms/${room.id}?action=join", successMessage = "با موفقیت وارد اتاق شدی.") },
+                                enabled = !busy && settings.allowRoomJoining && room.playerCount < room.capacity,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(13.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Purple)
+                            ) { Text(when { !settings.allowRoomJoining -> "ورود غیرفعال"; room.playerCount >= room.capacity -> "ظرفیت تکمیل"; else -> "ورود به اتاق" }, color = White, fontSize = 12.sp) }
+                        }
+                        OutlinedButton(
+                            onClick = { selectedRoom = room },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(13.dp)
+                        ) { Text("جزئیات", color = Neon, fontSize = 12.sp) }
+                    }
+                }
+            }
+        }
+        Text("فهرست اتاق‌ها هر ۵ ثانیه از سرور به‌روزرسانی می‌شود.", color = White.copy(alpha = 0.45f), fontSize = 10.sp,
+            modifier = Modifier.padding(top = 12.dp))
+    }
+
+    if (showCreateDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) showCreateDialog = false },
+            containerColor = Color(0xFF21152F),
+            title = { Text("ساخت اتاق آنلاین", color = White, fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = newRoomName,
+                        onValueChange = { newRoomName = it.take(32) },
+                        singleLine = true,
+                        label = { Text("نام اتاق") },
+                        placeholder = { Text("مثلاً شب مافیا") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text("ظرفیت بازیکنان", color = Neon, fontSize = 12.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        listOf(8, 10, 12).forEach { count ->
+                            FilterChip(
+                                selected = newRoomCapacity == count,
+                                onClick = { newRoomCapacity = count },
+                                label = { Text(count.toString()) }
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !busy && newRoomName.trim().isNotBlank(),
+                    onClick = {
+                        val body = JSONObject().put("name", newRoomName.trim()).put("capacity", newRoomCapacity)
+                        showCreateDialog = false
+                        performRoomAction("/rooms", body, "اتاق آنلاین ساخته شد.")
+                        newRoomName = ""
+                        newRoomCapacity = 10
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Purple)
+                ) { Text(if (busy) "در حال ساخت..." else "ساخت اتاق") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreateDialog = false }, enabled = !busy) { Text("انصراف", color = White) }
+            }
+        )
+    }
+
+    selectedRoom?.let { room ->
+        AlertDialog(
+            onDismissRequest = { selectedRoom = null },
+            containerColor = Color(0xFF21152F),
+            title = { Text(room.name, color = White, fontWeight = FontWeight.Bold) },
+            text = {
+                Text("کد دعوت اتاق: ${room.id}\nسازنده: ${room.hostNickname}\nبازیکنان: ${room.playerCount} از ${room.capacity}\n\nکد اتاق را برای دوستانت بفرست تا بتوانند آن را در فهرست اتاق‌ها پیدا کنند.",
+                    color = White.copy(alpha = 0.78f), lineHeight = 22.sp)
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val share = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(android.content.Intent.EXTRA_TEXT, "به اتاق ${room.name} در Mafia Online بپیوند. کد اتاق: ${room.id}")
+                    }
+                    context.startActivity(android.content.Intent.createChooser(share, "دعوت دوستان"))
+                }) { Text("دعوت دوستان", color = Neon) }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedRoom = null }) { Text("بستن", color = White) }
+            }
+        )
+    }
+}
+
+
+data class ChatUser(val uid: String, val nickname: String)
+data class ChatConversation(val id: String, val memberIds: List<String>, val title: String, val lastMessage: String, val lastMessageAt: String)
+data class ChatMessage(val id: String, val senderUid: String, val text: String, val createdAt: String)
+
+private fun chatValue(fields: JSONObject, key: String): String =
+    fields.optJSONObject(key)?.optString("stringValue", "") ?: ""
+private fun chatString(value: String) = JSONObject().put("stringValue", value)
+private fun chatTime(value: String) = JSONObject().put("timestampValue", value)
+
+private fun chatCall(method: String, path: String, token: String, body: JSONObject? = null): String {
+    val mask = if (method == "PATCH" && body?.optJSONObject("fields") != null)
+        body.optJSONObject("fields")!!.keys().asSequence().joinToString("&") {
+            "updateMask.fieldPaths=" + java.net.URLEncoder.encode(it, "UTF-8")
+        } + "&" else ""
+    val separator = if (path.contains("?")) "&" else "?"
+    val url = URL("https://firestore.googleapis.com/v1/projects/mafia-online-2b4d6/databases/(default)/documents/" + path + separator + mask + "key=" + FIREBASE_API_KEY)
+    val c = (url.openConnection() as HttpURLConnection).apply {
+        requestMethod = method; connectTimeout = 15000; readTimeout = 15000
+        setRequestProperty("Authorization", "Bearer " + token)
+        setRequestProperty("Content-Type", "application/json")
+        if (body != null) doOutput = true
+    }
+    return try {
+        if (body != null) c.outputStream.bufferedWriter().use { it.write(body.toString()) }
+        val stream = if (c.responseCode in 200..299) c.inputStream else c.errorStream
+        val result = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
+        if (c.responseCode !in 200..299) throw IllegalStateException("خطای پیام‌رسان: " + result)
+        result
+    } finally { c.disconnect() }
+}
+
+private fun fetchChatUsers(session: LoginSession): List<ChatUser> {
+    val docs = JSONObject(chatCall("GET", "publicProfiles?pageSize=100", session.idToken))
+        .optJSONArray("documents") ?: org.json.JSONArray()
+    return (0 until docs.length()).mapNotNull { i ->
+        val doc = docs.optJSONObject(i) ?: return@mapNotNull null
+        val uid = doc.optString("name").substringAfterLast("/")
+        val nickname = chatValue(doc.optJSONObject("fields") ?: JSONObject(), "nickname")
+        if (uid.isBlank() || uid == session.uid) null else ChatUser(uid, nickname.ifBlank { "کاربر مافیا" })
+    }
+}
+
+private fun fetchChatConversations(session: LoginSession): List<ChatConversation> {
+    val url = URL("https://firestore.googleapis.com/v1/projects/mafia-online-2b4d6/databases/(default)/documents:runQuery?key=" + FIREBASE_API_KEY)
+    val body = JSONObject().put("structuredQuery", JSONObject()
+        .put("from", org.json.JSONArray().put(JSONObject().put("collectionId", "conversations")))
+        .put("where", JSONObject().put("fieldFilter", JSONObject()
+            .put("field", JSONObject().put("fieldPath", "memberIds"))
+            .put("op", "ARRAY_CONTAINS")
+            .put("value", JSONObject().put("stringValue", session.uid))))
+        .put("limit", 50))
+    val c = (url.openConnection() as HttpURLConnection).apply {
+        requestMethod = "POST"; connectTimeout = 15000; readTimeout = 15000; doOutput = true
+        setRequestProperty("Authorization", "Bearer " + session.idToken)
+        setRequestProperty("Content-Type", "application/json")
+    }
+    val raw = try {
+        c.outputStream.bufferedWriter().use { it.write(body.toString()) }
+        val stream = if (c.responseCode in 200..299) c.inputStream else c.errorStream
+        val result = stream?.bufferedReader()?.use { it.readText() } ?: "[]"
+        if (c.responseCode !in 200..299) throw IllegalStateException("دریافت گفتگوها ناموفق بود: " + result)
+        result
+    } finally { c.disconnect() }
+    val rows = org.json.JSONArray(raw)
+    return (0 until rows.length()).mapNotNull { i ->
+        val doc = rows.optJSONObject(i)?.optJSONObject("document") ?: return@mapNotNull null
+        val fields = doc.optJSONObject("fields") ?: JSONObject()
+        val arr = fields.optJSONObject("memberIds")?.optJSONObject("arrayValue")?.optJSONArray("values")
+        val members = if (arr == null) emptyList() else (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("stringValue") }
+        val id = doc.optString("name").substringAfterLast("/")
+        if (id.isBlank()) null else ChatConversation(id, members, chatValue(fields, "title"),
+            chatValue(fields, "lastMessage"), fields.optJSONObject("lastMessageAt")?.optString("timestampValue", "") ?: "")
+    }.sortedByDescending { it.lastMessageAt }
+}
+
+private fun fetchChatMessages(session: LoginSession, id: String): List<ChatMessage> {
+    val docs = JSONObject(chatCall("GET", "conversations/" + id + "/messages?pageSize=100", session.idToken))
+        .optJSONArray("documents") ?: org.json.JSONArray()
+    return (0 until docs.length()).mapNotNull { i ->
+        val doc = docs.optJSONObject(i) ?: return@mapNotNull null
+        val fields = doc.optJSONObject("fields") ?: JSONObject()
+        ChatMessage(doc.optString("name").substringAfterLast("/"), chatValue(fields, "senderUid"),
+            chatValue(fields, "text"), fields.optJSONObject("createdAt")?.optString("timestampValue", "") ?: "")
+    }.sortedBy { it.createdAt }
+}
+
+private fun createChat(session: LoginSession, other: ChatUser): ChatConversation {
+    val found = fetchChatConversations(session).firstOrNull { it.memberIds.size == 2 && other.uid in it.memberIds }
+    if (found != null) return found
+    val id = "direct_" + java.util.UUID.randomUUID().toString().replace("-", "")
+    val now = java.time.Instant.now().toString()
+    val members = org.json.JSONArray().put(JSONObject().put("stringValue", session.uid)).put(JSONObject().put("stringValue", other.uid))
+    val fields = JSONObject().put("type", chatString("direct"))
+        .put("memberIds", JSONObject().put("arrayValue", JSONObject().put("values", members)))
+        .put("createdBy", chatString(session.uid)).put("createdAt", chatTime(now))
+        .put("title", chatString(other.nickname)).put("lastMessage", chatString(""))
+        .put("lastMessageAt", chatTime(now)).put("lastSenderUid", chatString(session.uid))
+    chatCall("PATCH", "conversations/" + id, session.idToken, JSONObject().put("fields", fields))
+    return ChatConversation(id, listOf(session.uid, other.uid), other.nickname, "", now)
+}
+
+private fun sendChat(session: LoginSession, conversation: ChatConversation, message: String) {
+    val clean = message.trim()
+    require(clean.isNotEmpty() && clean.length <= 4000) { "پیام باید بین ۱ تا ۴۰۰۰ نویسه باشد." }
+    val now = java.time.Instant.now().toString()
+    val id = java.util.UUID.randomUUID().toString().replace("-", "")
+    val fields = JSONObject().put("text", chatString(clean)).put("senderUid", chatString(session.uid)).put("createdAt", chatTime(now))
+    chatCall("PATCH", "conversations/" + conversation.id + "/messages/" + id, session.idToken, JSONObject().put("fields", fields))
+    val update = JSONObject().put("lastMessage", chatString(clean.take(2000)))
+        .put("lastMessageAt", chatTime(now)).put("lastSenderUid", chatString(session.uid))
+    chatCall("PATCH", "conversations/" + conversation.id, session.idToken, JSONObject().put("fields", update))
+}
+
+@Composable
+fun ChatPage(session: LoginSession) {
+    val scope = rememberCoroutineScope()
+    var users by remember(session.uid) { mutableStateOf<List<ChatUser>>(emptyList()) }
+    var conversations by remember(session.uid) { mutableStateOf<List<ChatConversation>>(emptyList()) }
+    var messages by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
+    var active by remember { mutableStateOf<ChatConversation?>(null) }
+    var search by remember { mutableStateOf("") }
+    var draft by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    var showPeople by remember { mutableStateOf(false) }
+
+    LaunchedEffect(session.uid) {
+        busy = true
+        try {
+            val result = withContext(Dispatchers.IO) { Pair(fetchChatUsers(session), fetchChatConversations(session)) }
+            users = result.first; conversations = result.second
+        } catch (e: Exception) { error = e.message ?: "اتصال به پیام‌رسان برقرار نشد." }
+        busy = false
+    }
+    LaunchedEffect(active?.id) {
+        val selected = active ?: return@LaunchedEffect
+        while (true) {
+            try { messages = withContext(Dispatchers.IO) { fetchChatMessages(session, selected.id) }; error = "" }
+            catch (e: Exception) { error = e.message ?: "دریافت پیام‌ها ناموفق بود." }
+            kotlinx.coroutines.delay(4000)
+        }
+    }
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(if (active == null) "پیام‌رسان" else active!!.title.ifBlank { "گفتگو" },
+                    color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                if (active != null) Text("بازگشت", color = Neon, modifier = Modifier.clickable {
+                    active = null; messages = emptyList(); draft = ""; error = ""
+                }.padding(10.dp))
+                else Text("＋", color = Neon, fontSize = 27.sp, modifier = Modifier.clickable {
+                    showPeople = !showPeople; search = ""
+                }.padding(8.dp))
+            }
+            Spacer(Modifier.height(12.dp))
+            if (active == null) {
+                BasicTextField(search, { search = it },
+                    Modifier.fillMaxWidth().background(Color(0xFF1A1324), RoundedCornerShape(18.dp)).padding(15.dp),
+                    textStyle = TextStyle(color = White, fontSize = 14.sp), cursorBrush = SolidColor(Neon),
+                    decorationBox = { inner -> if (search.isEmpty()) Text("جست‌وجوی گفتگو یا کاربر...", color = White.copy(alpha = .45f)); inner() })
+                Spacer(Modifier.height(10.dp))
+                if (showPeople) {
+                    Text("شروع گفتگوی جدید", color = Neon, fontWeight = FontWeight.Bold)
+                    users.filter { it.nickname.contains(search, true) }.forEach { user ->
+                        Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable {
+                            busy = true; error = ""
+                            scope.launch {
+                                try {
+                                    val conversation = withContext(Dispatchers.IO) { createChat(session, user) }
+                                    active = conversation; showPeople = false
+                                    conversations = withContext(Dispatchers.IO) { fetchChatConversations(session) }
+                                } catch (e: Exception) { error = e.message ?: "ساخت گفتگو ناموفق بود." }
+                                busy = false
+                            }
+                        }, colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(18.dp)) {
+                            Text(user.nickname, color = White, modifier = Modifier.padding(16.dp))
+                        }
+                    }
+                    if (users.isEmpty() && !busy) Text("کاربری برای نمایش پیدا نشد.", color = White.copy(alpha = .6f))
+                } else {
+                    conversations.filter { c ->
+                        val title = c.title.ifBlank { users.firstOrNull { it.uid in c.memberIds && it.uid != session.uid }?.nickname ?: "گفتگوی خصوصی" }
+                        title.contains(search, true) || c.lastMessage.contains(search, true)
+                    }.forEach { conversation ->
+                        val title = conversation.title.ifBlank {
+                            users.firstOrNull { it.uid in conversation.memberIds && it.uid != session.uid }?.nickname ?: "گفتگوی خصوصی"
+                        }
+                        Card(Modifier.fillMaxWidth().padding(vertical = 5.dp).clickable { active = conversation },
+                            colors = CardDefaults.cardColors(containerColor = Color(0xCC1B1426)),
+                            shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = .35f))) {
+                            Column(Modifier.fillMaxWidth().padding(15.dp)) {
+                                Text(title, color = White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Spacer(Modifier.height(5.dp))
+                                Text(conversation.lastMessage.ifBlank { "گفتگو را شروع کنید" }, color = White.copy(alpha = .62f), fontSize = 13.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                    if (conversations.isEmpty() && !busy) Text("هنوز گفتگویی نداری؛ برای شروع روی ＋ بزن.", color = White.copy(alpha = .6f), modifier = Modifier.padding(18.dp))
+                }
+            } else {
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    messages.forEach { message ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement =
+                            if (message.senderUid == session.uid) Arrangement.Start else Arrangement.End) {
+                            Card(colors = CardDefaults.cardColors(containerColor =
+                                if (message.senderUid == session.uid) Color(0xFF49236B) else Color(0xFF211A2B)),
+                                shape = RoundedCornerShape(18.dp), modifier = Modifier.widthIn(max = 300.dp).padding(vertical = 4.dp)) {
+                                Text(message.text, color = White, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+                            }
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth().background(Color(0xFF1A1324), RoundedCornerShape(22.dp)).padding(8.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    BasicTextField(draft, { if (it.length <= 4000) draft = it },
+                        Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 9.dp),
+                        textStyle = TextStyle(color = White, fontSize = 14.sp), cursorBrush = SolidColor(Neon),
+                        decorationBox = { inner -> if (draft.isEmpty()) Text("پیام بنویس...", color = White.copy(alpha = .45f)); inner() })
+                    Text("➤", color = Neon, fontSize = 22.sp, modifier = Modifier.clickable {
+                        val selected = active; val outgoing = draft.trim()
+                        if (selected != null && outgoing.isNotEmpty() && !busy) {
+                            busy = true; error = ""; draft = ""
+                            scope.launch {
+                                try {
+                                    withContext(Dispatchers.IO) { sendChat(session, selected, outgoing) }
+                                    messages = withContext(Dispatchers.IO) { fetchChatMessages(session, selected.id) }
+                                    conversations = withContext(Dispatchers.IO) { fetchChatConversations(session) }
+                                } catch (e: Exception) { draft = outgoing; error = e.message ?: "ارسال پیام ناموفق بود." }
+                                busy = false
+                            }
+                        }
+                    }.padding(8.dp))
+                }
+            }
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = Neon)
+            if (error.isNotBlank()) Text(error.take(240), color = Color(0xFFFF8B9B), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+        }
+    }
+}
+
+private data class StoreProduct(
+    val id: String, val name: String, val description: String,
+    val category: String, val icon: String, val priceCoins: Int, val imageUrl: String
+)
+
+private data class StorePurchase(
+    val productName: String, val priceCoins: Int, val createdAt: String, val status: String
+)
+
+private fun storeHttp(session: LoginSession, path: String, method: String = "GET"): JSONObject {
+    val connection = (URL("https://mafia-online-ai.erfanforozanfar.workers.dev" + path).openConnection() as HttpURLConnection).apply {
+        requestMethod = method
+        connectTimeout = 20000
+        readTimeout = 20000
+        setRequestProperty("Authorization", "Bearer ${session.idToken}")
+        setRequestProperty("Content-Type", "application/json")
+    }
+    return try {
+        val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+        val text = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
+        val result = if (text.isBlank()) JSONObject() else JSONObject(text)
+        if (connection.responseCode !in 200..299) throw IllegalStateException(result.optString("error", "درخواست فروشگاه ناموفق بود."))
+        result
+    } finally { connection.disconnect() }
+}
+
+private fun fetchStoreBalance(session: LoginSession): Int {
+    val user = firestoreCall("GET", "users/${session.uid}", session.idToken)
+    return user.optJSONObject("fields")?.optJSONObject("coins")?.optString("integerValue", "0")?.toIntOrNull() ?: 0
+}
+
+@Composable
+fun ShopPage(session: LoginSession, context: android.content.Context) {
+    var products by remember(session.uid) { mutableStateOf<List<StoreProduct>>(emptyList()) }
+    var purchases by remember(session.uid) { mutableStateOf<List<StorePurchase>>(emptyList()) }
+    var ownedProductIds by remember(session.uid) { mutableStateOf<Set<String>>(emptySet()) }
+    var confirmProduct by remember { mutableStateOf<StoreProduct?>(null) }
+    var balance by remember(session.uid) { mutableIntStateOf(0) }
+    var loading by remember { mutableStateOf(false) }
+    var buyingId by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val prefs = remember(session.phone) {
+        context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE)
+    }
+
+    fun refreshStore() {
+        if (loading) return
+        loading = true
+        message = ""
+        scope.launch {
+            try {
+                val data = withContext(Dispatchers.IO) {
+                    val catalog = storeHttp(session, "/store/catalog")
+                    val history = storeHttp(session, "/store/my-purchases")
+                    val coins = fetchStoreBalance(session)
+                    Triple(catalog, history, coins)
+                }
+                val array = data.first.optJSONArray("products") ?: org.json.JSONArray()
+                val ownedArray = data.first.optJSONArray("ownedProductIds") ?: org.json.JSONArray()
+                ownedProductIds = (0 until ownedArray.length()).mapNotNull { ownedArray.optString(it).takeIf { id -> id.isNotBlank() } }.toSet()
+                products = (0 until array.length()).mapNotNull { index ->
+                    val p = array.optJSONObject(index) ?: return@mapNotNull null
+                    StoreProduct(p.optString("id"), p.optString("name"), p.optString("description"),
+                        p.optString("category", "other"), p.optString("icon", "🎁"), p.optInt("priceCoins"), p.optString("imageUrl"))
+                }
+                val historyArray = data.second.optJSONArray("purchases") ?: org.json.JSONArray()
+                purchases = (0 until historyArray.length()).mapNotNull { index ->
+                    val p = historyArray.optJSONObject(index) ?: return@mapNotNull null
+                    StorePurchase(p.optString("productName"), p.optInt("priceCoins"), p.optString("createdAt"), p.optString("status"))
+                }
+                balance = data.third
+                prefs.edit().putInt("coins_" + session.phone, balance).apply()
+            } catch (e: Exception) {
+                message = e.message ?: "دریافت فروشگاه ناموفق بود."
+            }
+            loading = false
+        }
+    }
+
+    fun buyProduct(product: StoreProduct) {
+        if (buyingId.isNotBlank()) return
+        buyingId = product.id
+        message = ""
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    storeHttp(session, "/store/purchase/" + java.net.URLEncoder.encode(product.id, "UTF-8"), "POST")
+                }
+                balance = result.optInt("coins", balance - product.priceCoins)
+                ownedProductIds = ownedProductIds + product.id
+                prefs.edit().putInt("coins_" + session.phone, balance).apply()
+                refreshStore()
+                message = "خرید «${product.name}» با موفقیت انجام شد و به دارایی‌ها اضافه شد."
+            } catch (e: Exception) {
+                message = e.message ?: "خرید انجام نشد."
+            }
+            buyingId = ""
+        }
+    }
+
+    LaunchedEffect(session.uid) { refreshStore() }
+
+    confirmProduct?.let { product ->
+        AlertDialog(
+            onDismissRequest = { confirmProduct = null },
+            title = { Text("تأیید خرید", color = White) },
+            text = { Text("محصول «${product.name}» با ${product.priceCoins} سکه خریداری شود؟", color = White.copy(alpha = .8f)) },
+            confirmButton = {
+                TextButton(onClick = { confirmProduct = null; buyProduct(product) }) {
+                    Text("تأیید خرید", color = Neon)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmProduct = null }) { Text("انصراف", color = White.copy(alpha = .7f)) }
+            },
+            containerColor = SurfaceDark
+        )
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Header("فروشگاه")
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
+            Row(modifier = Modifier.fillMaxWidth().padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column {
+                    Text("موجودی کیف پول", color = White.copy(alpha = .7f), fontSize = 12.sp)
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { CoinMark(30.dp); Text("$balance سکه", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
+                }
+                Text("🪙", fontSize = 30.sp)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text("محصولات فروشگاه", color = White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text("⟳ بروزرسانی", color = Neon, modifier = Modifier.clickable { refreshStore() }.padding(8.dp))
+        }
+        if (loading && products.isEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Neon)
+        else if (products.isEmpty()) Text("فعلاً محصول فعالی در فروشگاه وجود ندارد.", color = White.copy(alpha = .65f), fontSize = 13.sp)
+        products.forEach { product ->
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(product.icon, fontSize = 32.sp)
+                    Column(Modifier.weight(1f)) {
+                        Text(product.name, color = White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        if (product.description.isNotBlank()) Text(product.description, color = White.copy(alpha = .65f), fontSize = 12.sp)
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { CoinMark(18.dp); Text("${product.priceCoins} سکه", color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+                    }
+                    Button(onClick = { confirmProduct = product },
+                        enabled = buyingId.isBlank() && !loading && product.id !in ownedProductIds,
+                        colors = ButtonDefaults.buttonColors(containerColor = Purple, contentColor = White),
+                        shape = RoundedCornerShape(12.dp)) {
+                        Text(when {
+                            buyingId == product.id -> "..."
+                            product.id in ownedProductIds -> "خریداری شد"
+                            else -> "خرید"
+                        })
+                    }
+                }
+            }
+        }
+        if (message.isNotBlank()) Text(message,
+            color = if (message.contains("موفقیت")) Color(0xFF82D9A2) else Color(0xFFFF8B9B), fontSize = 12.sp)
+        Text("سوابق خرید من", color = White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        if (purchases.isEmpty()) Text("هنوز خریدی ثبت نشده است.", color = White.copy(alpha = .6f), fontSize = 12.sp)
+        else purchases.take(20).forEach { purchase ->
+            Row(Modifier.fillMaxWidth().background(SurfaceDark, RoundedCornerShape(12.dp)).padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(purchase.productName, color = White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(purchase.createdAt.take(10), color = White.copy(alpha = .5f), fontSize = 10.sp)
+                }
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { CoinMark(16.dp); Text("${purchase.priceCoins} سکه", color = Gold, fontSize = 12.sp) }
+            }
+        }
+    }
+}
+
+@Composable
+fun ProfilePage(session: LoginSession, context: android.content.Context, onSettings: () -> Unit = {}, onLogout: () -> Unit) {
+    val phone = session.phone
+    val prefs = remember(phone) {
+        context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE)
+    }
+    var firstName by remember(phone) { mutableStateOf(prefs.getString("firstName_$phone", "") ?: "") }
+    var lastName by remember(phone) { mutableStateOf(prefs.getString("lastName_$phone", "") ?: "") }
+    var nickname by remember(phone) { mutableStateOf(prefs.getString("nickname_$phone", "") ?: "") }
+    var birthDate by remember(phone) { mutableStateOf(prefs.getString("birthDate_$phone", "") ?: "") }
+    var editProfile by remember { mutableStateOf(false) }
+    var savingProfile by remember { mutableStateOf(false) }
+    var profileMessage by remember { mutableStateOf("") }
+    var photoUri by remember(phone) { mutableStateOf(prefs.getString("photoUri_$phone", null)) }
+    var avatarUrl by remember(phone) { mutableStateOf(prefs.getString("avatarUrl_$phone", null)) }
+    var cloudAvatar by remember(phone) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    var uploadingPhoto by remember { mutableStateOf(false) }
+    var photoError by remember { mutableStateOf("") }
+    var galleryPhotos by remember { mutableStateOf<List<GalleryPhoto>>(emptyList()) }
+    var galleryBusy by remember { mutableStateOf(false) }
+    var galleryStatus by remember { mutableStateOf("") }
+    var walletBalance by remember(session.uid) { mutableIntStateOf(prefs.getInt("coins_$phone", 0)) }
+    var walletLoading by remember { mutableStateOf(false) }
+    var walletError by remember { mutableStateOf("") }
+    fun refreshWallet() {
+        if (walletLoading) return
+        walletLoading = true
+        walletError = ""
+        Thread {
+            try {
+                val latestBalance = fetchStoreBalance(session)
+                prefs.edit().putInt("coins_$phone", latestBalance).apply()
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    walletBalance = latestBalance
+                    walletLoading = false
+                }
+            } catch (e: Exception) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    walletLoading = false
+                    walletError = e.message ?: "دریافت موجودی کیف پول ناموفق بود."
+                }
+            }
+        }.start()
+    }
+    LaunchedEffect(session.uid) {
+        refreshWallet()
+        galleryPhotos = withContext(Dispatchers.IO) { try { fetchPublicGallery(session) } catch (_: Exception) { emptyList() } }
+    }
+    val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        if (uris.isNotEmpty()) {
+            galleryBusy = true
+            galleryStatus = "در حال بارگذاری عکس‌ها..."
+            Thread {
+                try {
+                    val currentCount = fetchPublicGallery(session).count { it.uid == session.uid }
+                    if (currentCount + uris.size > 20) throw IllegalStateException("حداکثر ۲۰ عکس برای هر گالری مجاز است.")
+                    uris.forEach { uri -> uploadGalleryPhoto(context, session, uri, java.util.UUID.randomUUID().toString()) }
+                    val refreshed = fetchPublicGallery(session)
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        galleryPhotos = refreshed
+                        galleryStatus = "عکس‌ها با موفقیت در گالری عمومی ثبت شدند."
+                        galleryBusy = false
+                    }
+                } catch (e: Exception) {
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        galleryStatus = e.message ?: "بارگذاری گالری ناموفق بود."
+                        galleryBusy = false
+                    }
+                }
+            }.start()
+        }
+    }
     val currentAvatarUrl = avatarUrl
     val hasLocalPhoto = !photoUri.isNullOrBlank()
     LaunchedEffect(currentAvatarUrl, hasLocalPhoto) {
@@ -1202,84 +1921,106 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 18.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = androidx.compose.ui.Alignment.Bottom
-        ) {
-            val avatar = remember(photoUri) {
-                try {
-                    photoUri?.let { uri ->
-                        context.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use {
-                            android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap()
-                        }
-                    }
-                } catch (_: Exception) { null }
-            }
-            val shownAvatar = avatar ?: cloudAvatar
-            Box {
-                Surface(
-                    modifier = Modifier.size(118.dp),
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                    color = SurfaceDark,
-                    border = androidx.compose.foundation.BorderStroke(2.dp, Neon),
-                    shadowElevation = 14.dp
-                ) {
-                    if (shownAvatar != null) {
-                        Image(bitmap = shownAvatar, contentDescription = "تصویر پروفایل",
-                            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    } else {
-                        Box(contentAlignment = androidx.compose.ui.Alignment.Center) { Text("👤", fontSize = 48.sp) }
+        val avatar = remember(photoUri) {
+            try {
+                photoUri?.let { uri ->
+                    context.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use {
+                        android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap()
                     }
                 }
-                Surface(
-                    modifier = Modifier.align(androidx.compose.ui.Alignment.BottomEnd)
-                        .size(38.dp).clickable(enabled = !uploadingPhoto) { photoPicker.launch(arrayOf("image/*")) },
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                    color = Purple,
-                    border = androidx.compose.foundation.BorderStroke(2.dp, Background),
-                    shadowElevation = 8.dp
-                ) {
-                    Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        if (uploadingPhoto) CircularProgressIndicator(Modifier.size(17.dp), color = White, strokeWidth = 2.dp)
-                        else Text("+", color = White, fontSize = 27.sp, fontWeight = FontWeight.Light)
-                    }
+            } catch (_: Exception) { null }
+        }
+        val shownAvatar = avatar ?: cloudAvatar
+        if (shownAvatar != null) {
+            Image(
+                bitmap = shownAvatar,
+                contentDescription = "تصویر پروفایل",
+                modifier = Modifier.size(112.dp),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Surface(
+                modifier = Modifier.size(112.dp),
+                shape = RoundedCornerShape(56.dp),
+                color = SurfaceDark
+            ) {
+                Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    Text("👤", fontSize = 48.sp)
                 }
             }
         }
+        Spacer(Modifier.height(10.dp))
+        Button(
+            onClick = { photoPicker.launch(arrayOf("image/*")) },
+            enabled = !uploadingPhoto,
+            colors = ButtonDefaults.buttonColors(containerColor = Purple)
+        ) {
+            if (uploadingPhoto) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = White, strokeWidth = 2.dp)
+            else Text(if (photoUri == null && avatarUrl.isNullOrBlank()) "انتخاب عکس از گالری" else "تغییر عکس پروفایل")
+        }
         if (photoError.isNotBlank()) Text(photoError, color = Color(0xFFFF7777), fontSize = 12.sp)
     }
+    Spacer(Modifier.height(18.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("گالری عمومی کاربران", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("عکس‌های این بخش برای سایر کاربران قابل مشاهده است.", color = White.copy(alpha = 0.68f), fontSize = 11.sp)
+        }
+        Surface(
+            modifier = Modifier.size(46.dp).clickable(enabled = !galleryBusy) { galleryPicker.launch("image/*") },
+            shape = androidx.compose.foundation.shape.CircleShape,
+            color = Purple,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Neon),
+            shadowElevation = 8.dp
+        ) {
+            Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                if (galleryBusy) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = White, strokeWidth = 2.dp)
+                else Text("+", color = White, fontSize = 32.sp, fontWeight = FontWeight.Light)
+            }
+        }
+    }
+    if (galleryStatus.isNotBlank()) Text(galleryStatus, color = Neon, fontSize = 12.sp)
+    if (galleryPhotos.isEmpty()) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            color = SurfaceDark,
+            shape = RoundedCornerShape(18.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = 0.25f))
+        ) {
+            Text("هنوز عکسی در گالری عمومی ثبت نشده است.", color = White.copy(alpha = 0.6f),
+                modifier = Modifier.padding(18.dp), textAlign = TextAlign.Center, fontSize = 12.sp)
+        }
+    } else {
+        galleryPhotos.forEach { GalleryPhotoTile(it) }
+    }
+    Spacer(Modifier.height(18.dp))
+    Text("پروفایل کاربری", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     Surface(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(24.dp),
         color = Color(0xFF191225),
         border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.30f))
     ) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Column {
-                    Text("اطلاعات کاربری", color = White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("مشخصات حساب Mafia Online", color = Neon.copy(alpha = 0.75f), fontSize = 11.sp)
-                }
-                Text("✦", color = Gold, fontSize = 23.sp)
-            }
-            Divider(color = White.copy(alpha = 0.10f))
-            ProfileInfoRow("نام", firstName.ifBlank { "ثبت نشده" })
-            Divider(color = White.copy(alpha = 0.07f))
-            ProfileInfoRow("نام خانوادگی", lastName.ifBlank { "ثبت نشده" })
-            Divider(color = White.copy(alpha = 0.07f))
-            ProfileInfoRow("نام مستعار", nickname.ifBlank { "ثبت نشده" })
-            Divider(color = White.copy(alpha = 0.07f))
-            ProfileInfoRow("تاریخ تولد", birthDate.ifBlank { "ثبت نشده" })
-            Divider(color = White.copy(alpha = 0.07f))
-                    ProfileInfoRow("کد دعوت", ownInviteCode)
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ProfileInfoRow("نام و نام خانوادگی", "$firstName $lastName".trim().ifBlank { "تکمیل نشده" })
+            Divider(color = White.copy(alpha = 0.08f))
+            ProfileInfoRow("نام مستعار", nickname.ifBlank { "تکمیل نشده" })
+            Divider(color = White.copy(alpha = 0.08f))
+            ProfileInfoRow("تاریخ تولد", birthDate.ifBlank { "تکمیل نشده" })
+            Divider(color = White.copy(alpha = 0.08f))
+            ProfileInfoRow("شماره موبایل", "+$phone")
+            Divider(color = White.copy(alpha = 0.08f))
+            ProfileInfoRow("شناسه کاربر", session.uid)
+            Spacer(Modifier.height(2.dp))
             Button(
                 onClick = { editProfile = true },
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = Purple),
-                shape = RoundedCornerShape(16.dp)
-            ) { Text("ویرایش اطلاعات", fontWeight = FontWeight.Bold) }
+                shape = RoundedCornerShape(14.dp)
+            ) { Text("ویرایش مشخصات") }
             if (profileMessage.isNotBlank()) Text(profileMessage, color = Neon, fontSize = 12.sp)
         }
     }
@@ -1295,8 +2036,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
             context.startActivity(android.content.Intent.createChooser(share, "دعوت دوستان"))
         },
         modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF302044)),
-        shape = RoundedCornerShape(15.dp)
+        colors = ButtonDefaults.buttonColors(containerColor = Purple)
     ) { Text("دعوت دوستان و اشتراک‌گذاری کد") }
     val cloudError = prefs.getString("cloudSyncError_" + phone, "") ?: ""
     if (cloudError.isNotBlank()) Text("همگام‌سازی: $cloudError", color = Color(0xFFFF7777), fontSize = 12.sp)
@@ -1497,7 +2237,7 @@ private fun UserSettingsPage(session: LoginSession, onBack: () -> Unit) {
         Text("حریم خصوصی", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         PrivacySettingRow(
             title = "نمایش گالری برای دیگران",
-            description = "ترجیح نمایش گالری ذخیره می‌شود؛ اعمال کامل محدودیت دسترسی گالری در مرحله بعد تکمیل خواهد شد.",
+            description = "با خاموش‌کردن این گزینه، عکس‌های گالری فقط برای خودت قابل مشاهده‌اند.",
             checked = privacy.galleryPublic,
             enabled = !loading && !saving
         ) { update(privacy.copy(galleryPublic = it)) }
