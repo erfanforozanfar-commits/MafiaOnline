@@ -29,6 +29,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.LottieConstants
+import com.airbnb.lottie.compose.animateLottieCompositionAsState
+import com.airbnb.lottie.compose.rememberLottieComposition
 
 private val IdentityViolet = Color(0xFF9B5CFA)
 private val IdentityGold = Color(0xFFE9C477)
@@ -59,6 +64,14 @@ fun MafiaPlayerIdentityEngine(
         targetValue = 0.82f,
         animationSpec = infiniteRepeatable(tween(2300), RepeatMode.Reverse),
         label = "identity-glow"
+    )
+    val profileGlowComposition by rememberLottieComposition(
+        LottieCompositionSpec.RawRes(R.raw.mafia_profile_glow)
+    )
+    val profileGlowProgress by animateLottieCompositionAsState(
+        composition = profileGlowComposition,
+        iterations = LottieConstants.IterateForever,
+        isPlaying = profileGlowComposition != null
     )
     val fullName = listOf(firstName.trim(), lastName.trim()).filter { it.isNotBlank() }.joinToString(" ")
     val joinedDate = memberSince.take(10).replace('-', '/').map { ch ->
@@ -105,6 +118,11 @@ fun MafiaPlayerIdentityEngine(
                         Text("کارت هویت بازیکن", color = IdentityWhite, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.weight(1f))
+                    LottieAnimation(
+                        composition = profileGlowComposition,
+                        progress = { profileGlowProgress },
+                        modifier = Modifier.size(42.dp)
+                    )
                     Surface(
                         color = Color(0xFF1B3A2D),
                         shape = RoundedCornerShape(50.dp),
