@@ -49,6 +49,32 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Private user preferences: each account can access and update only its own settings.
+    match /userSettings/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+          "galleryPublic", "allowDirectMessages", "showOnlineStatus",
+          "gameNotifications", "updatedAt"
+        ])
+        && request.resource.data.galleryPublic is bool
+        && request.resource.data.allowDirectMessages is bool
+        && request.resource.data.showOnlineStatus is bool
+        && request.resource.data.gameNotifications is bool;
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "galleryPublic", "allowDirectMessages", "showOnlineStatus",
+          "gameNotifications", "updatedAt"
+        ])
+        && request.resource.data.galleryPublic is bool
+        && request.resource.data.allowDirectMessages is bool
+        && request.resource.data.showOnlineStatus is bool
+        && request.resource.data.gameNotifications is bool;
+      allow delete: if false;
+    }
+
     // Users may create their own invite-code mapping only.
     match /inviteCodes/{code} {
       allow read: if false;
@@ -61,7 +87,13 @@ service cloud.firestore {
 
     // Gallery records are visible to signed-in users; owners manage their own records.
     match /publicGallery/{photoDoc} {
-      allow read: if signedIn();
+      allow read: if signedIn() && (
+        resource.data.uid == request.auth.uid ||
+        (
+          (!exists(/databases/$(database)/documents/userSettings/$(resource.data.uid)) ||
+           get(/databases/$(database)/documents/userSettings/$(resource.data.uid)).data.galleryPublic == true)
+        )
+      );
       allow create: if signedIn()
         && photoDoc.matches('^' + request.auth.uid + '_.*$')
         && request.resource.data.keys().hasOnly(["uid", "url", "photoId", "createdAt"])
@@ -84,7 +116,13 @@ service cloud.firestore {
         && request.resource.data.memberIds.size() >= 2
         && request.resource.data.memberIds.size() <= 50
         && request.auth.uid in request.resource.data.memberIds
-        && request.resource.data.type in ["direct", "group"];
+        && request.resource.data.type in ["direct", "group"]
+        && (
+          request.resource.data.type == "group" ||
+          request.resource.data.memberIds.size() != 2 ||
+          !exists(/databases/$(database)/documents/userSettings/$(request.resource.data.memberIds[0] == request.auth.uid ? request.resource.data.memberIds[1] : request.resource.data.memberIds[0])) ||
+          get(/databases/$(database)/documents/userSettings/$(request.resource.data.memberIds[0] == request.auth.uid ? request.resource.data.memberIds[1] : request.resource.data.memberIds[0])).data.allowDirectMessages == true
+        );
       allow update: if signedIn()
         && request.auth.uid in resource.data.memberIds
         && request.resource.data.diff(resource.data).affectedKeys()
