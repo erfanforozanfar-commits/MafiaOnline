@@ -1487,8 +1487,7 @@ private val LobbySilver = Color(0xFFF0E7DF)
 
 @Composable
 private fun LobbyActionTile(title: String, subtitle: String, symbol: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(17.dp),
-        modifier = modifier.mafiaGlassSurface(),
+    Card(onClick = onClick, modifier = modifier.mafiaGlassSurface(), shape = RoundedCornerShape(17.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 13.dp),
