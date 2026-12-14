@@ -129,3 +129,19 @@
 .release-history-card small{color:var(--muted);font-size:10px}
 .release-history-card p{margin:0;color:var(--muted);font-size:12px;line-height:1.9;white-space:pre-wrap}
 @media(max-width:650px){.release-version-grid{grid-template-columns:1fr}.release-version-card{padding:14px}.release-version-card strong{font-size:20px}}
+
+/* Smart home emoji studio */
+.emoji-studio-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(230px,.8fr);gap:14px;margin-bottom:16px}
+#page-emoji-studio label{display:grid;gap:7px;margin:12px 0;color:var(--text);font-size:12px}
+#page-emoji-studio input:not([type=checkbox]):not([type=color]),#page-emoji-studio select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:#100b18;color:#fff;font:inherit}
+#page-emoji-studio input[type=color]{width:100%;height:42px;padding:4px;border:1px solid var(--line);border-radius:10px;background:#100b18}
+.emoji-control-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.emoji-quick-picks{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.emoji-quick-picks button{min-width:42px;min-height:42px;border:1px solid var(--line);border-radius:11px;background:#21162e;font-size:23px}
+#page-emoji-studio .check-line{display:flex;align-items:center;gap:9px}
+.home-emoji-preview{min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border:1px solid var(--line);border-radius:18px;transition:box-shadow .15s,background .15s}
+.home-emoji-preview small{color:#fff;font-size:12px}
+.home-emoji-collection{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin:14px 0}
+.home-emoji-item{display:flex;flex-direction:column;align-items:center;gap:8px;padding:13px;border:1px solid var(--line);border-radius:14px;background:#100b18}
+.home-emoji-item strong{font-size:12px}.home-emoji-item small{color:var(--muted);font-size:10px}.home-emoji-item .actions{justify-content:center}
+@media(max-width:700px){.emoji-studio-grid{grid-template-columns:1fr}.emoji-control-row{gap:8px}}
