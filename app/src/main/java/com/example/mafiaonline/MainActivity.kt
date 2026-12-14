@@ -770,8 +770,9 @@ fun MafiaApp() {
             Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = Color.Transparent,
-            bottomBar = if (page == "پروفایل") null else {
-                Surface(
+            bottomBar = {
+                if (page != "پروفایل") {
+                    Surface(
                     modifier = Modifier.fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -864,6 +865,7 @@ fun MafiaApp() {
                                 }
                             }
                         }
+                    }
                     }
                 }
             }
