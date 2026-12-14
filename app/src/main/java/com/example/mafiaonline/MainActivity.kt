@@ -2520,7 +2520,7 @@ fun ChatPage(session: LoginSession) {
                         Text("پیام‌رسان", color = ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                         Text("ارتباط با بازیکنان مافیا", color = muted, fontSize = 12.sp)
                     }
-                    Box(Modifier.size(44.dp).background(lavender, CircleShape).clickable {
+                    Box(Modifier.size(44.dp).background(lavender, androidx.compose.foundation.shape.CircleShape).clickable {
                         search = ""
                         selectedTab = "کاربران"
                     }, contentAlignment = androidx.compose.ui.Alignment.Center) {
@@ -2591,7 +2591,7 @@ fun ChatPage(session: LoginSession) {
                                 border = androidx.compose.foundation.BorderStroke(1.dp, line)) {
                                 Row(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 13.dp),
                                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                    Box(Modifier.size(48.dp).background(lavender, CircleShape),
+                                    Box(Modifier.size(48.dp).background(lavender, androidx.compose.foundation.shape.CircleShape),
                                         contentAlignment = androidx.compose.ui.Alignment.Center) {
                                         Text(other.firstOrNull()?.toString() ?: "م", color = purple, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                     }
@@ -2608,7 +2608,7 @@ fun ChatPage(session: LoginSession) {
                         }
                         if (filtered.isEmpty() && !busy) {
                             Column(Modifier.fillMaxWidth().padding(vertical = 38.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                                Box(Modifier.size(68.dp).background(lavender, CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                Box(Modifier.size(68.dp).background(lavender, androidx.compose.foundation.shape.CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) {
                                     Text("✉", color = purple, fontSize = 30.sp)
                                 }
                                 Spacer(Modifier.height(12.dp))
@@ -2635,7 +2635,7 @@ fun ChatPage(session: LoginSession) {
                             }, colors = CardDefaults.cardColors(containerColor = Color.White),
                                 shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, line)) {
                                 Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                    Box(Modifier.size(44.dp).background(lavender, CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                    Box(Modifier.size(44.dp).background(lavender, androidx.compose.foundation.shape.CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) {
                                         Text(user.nickname.firstOrNull()?.toString() ?: "م", color = purple, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                                     }
                                     Spacer(Modifier.width(11.dp))
@@ -2649,7 +2649,7 @@ fun ChatPage(session: LoginSession) {
                 }
             } else {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Box(Modifier.size(40.dp).background(lavender, CircleShape).clickable {
+                    Box(Modifier.size(40.dp).background(lavender, androidx.compose.foundation.shape.CircleShape).clickable {
                         active = null
                         messages = emptyList()
                         draft = ""
@@ -2658,7 +2658,7 @@ fun ChatPage(session: LoginSession) {
                         Text("‹", color = purple, fontSize = 27.sp)
                     }
                     Spacer(Modifier.width(10.dp))
-                    Box(Modifier.size(42.dp).background(lavender, CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    Box(Modifier.size(42.dp).background(lavender, androidx.compose.foundation.shape.CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) {
                         Text(active!!.title.firstOrNull()?.toString() ?: "م", color = purple, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.width(10.dp))
@@ -2698,7 +2698,7 @@ fun ChatPage(session: LoginSession) {
                             if (draft.isEmpty()) Text("پیام خود را بنویسید...", color = muted, fontSize = 13.sp)
                             inner()
                         })
-                    Box(Modifier.size(40.dp).background(purple, CircleShape).clickable {
+                    Box(Modifier.size(40.dp).background(purple, androidx.compose.foundation.shape.CircleShape).clickable {
                         val selected = active
                         val outgoing = draft.trim()
                         if (selected != null && outgoing.isNotEmpty() && !busy) {
