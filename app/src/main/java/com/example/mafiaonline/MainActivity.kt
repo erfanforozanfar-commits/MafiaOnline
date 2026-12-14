@@ -1526,8 +1526,12 @@ fun HomePage(settings: AppSettings, session: LoginSession, avatar: androidx.comp
                 ribbon("قوانین", "⚖", "قوانین", Color(0xFFE45B65))
                 ribbon("اعلان‌ها", "◉", "اعلان‌ها", Color(0xFF35B88B))
             }
-            Row(Modifier.fillMaxWidth().height(340.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Column(Modifier.width(82.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val leftRailWidth = if (maxWidth < 350.dp) 70.dp else 82.dp
+                val rightRailWidth = if (maxWidth < 350.dp) 74.dp else 86.dp
+                val heroHeight = if (maxWidth < 350.dp) 300.dp else 340.dp
+                Row(Modifier.fillMaxWidth().height(heroHeight), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Column(Modifier.width(leftRailWidth), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     sideButton("تنظیمات", "⚙", "تنظیمات", Color(0xFF64B9E8))
                     sideButton("دعوت‌نامه", "✉", "چت", Color(0xFF64B9E8))
                     sideButton("ارسال هدیه", "🎁", "فروشگاه", Color(0xFFE2B45A))
@@ -1549,11 +1553,12 @@ fun HomePage(settings: AppSettings, session: LoginSession, avatar: androidx.comp
                     Text("M A F I A   O N L I N E", color = LobbyTeal.copy(alpha = 0.58f), fontSize = 8.sp,
                         modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = 10.dp))
                 }
-                Column(Modifier.width(86.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.width(rightRailWidth), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     sideButton("گروه من", "🎭", "چت", Color(0xFFD7AE58))
                     sideButton("سناریوها", "▤", "سناریوها", Color(0xFF64B9E8))
                     sideButton("آموزش", "✦", "آموزش", Color(0xFF64B9E8))
                     sideButton("فروشگاه", "◇", "فروشگاه", Color(0xFFD7AE58))
+                }
                 }
             }
             Card(onClick = { onNavigate("انتخاب بازی") }, modifier = Modifier.fillMaxWidth().height(72.dp),
