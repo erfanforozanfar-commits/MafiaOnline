@@ -204,10 +204,26 @@ async function loadCoinTransactions(){
  }catch(error){body.innerHTML='<tr><td colspan="5">دریافت سوابق ناموفق بود.</td></tr>';status.textContent="خطا: "+error.message;}
 }
 
+const pageTitles={overview:"نمای کلی",design:"طراحی برنامه","ui-studio":"استودیوی رابط کاربری","ai-design":"استودیوی هوش مصنوعی",users:"کاربران",rooms:"اتاق‌ها و بازی",moderators:"ناظران",economy:"سکه و VIP",store:"فروشگاه و خریدها",messages:"پیام‌ها و اطلاعیه‌ها",reports:"گزارش تخلفات",analytics:"آمار و گزارش‌ها"};
+function filterAdminNavigation(query){
+ const q=query.trim().toLocaleLowerCase("fa");let visible=0;
+ document.querySelectorAll(".nav-item").forEach(button=>{const match=!q||button.textContent.toLocaleLowerCase("fa").includes(q);button.hidden=!match;if(match)visible++;});
+ document.querySelector("#adminSearchStatus").textContent=q?(visible?visible+" بخش پیدا شد. برای ورود روی نام بخش بزن.":"بخشی با این عبارت پیدا نشد."):"برای رفتن سریع به هر بخش، نام آن را جست‌وجو کن.";
+}
 function openPage(name){
  document.querySelectorAll(".page").forEach(page=>page.classList.toggle("active",page.id==="page-"+name));
  document.querySelectorAll(".nav-item").forEach(button=>button.classList.toggle("active",button.dataset.page===name));
+ document.querySelector("#currentPageTitle").textContent=pageTitles[name]||"مدیریت";
+ document.querySelector("#adminQuickSearch").value="";filterAdminNavigation("");
+ document.querySelector(".admin-layout").classList.remove("sidebar-open");
 }
+document.querySelector("#adminQuickSearch").addEventListener("input",event=>filterAdminNavigation(event.target.value));
+document.querySelector("#clearAdminSearch").addEventListener("click",()=>{document.querySelector("#adminQuickSearch").value="";filterAdminNavigation("");document.querySelector("#adminQuickSearch").focus();});
+document.querySelector("#sidebarToggle").addEventListener("click",()=>document.querySelector(".admin-layout").classList.toggle("sidebar-open"));
+document.addEventListener("keydown",event=>{
+ if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();document.querySelector("#adminQuickSearch").focus();}
+ if(event.key==="Escape"){document.querySelector("#adminQuickSearch").value="";filterAdminNavigation("");document.querySelector(".admin-layout").classList.remove("sidebar-open");}
+});
 document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{openPage(button.dataset.page);if(button.dataset.page==="users")loadAdminUsers();if(button.dataset.page==="store")loadStoreAdmin();if(button.dataset.page==="economy")loadCoinTransactions();}));
 document.querySelector("#refreshUsersBtn").addEventListener("click",loadAdminUsers);
 document.querySelector("#refreshCoinTransactionsBtn").addEventListener("click",loadCoinTransactions);
