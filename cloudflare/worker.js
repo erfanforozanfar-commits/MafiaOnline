@@ -218,11 +218,11 @@ async function roomsApi(request, env, origin, url) {
       const isHost = room.hostUid === uid;
       const players = room.players.filter(value => value !== uid);
       const now = new Date().toISOString();
-      const fields = isHost ? { status: { stringValue: "closed" }, updatedAt: { timestampValue: now } } : {
+      const fields = isHost ? { status: { stringValue: "closed" }, players: { arrayValue: { values: [] } }, playerCount: { integerValue: "0" }, updatedAt: { timestampValue: now } } : {
         players: { arrayValue: { values: players.map(value => ({ stringValue: value })) } },
         playerCount: { integerValue: String(players.length) }, updatedAt: { timestampValue: now }
       };
-      const fieldPaths = isHost ? ["status", "updatedAt"] : ["players", "playerCount", "updatedAt"];
+      const fieldPaths = ["status", "players", "playerCount", "updatedAt"];
       const write = await fetch(base + ":commit", {
         method: "POST", headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
         body: JSON.stringify({ writes: [{
@@ -266,7 +266,7 @@ export default {
         status: 204,
         headers: {
           "access-control-allow-origin": ALLOWED_ORIGIN,
-          "access-control-allow-methods": "POST, OPTIONS",
+          "access-control-allow-methods": "GET, POST, OPTIONS",
           "access-control-allow-headers": "Authorization, Content-Type",
           "access-control-max-age": "86400",
           "vary": "Origin"
