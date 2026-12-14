@@ -2101,8 +2101,8 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
             Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                 Text("♟", fontSize = 38.sp, color = Neon)
                 Spacer(Modifier.height(10.dp))
-                Text("اتاق‌های بازی غیرفعال هستند", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("مدیر برنامه دسترسی به بخش بازی را موقتاً بسته است.", color = White.copy(alpha = 0.7f), fontSize = 12.sp)
+                Text("اتاق‌های بازی غیرفعال هستند", color = Color(0xFF302442), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("مدیر برنامه دسترسی به بخش بازی را موقتاً بسته است.", color = Color(0xFF625873), fontSize = 12.sp)
             }
         }
         return
@@ -2120,10 +2120,10 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
             Column(Modifier.fillMaxWidth().padding(20.dp)) {
                 Text("♟  MAFIA ARENA", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(9.dp))
-                Text("اتاق‌های آنلاین مافیا", color = White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Text("اتاق‌های آنلاین مافیا", color = Color(0xFF302442), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(6.dp))
                 Text("اتاق بساز، دوستانت را دعوت کن یا به یک بازی بپیوند.",
-                    color = White.copy(alpha = 0.72f), fontSize = 12.sp)
+                    color = Color(0xFF625873), fontSize = 12.sp)
                 Spacer(Modifier.height(15.dp))
                 MafiaAnimatedButton(
                     onClick = { showCreateDialog = true; notice = ""; error = "" },
@@ -2132,13 +2132,13 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Purple)
                 ) {
-                    Text(if (settings.allowRoomCreation) "＋  ساخت اتاق جدید" else "ساخت اتاق غیرفعال است", color = White, fontWeight = FontWeight.Bold)
+                    Text(if (settings.allowRoomCreation) "＋  ساخت اتاق جدید" else "ساخت اتاق غیرفعال است", color = Color(0xFF302442), fontWeight = FontWeight.Bold)
                 }
             }
         }
 
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text("اتاق‌های فعال", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("اتاق‌های فعال", color = Color(0xFF302442), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             Text("${rooms.size} اتاق", color = Neon, fontSize = 12.sp)
             IconButton(onClick = { refreshRooms() }, enabled = !busy) {
@@ -2164,7 +2164,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                     Text("♟", fontSize = 34.sp)
                     Spacer(Modifier.height(8.dp))
                     Text("هنوز اتاق فعالی وجود ندارد", color = White, fontWeight = FontWeight.Bold)
-                    Text("اولین اتاق را بساز و دوستانت را دعوت کن.", color = White.copy(alpha = 0.62f), fontSize = 11.sp)
+                    Text("اولین اتاق را بساز و دوستانت را دعوت کن.", color = Color(0xFF625873), fontSize = 11.sp)
                 }
             }
         }
@@ -2185,7 +2185,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(room.name, color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text(room.name, color = Color(0xFF302442), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             Text("سازنده: ${room.hostNickname}", color = White.copy(alpha = 0.62f), fontSize = 11.sp)
                         }
                         Surface(color = Neon.copy(alpha = 0.12f), shape = RoundedCornerShape(50.dp)) {
@@ -2245,7 +2245,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                                 enabled = !busy,
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(13.dp)
-                            ) { Text(if (isHost) "بستن اتاق" else "خروج از اتاق", color = White, fontSize = 12.sp) }
+                            ) { Text(if (isHost) "بستن اتاق" else "خروج از اتاق", color = Color.White, fontSize = 12.sp) }
                         } else {
                             MafiaAnimatedButton(
                                 onClick = { performRoomAction("/rooms/${room.id}?action=join", successMessage = "با موفقیت وارد اتاق شدی.") },
@@ -2498,7 +2498,7 @@ fun ChatPage(session: LoginSession) {
         Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 14.dp, vertical = 10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(if (active == null) "پیام‌رسان" else active!!.title.ifBlank { "گفتگو" },
-                    color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    color = Color(0xFF302442), fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 if (active != null) Text("گزارش تخلف", color = Color(0xFFFFA36B), fontSize = 12.sp, modifier = Modifier.clickable { showReportDialog = true }.padding(horizontal = 6.dp))
                 if (active != null) Text("بازگشت", color = Neon, modifier = Modifier.clickable {
                     active = null; messages = emptyList(); draft = ""; error = ""
@@ -2511,8 +2511,8 @@ fun ChatPage(session: LoginSession) {
             if (active == null) {
                 BasicTextField(search, { search = it },
                     Modifier.fillMaxWidth().background(Color(0xFFF0EAFE), RoundedCornerShape(18.dp)).padding(15.dp),
-                    textStyle = TextStyle(color = White, fontSize = 14.sp), cursorBrush = SolidColor(Neon),
-                    decorationBox = { inner -> if (search.isEmpty()) Text("جست‌وجوی گفتگو یا کاربر...", color = White.copy(alpha = .45f)); inner() })
+                    textStyle = TextStyle(color = Color(0xFF302442), fontSize = 14.sp), cursorBrush = SolidColor(Neon),
+                    decorationBox = { inner -> if (search.isEmpty()) Text("جست‌وجوی گفتگو یا کاربر...", color = Color(0xFF8B8497)); inner() })
                 Spacer(Modifier.height(10.dp))
                 if (showPeople) {
                     Text("شروع گفتگوی جدید", color = Neon, fontWeight = FontWeight.Bold)
@@ -2528,10 +2528,10 @@ fun ChatPage(session: LoginSession) {
                                 busy = false
                             }
                         }, colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(18.dp)) {
-                            Text(user.nickname, color = White, modifier = Modifier.padding(16.dp))
+                            Text(user.nickname, color = Color(0xFF302442), modifier = Modifier.padding(16.dp))
                         }
                     }
-                    if (users.isEmpty() && !busy) Text("کاربری برای نمایش پیدا نشد.", color = White.copy(alpha = .6f))
+                    if (users.isEmpty() && !busy) Text("کاربری برای نمایش پیدا نشد.", color = Color(0xFF625873))
                 } else {
                     conversations.filter { c ->
                         val title = c.title.ifBlank { users.firstOrNull { it.uid in c.memberIds && it.uid != session.uid }?.nickname ?: "گفتگوی خصوصی" }
@@ -2541,12 +2541,12 @@ fun ChatPage(session: LoginSession) {
                             users.firstOrNull { it.uid in conversation.memberIds && it.uid != session.uid }?.nickname ?: "گفتگوی خصوصی"
                         }
                         Card(Modifier.fillMaxWidth().padding(vertical = 5.dp).clickable { active = conversation },
-                            colors = CardDefaults.cardColors(containerColor = Color(0xCC1B1426)),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF)),
                             shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = .35f))) {
                             Column(Modifier.fillMaxWidth().padding(15.dp)) {
-                                Text(title, color = White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text(title, color = Color(0xFF302442), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                 Spacer(Modifier.height(5.dp))
-                                Text(conversation.lastMessage.ifBlank { "گفتگو را شروع کنید" }, color = White.copy(alpha = .62f), fontSize = 13.sp, maxLines = 1)
+                                Text(conversation.lastMessage.ifBlank { "گفتگو را شروع کنید" }, color = Color(0xFF625873), fontSize = 13.sp, maxLines = 1)
                             }
                         }
                     }
@@ -2560,7 +2560,7 @@ fun ChatPage(session: LoginSession) {
                             Card(colors = CardDefaults.cardColors(containerColor =
                                 if (message.senderUid == session.uid) Color(0xFF49236B) else Color(0xFFF0EAFE)),
                                 shape = RoundedCornerShape(18.dp), modifier = Modifier.widthIn(max = 300.dp).padding(vertical = 4.dp)) {
-                                Text(message.text, color = White, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+                                Text(message.text, color = if (message.senderUid == session.uid) Color.White else Color(0xFF302442), modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
                             }
                         }
                     }
@@ -2595,18 +2595,18 @@ fun ChatPage(session: LoginSession) {
         val targetUid = active?.memberIds?.firstOrNull { it != session.uid }.orEmpty()
         AlertDialog(
             onDismissRequest = { if (!reportBusy) showReportDialog = false },
-            containerColor = Color(0xFFF0EAFE),
-            title = { Text("گزارش تخلف کاربر", color = White, fontWeight = FontWeight.Bold) },
+            containerColor = Color(0xFFFFFFFF),
+            title = { Text("گزارش تخلف کاربر", color = Color(0xFF302442), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("نوع تخلف را انتخاب کنید", color = Gold)
+                    Text("نوع تخلف را انتخاب کنید", color = Purple)
                     listOf("abuse" to "توهین و آزار", "cheating" to "تقلب", "harassment" to "مزاحمت", "privacy" to "نقض حریم خصوصی", "other" to "سایر").forEach { (value, label) ->
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { reportCategory = value }) {
                             RadioButton(selected = reportCategory == value, onClick = { reportCategory = value })
-                            Text(label, color = White, fontSize = 13.sp)
+                            Text(label, color = Color(0xFF302442), fontSize = 13.sp)
                         }
                     }
-                    OutlinedTextField(value = reportDetails, onValueChange = { if (it.length <= 1000) reportDetails = it }, label = { Text("شرح تخلف") }, minLines = 3, maxLines = 5, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = White, unfocusedTextColor = White, focusedBorderColor = Neon, unfocusedBorderColor = Purple))
+                    OutlinedTextField(value = reportDetails, onValueChange = { if (it.length <= 1000) reportDetails = it }, label = { Text("شرح تخلف") }, minLines = 3, maxLines = 5, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color(0xFF302442), unfocusedTextColor = Color(0xFF302442), focusedBorderColor = Neon, unfocusedBorderColor = Purple))
                     if (reportStatus.isNotBlank()) Text(reportStatus, color = Color(0xFFFFA36B), fontSize = 12.sp)
                 }
             },
@@ -2621,7 +2621,7 @@ fun ChatPage(session: LoginSession) {
                     }
                 }) { Text("ارسال گزارش", color = Neon) }
             },
-            dismissButton = { TextButton(enabled = !reportBusy, onClick = { showReportDialog = false }) { Text("انصراف", color = White) } }
+            dismissButton = { TextButton(enabled = !reportBusy, onClick = { showReportDialog = false }) { Text("انصراف", color = Color(0xFF302442)) } }
         )
     }
 }
@@ -2732,17 +2732,17 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
     confirmProduct?.let { product ->
         AlertDialog(
             onDismissRequest = { confirmProduct = null },
-            title = { Text("تأیید خرید", color = White) },
-            text = { Text("محصول «${product.name}» با ${product.priceCoins} سکه خریداری شود؟", color = White.copy(alpha = .8f)) },
+            title = { Text("تأیید خرید", color = Color(0xFF302442)) },
+            text = { Text("محصول «${product.name}» با ${product.priceCoins} سکه خریداری شود؟", color = Color(0xFF625873)) },
             confirmButton = {
                 TextButton(onClick = { confirmProduct = null; buyProduct(product) }) {
-                    Text("تأیید خرید", color = Neon)
+                    Text("تأیید خرید", color = Purple)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmProduct = null }) { Text("انصراف", color = White.copy(alpha = .7f)) }
+                TextButton(onClick = { confirmProduct = null }) { Text("انصراف", color = Color(0xFF302442)) }
             },
-            containerColor = SurfaceDark
+            containerColor = Color(0xFFFFFFFF)
         )
     }
 
@@ -2765,11 +2765,11 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text("محصولات فروشگاه", color = White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text("محصولات فروشگاه", color = Color(0xFF302442), fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Text("⟳ بروزرسانی", color = Neon, modifier = Modifier.clickable { refreshStore() }.padding(8.dp))
         }
         if (loading && products.isEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Neon)
-        else if (products.isEmpty()) Text("فعلاً محصول فعالی در فروشگاه وجود ندارد.", color = White.copy(alpha = .65f), fontSize = 13.sp)
+        else if (products.isEmpty()) Text("فعلاً محصول فعالی در فروشگاه وجود ندارد.", color = Color(0xFF625873), fontSize = 13.sp)
         products.forEach { product ->
             Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
@@ -2783,7 +2783,7 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
                     }
                     MafiaAnimatedButton(onClick = { confirmProduct = product },
                         enabled = buyingId.isBlank() && !loading && product.id !in ownedProductIds,
-                        colors = ButtonDefaults.buttonColors(containerColor = Purple, contentColor = White),
+                        colors = ButtonDefaults.buttonColors(containerColor = Purple, contentColor = Color.White),
                         shape = RoundedCornerShape(12.dp)) {
                         Text(when {
                             buyingId == product.id -> "..."
@@ -2797,13 +2797,13 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
         if (message.isNotBlank()) Text(message,
             color = if (message.contains("موفقیت")) Color(0xFF82D9A2) else Color(0xFFFF8B9B), fontSize = 12.sp)
         Text("سوابق خرید من", color = White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-        if (purchases.isEmpty()) Text("هنوز خریدی ثبت نشده است.", color = White.copy(alpha = .6f), fontSize = 12.sp)
+        if (purchases.isEmpty()) Text("هنوز خریدی ثبت نشده است.", color = Color(0xFF625873), fontSize = 12.sp)
         else purchases.take(20).forEach { purchase ->
             Row(Modifier.fillMaxWidth().background(SurfaceDark, RoundedCornerShape(12.dp)).padding(12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(purchase.productName, color = White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text(purchase.createdAt.take(10), color = White.copy(alpha = .5f), fontSize = 10.sp)
+                    Text(purchase.productName, color = Color(0xFF302442), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(purchase.createdAt.take(10), color = Color(0xFF8B8497), fontSize = 10.sp)
                 }
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { CoinMark(16.dp); Text("${purchase.priceCoins} سکه", color = Gold, fontSize = 12.sp) }
             }
