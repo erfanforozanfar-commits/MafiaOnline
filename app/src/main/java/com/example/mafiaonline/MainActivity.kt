@@ -10,6 +10,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.graphics.graphicsLayer
 import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -52,12 +53,12 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-private val Background = Color(0xFF09070D)
-private val SurfaceDark = Color(0xFF171021)
-private val Purple = Color(0xFF843BE8)
-private val Neon = Color(0xFFBD85FF)
-private val Gold = Color(0xFFE7B85B)
-private val White = Color(0xFFF1EAF8)
+private val Background = Color(0xFFF7F5FC)
+private val SurfaceDark = Color(0xFFFFFFFF)
+private val Purple = Color(0xFF6D28D9)
+private val Neon = Color(0xFF8B5CF6)
+private val Gold = Color(0xFF6D28D9)
+private val White = Color(0xFFFFFFFF)
 
 @Composable
 private fun CoinMark(size: androidx.compose.ui.unit.Dp = 24.dp) {
@@ -752,6 +753,17 @@ fun MafiaApp() {
         return
     }
 
+    // Android system back navigates through the app instead of closing it from inner pages.
+    BackHandler(enabled = page != "خانه") {
+        page = when (page) {
+            "تنظیمات" -> "پروفایل"
+            "پروفایل" -> "خانه"
+            "اتاق صوتی" -> "بازی"
+            "انتخاب بازی", "اعلان‌ها", "قوانین", "سناریوها", "آموزش" -> "خانه"
+            else -> "خانه"
+        }
+    }
+
     // نوار اصلی چهار مقصد دارد؛ ترتیب آن از تنظیمات مدیریتی خوانده می‌شود.
     // تنظیمات شخصی همچنان از صفحه پروفایل در دسترس است.
     val navDefinitions = mapOf(
@@ -814,11 +826,11 @@ fun MafiaApp() {
                                 label = "nav-tile"
                             )
                             val iconColor by androidx.compose.animation.animateColorAsState(
-                                targetValue = if (selected) navUi.color(navUi.activeIcon, activePageUi.accentColor()) else navUi.color(navUi.inactiveIcon, Color(0xFFB5A5C5)),
+                                targetValue = if (selected) navUi.color(navUi.activeIcon, activePageUi.accentColor()) else navUi.color(navUi.inactiveIcon, Color(0xFF8B8497)),
                                 label = "nav-icon"
                             )
                             val labelColor by androidx.compose.animation.animateColorAsState(
-                                targetValue = if (selected) navUi.color(navUi.activeText, White) else navUi.color(navUi.inactiveText, Color(0xFF9D90AA)),
+                                targetValue = if (selected) navUi.color(navUi.activeText, White) else navUi.color(navUi.inactiveText, Color(0xFF6B6475)),
                                 label = "nav-label"
                             )
                             Column(
@@ -1002,7 +1014,7 @@ fun MafiaApp() {
 fun MaintenancePage(message: String) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Box(Modifier.fillMaxSize().background(Background).padding(28.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-            Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF191225)),
+            Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF)),
                 border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.55f))) {
                 Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                     Text("♠", color = Gold, fontSize = 42.sp, fontWeight = FontWeight.Bold)
@@ -1061,7 +1073,7 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
     if (showRulesDialog) {
         AlertDialog(
             onDismissRequest = { showRulesDialog = false },
-            containerColor = Color(0xFF171020),
+            containerColor = Color(0xFFFFFFFF),
             title = { Text("قوانین و مقررات Mafia Online", color = Gold, fontWeight = FontWeight.Bold) },
             text = {
                 Box(Modifier.fillMaxWidth().heightIn(max = 440.dp)) {
@@ -1089,7 +1101,7 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
             Modifier.fillMaxSize()
                 .background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(Color(0xFF080410), Color(0xFF160824), Color(0xFF090510))
+                        listOf(Color(0xFFF7F5FC), Color(0xFF160824), Color(0xFFF7F5FC))
                     )
                 )
                 .windowInsetsPadding(WindowInsets.safeDrawing)
@@ -1112,11 +1124,11 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
             ) {
                 Spacer(Modifier.height(8.dp))
-                Text("MAFIA", color = Color(0xFFF4E9FF), fontSize = 42.sp,
+                Text("MAFIA", color = Color(0xFF302442), fontSize = 42.sp,
                     fontWeight = FontWeight.Black, letterSpacing = 4.sp)
                 Text("ONLINE", color = Color(0xFFC16BFF), fontSize = 24.sp,
                     fontWeight = FontWeight.ExtraBold, letterSpacing = 6.sp)
-                Text("به دنیای مافیا خوش آمدید", color = Color(0xFFD8C5EA),
+                Text("به دنیای مافیا خوش آمدید", color = Color(0xFF302442),
                     fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp, bottom = 18.dp))
 
                 Surface(
@@ -1131,7 +1143,7 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth()
-                                .background(Color(0xFF090611), RoundedCornerShape(18.dp))
+                                .background(Color(0xFFF7F5FC), RoundedCornerShape(18.dp))
                                 .padding(4.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
@@ -1151,7 +1163,7 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                                 ) {
                                     Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
                                         Text(label,
-                                            color = if (active) Color.White else Color(0xFFD7C5E7),
+                                            color = if (active) Color.White else Color(0xFF302442),
                                             fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
@@ -1165,7 +1177,7 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                                     photoPicker.launch(arrayOf("image/*"))
                                 },
                                 shape = androidx.compose.foundation.shape.CircleShape,
-                                color = Color(0xFF26143B),
+                                color = Color(0xFFF0EAFE),
                                 border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFFC06AFF)),
                                 shadowElevation = 12.dp
                             ) {
@@ -1217,7 +1229,7 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                             Card(
                                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                                 shape = RoundedCornerShape(14.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF21152F)),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFFF0EAFE)),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF76509A))
                             ) {
                                 Column(Modifier.fillMaxWidth().padding(12.dp)) {
@@ -1377,7 +1389,7 @@ private fun AuthGlassField(
     OutlinedTextField(
         value = value, onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true,
-        textStyle = TextStyle(color = Color(0xFFF4E9FF), textAlign = TextAlign.Right, fontSize = 14.sp),
+        textStyle = TextStyle(color = Color(0xFF302442), textAlign = TextAlign.Right, fontSize = 14.sp),
         visualTransformation = if (secret)
             androidx.compose.ui.text.input.PasswordVisualTransformation()
         else androidx.compose.ui.text.input.VisualTransformation.None,
@@ -1388,7 +1400,7 @@ private fun AuthGlassField(
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = Color(0xFFC16BFF), unfocusedBorderColor = Color(0xFF62427D),
             focusedLabelColor = Color(0xFFD7A1FF), unfocusedLabelColor = Color(0xFFBDA9CE),
-            focusedTextColor = Color(0xFFF4E9FF), unfocusedTextColor = Color(0xFFF4E9FF),
+            focusedTextColor = Color(0xFF302442), unfocusedTextColor = Color(0xFF302442),
             cursorColor = Color(0xFFD7A1FF))
     )
 }
@@ -1405,7 +1417,7 @@ fun Header(title: String) {
 fun GameCard(title: String, description: String, onClick: () -> Unit = {}) {
     Card(
         onClick = onClick, modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF191225)),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF)),
         shape = RoundedCornerShape(20.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = 0.38f))
     ) {
@@ -1529,12 +1541,12 @@ private fun PremiumHomeIcon(color: Color) {
     }
 }
 
-private val LobbyBackground = Color(0xFF08070B)
-private val LobbyPanel = Color(0xFF171018)
-private val LobbyPanelAlt = Color(0xFF24121B)
-private val LobbyTeal = Color(0xFFE7B85B)
-private val LobbyBlue = Color(0xFF7A2036)
-private val LobbySilver = Color(0xFFF0E7DF)
+private val LobbyBackground = Color(0xFFF7F5FC)
+private val LobbyPanel = Color(0xFFFFFFFF)
+private val LobbyPanelAlt = Color(0xFFF0EAFE)
+private val LobbyTeal = Color(0xFF6D28D9)
+private val LobbyBlue = Color(0xFF8B5CF6)
+private val LobbySilver = Color(0xFF302442)
 
 @Composable
 private fun LobbyActionTile(title: String, subtitle: String, symbol: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
@@ -1566,7 +1578,7 @@ private fun HomePage(settings: AppSettings, session: LoginSession, profile: Mafi
     val gold = Color(0xFFE7B85B)
     val purple = Color(0xFF843BE8)
     val panel = Color(0xFF171021)
-    val white = Color(0xFFF1EAF8)
+    val white = Color(0xFF302442)
     val home = settings.homeLayout
 
     @Composable
@@ -1575,7 +1587,7 @@ private fun HomePage(settings: AppSettings, session: LoginSession, profile: Mafi
             onClick = onClick,
             modifier = modifier.height(if (featured) 150.dp else 118.dp),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = if (featured) Color(0xFF28143F) else panel),
+            colors = CardDefaults.cardColors(containerColor = if (featured) Color(0xFFF0EAFE) else panel),
             border = androidx.compose.foundation.BorderStroke(if (featured) 1.5.dp else 1.dp, if (featured) purple.copy(alpha = .8f) else gold.copy(alpha = .24f)),
             elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
         ) {
@@ -1653,7 +1665,7 @@ private fun HomePage(settings: AppSettings, session: LoginSession, profile: Mafi
                         onClick = { onNavigate("انتخاب بازی") },
                         modifier = Modifier.fillMaxWidth().height(166.dp),
                         shape = RoundedCornerShape(23.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF28143F)),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF0EAFE)),
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, purple.copy(alpha = .85f))
                     ) {
                         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF3B1A5C), Color(0xFF171021))))) {
@@ -1927,7 +1939,7 @@ private fun GameModeCard(
         onClick = onClick,
         modifier = modifier.fillMaxHeight(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1B1327)),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF0EAFE)),
         border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = 0.52f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
     ) {
@@ -1936,7 +1948,7 @@ private fun GameModeCard(
                 Modifier.fillMaxWidth().weight(0.58f)
                     .background(
                         androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            listOf(Color(0xFF47216B), Color(0xFF171020), Color(0xFF302044))
+                            listOf(Color(0xFF47216B), Color(0xFFFFFFFF), Color(0xFF302044))
                         )
                     )
             ) {
@@ -2085,7 +2097,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
     }
 
     if (!settings.roomsEnabled) {
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF191225))) {
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF))) {
             Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                 Text("♟", fontSize = 38.sp, color = Neon)
                 Spacer(Modifier.height(10.dp))
@@ -2102,7 +2114,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
         Card(
             modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
             shape = RoundedCornerShape(26.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF28133F)),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFF0EAFE)),
             border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.55f))
         ) {
             Column(Modifier.fillMaxWidth().padding(20.dp)) {
@@ -2146,7 +2158,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
             Card(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF191225))
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF))
             ) {
                 Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                     Text("♟", fontSize = 34.sp)
@@ -2163,7 +2175,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
             Card(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF191225)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF)),
                 border = androidx.compose.foundation.BorderStroke(1.dp, if (isMember) Neon.copy(alpha = 0.55f) else Purple.copy(alpha = 0.35f))
             ) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -2259,7 +2271,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
     if (showCreateDialog) {
         AlertDialog(
             onDismissRequest = { if (!busy) showCreateDialog = false },
-            containerColor = Color(0xFF21152F),
+            containerColor = Color(0xFFF0EAFE),
             title = { Text("ساخت اتاق آنلاین", color = White, fontWeight = FontWeight.Bold) },
             text = {
                 Column {
@@ -2306,7 +2318,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
     selectedRoom?.let { room ->
         AlertDialog(
             onDismissRequest = { selectedRoom = null },
-            containerColor = Color(0xFF21152F),
+            containerColor = Color(0xFFF0EAFE),
             title = { Text(room.name, color = White, fontWeight = FontWeight.Bold) },
             text = {
                 Text("کد دعوت اتاق: ${room.id}\nسازنده: ${room.hostNickname}\nبازیکنان: ${room.playerCount} از ${room.capacity}\n\nکد اتاق را برای دوستانت بفرست تا بتوانند آن را در فهرست اتاق‌ها پیدا کنند.",
@@ -2498,7 +2510,7 @@ fun ChatPage(session: LoginSession) {
             Spacer(Modifier.height(12.dp))
             if (active == null) {
                 BasicTextField(search, { search = it },
-                    Modifier.fillMaxWidth().background(Color(0xFF1A1324), RoundedCornerShape(18.dp)).padding(15.dp),
+                    Modifier.fillMaxWidth().background(Color(0xFFF0EAFE), RoundedCornerShape(18.dp)).padding(15.dp),
                     textStyle = TextStyle(color = White, fontSize = 14.sp), cursorBrush = SolidColor(Neon),
                     decorationBox = { inner -> if (search.isEmpty()) Text("جست‌وجوی گفتگو یا کاربر...", color = White.copy(alpha = .45f)); inner() })
                 Spacer(Modifier.height(10.dp))
@@ -2546,14 +2558,14 @@ fun ChatPage(session: LoginSession) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement =
                             if (message.senderUid == session.uid) Arrangement.Start else Arrangement.End) {
                             Card(colors = CardDefaults.cardColors(containerColor =
-                                if (message.senderUid == session.uid) Color(0xFF49236B) else Color(0xFF211A2B)),
+                                if (message.senderUid == session.uid) Color(0xFF49236B) else Color(0xFFF0EAFE)),
                                 shape = RoundedCornerShape(18.dp), modifier = Modifier.widthIn(max = 300.dp).padding(vertical = 4.dp)) {
                                 Text(message.text, color = White, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
                             }
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().background(Color(0xFF1A1324), RoundedCornerShape(22.dp)).padding(8.dp),
+                Row(Modifier.fillMaxWidth().background(Color(0xFFF0EAFE), RoundedCornerShape(22.dp)).padding(8.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     BasicTextField(draft, { if (it.length <= 4000) draft = it },
                         Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 9.dp),
@@ -2583,7 +2595,7 @@ fun ChatPage(session: LoginSession) {
         val targetUid = active?.memberIds?.firstOrNull { it != session.uid }.orEmpty()
         AlertDialog(
             onDismissRequest = { if (!reportBusy) showReportDialog = false },
-            containerColor = Color(0xFF21152F),
+            containerColor = Color(0xFFF0EAFE),
             title = { Text("گزارش تخلف کاربر", color = White, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2989,7 +3001,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
                     }
                 }
             }
-            Text("برای تغییر عکس، دکمه دوربین را لمس کن.", color = Color(0xFF777180),
+            Text("برای تغییر عکس، دکمه دوربین را لمس کن.", color = Color(0xFF625873),
                 fontSize = 11.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             Text("شناسه کاربری: ${session.uid.take(12).uppercase()}", color = White.copy(alpha = .65f),
                 modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End, fontSize = 12.sp)
@@ -3003,7 +3015,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
                     val selected = gender == option
                     Surface(
                         modifier = Modifier.weight(1f).height(52.dp).clickable { gender = option },
-                        color = if (selected) Purple else Color(0xFF17111F),
+                        color = if (selected) Purple else Color(0xFFFFFFFF),
                         shape = RoundedCornerShape(12.dp),
                         border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) Neon else White.copy(alpha = .24f))
                     ) { Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
@@ -3074,8 +3086,8 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
         }
     } else {
         val profileText = Color(0xFF282431)
-        val profileMuted = Color(0xFF96919D)
-        val profileCanvas = Color(0xFFF5F5F7)
+        val profileMuted = Color(0xFF6B6475)
+        val profileCanvas = Color(0xFFF7F5FC)
         val profileCard = Color.White
         Column(
             modifier = Modifier.fillMaxSize().background(profileCanvas),
@@ -3104,7 +3116,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
             Box(Modifier.fillMaxWidth().height(88.dp)) {
                 Box(Modifier.fillMaxSize().background(
                     brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
-                        listOf(Color(0xFF21132F), Color(0xFF493064), Color(0xFF21132F))
+                        listOf(Color(0xFFF0EAFE), Color(0xFF493064), Color(0xFFF0EAFE))
                     )
                 ))
                 Text("♠   ♥     ♦      ♣", color = Color.White.copy(alpha = .18f), fontSize = 23.sp,
@@ -3149,7 +3161,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
                         Text("☺ امتیاز", color = Color(0xFF2E9D50), fontSize = 10.sp, modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp))
                     }
                 }
-                Text("@${session.uid.take(10).uppercase()}", color = Color(0xFF5795BC), fontSize = 11.sp)
+                Text("@${session.uid.take(10).uppercase()}", color = Color(0xFF5B21B6), fontSize = 11.sp)
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                     Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                         Text("—", color = profileText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -3250,7 +3262,7 @@ private fun ProfileSummaryCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        color = Color(0xFF17111F),
+        color = Color(0xFFFFFFFF),
         shape = RoundedCornerShape(19.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = .28f))
     ) {
@@ -3278,7 +3290,7 @@ private fun ProfileInfoRow(label: String, value: String) {
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
     ) {
         Text(value, color = Color(0xFF37323D), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        Text(label, color = Color(0xFF96919D), fontSize = 13.sp)
+        Text(label, color = Color(0xFF6B6475), fontSize = 13.sp)
     }
 }
 
@@ -3446,7 +3458,7 @@ private fun PrivacySettingRow(
             Column(Modifier.weight(1f)) {
                 Text(title, color = Color(0xFF302442), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(5.dp))
-                Text(description, color = Color(0xFF777180), fontSize = 11.sp)
+                Text(description, color = Color(0xFF625873), fontSize = 11.sp)
             }
             Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled,
                 colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Color(0xFF7C3AED), uncheckedThumbColor = Color(0xFF8B8497), uncheckedTrackColor = Color(0xFFE7E1F0)))
