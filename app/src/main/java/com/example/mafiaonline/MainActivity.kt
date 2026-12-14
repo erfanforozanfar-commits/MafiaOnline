@@ -587,10 +587,11 @@ fun MafiaApp() {
                     "بازی" -> RoomsPage(session!!, context, settings)
                     "چت" -> ChatPage(session!!)
                     "فروشگاه" -> ShopPage(session!!, context)
-                    "پروفایل" -> ProfilePage(session!!, context) {
+                    "پروفایل" -> ProfilePage(session!!, context, onSettings = { page = "تنظیمات" }) {
                         clearSession(context)
                         session = null
                     }
+                    "تنظیمات" -> UserSettingsPage(session!!) { page = "پروفایل" }
                 }
             }
         }
@@ -1790,7 +1791,7 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
 }
 
 @Composable
-fun ProfilePage(session: LoginSession, context: android.content.Context, onLogout: () -> Unit) {
+fun ProfilePage(session: LoginSession, context: android.content.Context, onSettings: () -> Unit = {}, onLogout: () -> Unit) {
     val phone = session.phone
     val prefs = remember(phone) {
         context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE)
@@ -2065,7 +2066,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onLogou
     }
     GameCard("کد معرف ثبت‌شده", prefs.getString("usedInvite_" + phone, "بدون کد معرف")?.ifBlank { "بدون کد معرف" } ?: "بدون کد معرف")
     GameCard("سطح بازیکن", "سطح ۱")
-    GameCard("تنظیمات", "مدیریت حساب کاربری")
+    GameCard("تنظیمات و حریم خصوصی", "کنترل نمایش گالری، پیام‌های خصوصی و اعلان‌ها", onClick = onSettings)
     Spacer(Modifier.height(16.dp))
     Button(onClick = onLogout, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B3030))) {
         Text("خروج از حساب")
@@ -2140,6 +2141,155 @@ private fun ProfileInfoRow(label: String, value: String) {
             Text(label, color = Neon.copy(alpha = 0.78f), fontSize = 11.sp, fontWeight = FontWeight.Medium)
             Spacer(Modifier.height(4.dp))
             Text(value, color = White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+
+private data class UserPrivacySettings(
+    val galleryPublic: Boolean = true,
+    val allowDirectMessages: Boolean = true,
+    val showOnlineStatus: Boolean = true,
+    val gameNotifications: Boolean = true
+)
+
+private fun loadUserPrivacySettings(session: LoginSession): UserPrivacySettings {
+    val doc = firestoreCall("GET", "userSettings/${session.uid}", session.idToken)
+    val fields = doc.optJSONObject("fields") ?: JSONObject()
+    fun bool(key: String, fallback: Boolean) = fields.optJSONObject(key)?.optBoolean("booleanValue", fallback) ?: fallback
+    return UserPrivacySettings(
+        galleryPublic = bool("galleryPublic", true),
+        allowDirectMessages = bool("allowDirectMessages", true),
+        showOnlineStatus = bool("showOnlineStatus", true),
+        gameNotifications = bool("gameNotifications", true)
+    )
+}
+
+private fun saveUserPrivacySettings(session: LoginSession, value: UserPrivacySettings) {
+    val fields = JSONObject()
+        .put("galleryPublic", JSONObject().put("booleanValue", value.galleryPublic))
+        .put("allowDirectMessages", JSONObject().put("booleanValue", value.allowDirectMessages))
+        .put("showOnlineStatus", JSONObject().put("booleanValue", value.showOnlineStatus))
+        .put("gameNotifications", JSONObject().put("booleanValue", value.gameNotifications))
+        .put("updatedAt", JSONObject().put("timestampValue", java.time.Instant.now().toString()))
+    firestoreCall("PATCH", "userSettings/${session.uid}", session.idToken, JSONObject().put("fields", fields))
+}
+
+@Composable
+private fun UserSettingsPage(session: LoginSession, onBack: () -> Unit) {
+    var privacy by remember(session.uid) { mutableStateOf(UserPrivacySettings()) }
+    var loading by remember { mutableStateOf(true) }
+    var saving by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("در حال دریافت تنظیمات...") }
+
+    LaunchedEffect(session.uid) {
+        withContext(Dispatchers.IO) {
+            try {
+                val loaded = loadUserPrivacySettings(session)
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    privacy = loaded
+                    loading = false
+                    message = ""
+                }
+            } catch (e: Exception) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    loading = false
+                    message = e.message ?: "دریافت تنظیمات ناموفق بود."
+                }
+            }
+        }
+    }
+
+    fun update(next: UserPrivacySettings) {
+        if (saving || loading) return
+        val previous = privacy
+        privacy = next
+        saving = true
+        message = "در حال ذخیره تنظیمات..."
+        Thread {
+            try {
+                saveUserPrivacySettings(session, next)
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    saving = false
+                    message = "تنظیمات با موفقیت ذخیره شد."
+                }
+            } catch (e: Exception) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    privacy = previous
+                    saving = false
+                    message = e.message ?: "ذخیره تنظیمات ناموفق بود."
+                }
+            }
+        }.start()
+    }
+
+    Header("تنظیمات و حریم خصوصی")
+    Column(
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("حریم خصوصی", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        PrivacySettingRow(
+            title = "نمایش گالری برای دیگران",
+            description = "با خاموش‌کردن این گزینه، عکس‌های گالری فقط برای خودت قابل مشاهده‌اند.",
+            checked = privacy.galleryPublic,
+            enabled = !loading && !saving
+        ) { update(privacy.copy(galleryPublic = it)) }
+        PrivacySettingRow(
+            title = "دریافت پیام خصوصی",
+            description = "اگر خاموش باشد، کاربران دیگر نمی‌توانند گفتگوی خصوصی جدیدی با تو شروع کنند.",
+            checked = privacy.allowDirectMessages,
+            enabled = !loading && !saving
+        ) { update(privacy.copy(allowDirectMessages = it)) }
+
+        Spacer(Modifier.height(4.dp))
+        Text("وضعیت و اعلان‌ها", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        PrivacySettingRow(
+            title = "نمایش وضعیت آنلاین",
+            description = "ذخیره ترجیح نمایش وضعیت آنلاین؛ نمایش واقعی پس از راه‌اندازی سرویس حضور فعال می‌شود.",
+            checked = privacy.showOnlineStatus,
+            enabled = !loading && !saving
+        ) { update(privacy.copy(showOnlineStatus = it)) }
+        PrivacySettingRow(
+            title = "اعلان‌های بازی",
+            description = "ذخیره ترجیح دریافت اعلان‌ها؛ ارسال اعلان پس از اتصال سرویس اعلان فعال می‌شود.",
+            checked = privacy.gameNotifications,
+            enabled = !loading && !saving
+        ) { update(privacy.copy(gameNotifications = it)) }
+
+        if (loading) CircularProgressIndicator(color = Neon, modifier = Modifier.size(24.dp))
+        if (message.isNotBlank()) Text(message, color = if (message.contains("ناموفق")) Color(0xFFFF8B9B) else Neon, fontSize = 12.sp)
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+            Text("بازگشت به پروفایل", color = White)
+        }
+    }
+}
+
+@Composable
+private fun PrivacySettingRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = SurfaceDark,
+        border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = 0.30f))
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(15.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(5.dp))
+                Text(description, color = White.copy(alpha = 0.62f), fontSize = 11.sp)
+            }
+            Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled,
+                colors = SwitchDefaults.colors(checkedThumbColor = White, checkedTrackColor = Purple))
         }
     }
 }
