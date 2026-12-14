@@ -1,11 +1,11 @@
-# Rebuild for cinematic page transition engine v2.9
+# Rebuild for expanded user profile engine v3.0
 name: Build and publish Mafia Online APK
 run-name: Publish Mafia Online APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, graphics-engine-v0.3, feature/voice-room-foundation, feature/cinematic-background-engine]
+    branches: [main, graphics-engine-v0.3, feature/voice-room-foundation, feature/cinematic-background-engine, feature/user-profile-engine]
     paths:
       - "app/**"
       - ".github/workflows/build-apk.yml"
