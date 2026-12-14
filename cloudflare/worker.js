@@ -1,9 +1,13 @@
 // Mafia Online Worker — deployed through GitHub Actions.
 const ALLOWED_ORIGIN = "https://erfanforozanfar-commits.github.io";
-const FIREBASE_API_KEY = "AIzaSyDW4G4MSoXBuyXLXA0nSA8jVjOEncdmkBJ0";
 const ADMIN_UID = "dmSy451kaXNmoqlNnGplAEsHjFh1";
 
 const FIREBASE_PROJECT_ID = "mafia-online-2b4d6";
+function firebaseApiKey(env) {
+  const key = env?.FIREBASE_API_KEY;
+  if (!key) throw new Error("FIREBASE_API_KEY secret is missing.");
+  return key;
+}
 function b64url(input) {
   const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
   let binary = "";
@@ -49,7 +53,7 @@ async function redeemReferral(request, env, origin) {
   const authHeader = request.headers.get("Authorization") || "";
   const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
   if (!idToken) return response({ error: "ورود کاربر لازم است." }, 401, origin);
-  const verify = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + FIREBASE_API_KEY, {
+  const verify = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + firebaseApiKey(env), {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken })
   });
   if (!verify.ok) return response({ error: "نشست کاربر معتبر نیست." }, 401, origin);
@@ -111,11 +115,11 @@ async function redeemReferral(request, env, origin) {
 }
 
 
-async function authenticatedUid(request) {
+async function authenticatedUid(request, env) {
   const authHeader = request.headers.get("Authorization") || "";
   const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
   if (!idToken) throw Object.assign(new Error("برای استفاده از اتاق‌ها ابتدا وارد حساب شوید."), { status: 401 });
-  const verify = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + FIREBASE_API_KEY, {
+  const verify = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + firebaseApiKey(env), {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken })
   });
   if (!verify.ok) throw Object.assign(new Error("نشست کاربر معتبر نیست؛ دوباره وارد شوید."), { status: 401 });
@@ -150,7 +154,7 @@ function roomJson(doc) {
 }
 
 async function roomsApi(request, env, origin, url) {
-  const uid = await authenticatedUid(request);
+  const uid = await authenticatedUid(request, env);
   const accessToken = await googleAccessToken(env);
   const controls = await getPublicAppSettings(accessToken);
   if (!controls.appEnabled) throw Object.assign(new Error("برنامه موقتاً غیرفعال است."), { status: 503 });
@@ -254,10 +258,10 @@ async function roomsApi(request, env, origin, url) {
 
 
 
-async function adminAuthenticatedUid(request) {
+async function adminAuthenticatedUid(request, env) {
  const h=request.headers.get("Authorization")||"", token=h.startsWith("Bearer ")?h.slice(7):"";
  if(!token) throw Object.assign(new Error("ورود مدیر لازم است."),{status:401});
- const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+FIREBASE_API_KEY,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({idToken:token})});
+ const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+firebaseApiKey(env),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({idToken:token})});
  const d=await r.json().catch(()=>({}));
  if(!r.ok) {
   const code=d.error?.message||"UNKNOWN_AUTH_ERROR";
@@ -280,7 +284,7 @@ function adminField(v){
  return null;
 }
 async function adminUsersApi(request,env,origin,url){
- await adminAuthenticatedUid(request);
+ await adminAuthenticatedUid(request, env);
  const token=await googleAccessToken(env);
  const base="https://firestore.googleapis.com/v1/projects/"+FIREBASE_PROJECT_ID+"/databases/(default)/documents";
  const parts=url.pathname.split("/").filter(Boolean);
@@ -328,10 +332,10 @@ async function adminUsersApi(request,env,origin,url){
 }
 
 
-async function verifiedUid(request) {
+async function verifiedUid(request, env) {
   const h=request.headers.get("Authorization")||"", token=h.startsWith("Bearer ")?h.slice(7):"";
   if(!token) throw Object.assign(new Error("ورود کاربر لازم است."),{status:401});
-  const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+FIREBASE_API_KEY,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({idToken:token})});
+  const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+firebaseApiKey(env),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({idToken:token})});
   if(!r.ok) throw Object.assign(new Error("نشست کاربر معتبر نیست؛ دوباره وارد شوید."),{status:401});
   const d=await r.json(),uid=d.users?.[0]?.localId;
   if(!uid) throw Object.assign(new Error("حساب کاربری پیدا نشد."),{status:401});
@@ -358,7 +362,7 @@ function storeProductFields(input){
   priceCoins:{integerValue:String(priceCoins)},active:{booleanValue:active},imageUrl:{stringValue:imageUrl}};
 }
 async function storeApi(request,env,origin,url){
- const uid=await verifiedUid(request),token=await googleAccessToken(env);
+ const uid=await verifiedUid(request,env),token=await googleAccessToken(env);
  const base="https://firestore.googleapis.com/v1/projects/"+FIREBASE_PROJECT_ID+"/databases/(default)/documents";
  if(url.pathname==="/store/catalog"&&request.method==="GET"){
   const [r,user]=await Promise.all([
@@ -403,7 +407,7 @@ async function storeApi(request,env,origin,url){
  throw Object.assign(new Error("مسیر فروشگاه پیدا نشد."),{status:404});
 }
 async function adminStoreApi(request,env,origin,url){
- await adminAuthenticatedUid(request);
+ await adminAuthenticatedUid(request, env);
  const token=await googleAccessToken(env),base="https://firestore.googleapis.com/v1/projects/"+FIREBASE_PROJECT_ID+"/databases/(default)/documents";
  const parts=url.pathname.split("/").filter(Boolean);
  if(parts.length===3&&parts[2]==="products"&&request.method==="GET"){
@@ -498,7 +502,7 @@ export default {
 
     try {
       const verifyResponse = await fetch(
-        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_API_KEY}`,
+        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${firebaseApiKey(env)}`,
         {
           method: "POST",
           headers: { "content-type": "application/json" },
