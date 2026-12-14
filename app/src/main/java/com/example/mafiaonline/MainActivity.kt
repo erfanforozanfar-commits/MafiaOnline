@@ -510,7 +510,11 @@ fun MafiaApp() {
 
 @Composable
 fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
+    var firstName by remember { mutableStateOf("") }
+    var lastName by remember { mutableStateOf("") }
     var nickname by remember { mutableStateOf("") }
+    var birthDate by remember { mutableStateOf("") }
+    var referralCode by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
@@ -650,7 +654,15 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                                 modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)
                                     .clickable { photoPicker.launch(arrayOf("image/*")) }
                             )
-                            AuthGlassField(nickname, { nickname = it; error = "" }, "نام کاربری دلخواه", false)
+                            AuthGlassField(firstName, { firstName = it; error = "" }, "نام", false)
+                            Spacer(Modifier.height(10.dp))
+                            AuthGlassField(lastName, { lastName = it; error = "" }, "نام خانوادگی", false)
+                            Spacer(Modifier.height(10.dp))
+                            AuthGlassField(nickname, { nickname = it; error = "" }, "نام مستعار", false)
+                            Spacer(Modifier.height(10.dp))
+                            AuthGlassField(birthDate, { birthDate = it; error = "" }, "تاریخ تولد (مثلاً ۱۳۸۰/۰۵/۲۱)", false)
+                            Spacer(Modifier.height(10.dp))
+                            AuthGlassField(referralCode, { referralCode = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(10); error = "" }, "کد معرف (اختیاری)", false)
                             Spacer(Modifier.height(10.dp))
                         }
 
@@ -683,7 +695,10 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                                 when {
                                     phone.isBlank() -> error = "شماره موبایل را وارد کنید."
                                     password.length < 6 -> error = "رمز عبور باید حداقل ۶ کاراکتر باشد."
-                                    createAccount && nickname.isBlank() -> error = "نام کاربری را وارد کنید."
+                                    createAccount && firstName.isBlank() -> error = "نام را وارد کنید."
+                                    createAccount && lastName.isBlank() -> error = "نام خانوادگی را وارد کنید."
+                                    createAccount && nickname.isBlank() -> error = "نام مستعار را وارد کنید."
+                                    createAccount && birthDate.isBlank() -> error = "تاریخ تولد را وارد کنید."
                                     createAccount && password != confirmPassword -> error = "تکرار رمز عبور یکسان نیست."
                                     else -> {
                                         busy = true
@@ -703,10 +718,10 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                                                     val prefs = context.getSharedPreferences(
                                                         "mafia_profile", android.content.Context.MODE_PRIVATE)
                                                     prefs.edit()
-                                                        .putString("firstName_" + result.phone, nickname.trim())
-                                                        .putString("lastName_" + result.phone, "")
+                                                        .putString("firstName_" + result.phone, firstName.trim())
+                                                        .putString("lastName_" + result.phone, lastName.trim())
                                                         .putString("nickname_" + result.phone, nickname.trim())
-                                                        .putString("birthDate_" + result.phone, "")
+                                                        .putString("birthDate_" + result.phone, birthDate.trim())
                                                         .putString("email_" + result.phone, profileEmail)
                                                         .putString("inviteCode_" + result.phone, generatedCode)
                                                         .putString("avatarUrl_" + result.phone, avatarUrl)
@@ -714,8 +729,15 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                                                         .putInt("coins_" + result.phone, 0)
                                                         .apply()
                                                     saveCloudProfile(
-                                                        result, nickname.trim(), "", nickname.trim(),
-                                                        "", profileEmail, generatedCode, avatarUrl)
+                                                        result, firstName.trim(), lastName.trim(), nickname.trim(),
+                                                        birthDate.trim(), profileEmail, generatedCode, avatarUrl)
+                                                    if (referralCode.isNotBlank()) {
+                                                        try { redeemReferral(result, referralCode, context) }
+                                                        catch (referralError: Exception) {
+                                                            prefs.edit().putString("referralStatus_" + result.phone,
+                                                                referralError.message ?: "کد معرف ثبت نشد.").apply()
+                                                        }
+                                                    }
                                                 } else {
                                                     try { syncCloudProfileToLocal(result, context) }
                                                     catch (_: Exception) { }
