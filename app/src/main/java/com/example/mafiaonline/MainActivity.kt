@@ -263,6 +263,8 @@ private fun firestoreCall(method: String, documentPath: String, token: String, b
 
 private fun firestoreString(value: String) = JSONObject().put("stringValue", value)
 
+private fun usernameForUid(uid: String): String = "mafia_" + uid.takeLast(8).lowercase()
+
 private fun saveCloudProfile(session: LoginSession, firstName: String, lastName: String, nickname: String, birthDate: String, email: String, inviteCode: String, avatarUrl: String = "", registerInviteCode: Boolean = true) {
     val fields = JSONObject()
         .put("phone", firestoreString(session.phone))
@@ -273,8 +275,9 @@ private fun saveCloudProfile(session: LoginSession, firstName: String, lastName:
         .put("email", firestoreString(email))
         .put("inviteCode", firestoreString(inviteCode))
         .put("avatarUrl", firestoreString(avatarUrl))
+        .put("username", firestoreString(usernameForUid(session.uid)))
     firestoreCall("PATCH", "users/${session.uid}", session.idToken, JSONObject().put("fields", fields))
-    val publicFields = JSONObject().put("nickname", firestoreString(nickname)).put("avatarUrl", firestoreString(avatarUrl))
+    val publicFields = JSONObject().put("nickname", firestoreString(nickname)).put("avatarUrl", firestoreString(avatarUrl)).put("username", firestoreString(usernameForUid(session.uid)))
     firestoreCall("PATCH", "publicProfiles/${session.uid}", session.idToken, JSONObject().put("fields", publicFields))
     if (registerInviteCode && inviteCode.isNotBlank()) {
         val codeFields = JSONObject().put("uid", firestoreString(session.uid))
@@ -286,6 +289,12 @@ private fun syncCloudProfileToLocal(session: LoginSession, context: android.cont
     val doc = firestoreCall("GET", "users/${session.uid}", session.idToken)
     val fields = doc.optJSONObject("fields") ?: return
     fun value(key: String) = fields.optJSONObject(key)?.optString("stringValue", "") ?: ""
+    val stableUsername = value("username").ifBlank { usernameForUid(session.uid) }
+    if (value("username").isBlank()) {
+        firestoreCall("PATCH", "users/${session.uid}", session.idToken, JSONObject().put("fields", JSONObject().put("username", firestoreString(stableUsername))))
+    }
+    val publicFields = JSONObject().put("nickname", firestoreString(value("nickname"))).put("avatarUrl", firestoreString(value("avatarUrl"))).put("username", firestoreString(stableUsername))
+    firestoreCall("PATCH", "publicProfiles/${session.uid}", session.idToken, JSONObject().put("fields", publicFields))
     val prefs = context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE)
     prefs.edit()
         .putString("firstName_" + session.phone, value("firstName"))
@@ -295,6 +304,7 @@ private fun syncCloudProfileToLocal(session: LoginSession, context: android.cont
         .putString("email_" + session.phone, value("email"))
         .putString("inviteCode_" + session.phone, value("inviteCode"))
         .putString("avatarUrl_" + session.phone, value("avatarUrl"))
+        .putString("username_" + session.phone, stableUsername)
         .putInt("coins_" + session.phone, fields.optJSONObject("coins")?.optString("integerValue", "0")?.toIntOrNull() ?: 0)
         .apply()
 }
@@ -2007,6 +2017,8 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ProfileInfoRow("نام و نام خانوادگی", "$firstName $lastName".trim().ifBlank { "تکمیل نشده" })
             Divider(color = White.copy(alpha = 0.08f))
+            ProfileInfoRow("نام کاربری", usernameForUid(session.uid))
+            ProfileInfoRow("شناسه کاربر (UID)", session.uid)
             ProfileInfoRow("نام مستعار", nickname.ifBlank { "تکمیل نشده" })
             Divider(color = White.copy(alpha = 0.08f))
             ProfileInfoRow("تاریخ تولد", birthDate.ifBlank { "تکمیل نشده" })
