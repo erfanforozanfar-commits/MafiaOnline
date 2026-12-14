@@ -277,6 +277,7 @@
         <label>رنگ بخش<input id="designerColor" type="color" value="#843BE8"></label>
         <label>اندازه<input id="designerSize" type="range" min="70" max="140" value="100"><small id="designerSizeValue">۱۰۰٪</small></label>
         <label class="toggle-row"><span><b>نمایش این بخش</b><small>فعال یا مخفی‌کردن در صفحه</small></span><input id="designerVisible" type="checkbox" checked></label>
+        <label id="designerPositionField" hidden>جایگاه پروفایل در صفحه خانه<select id="designerPosition"><option value="top">بالای دکمه ورود به اتاق‌ها</option><option value="afterRooms">بعد از ورود به اتاق‌ها</option><option value="bottom">پایین میانبرها</option></select></label>
         <div class="actions"><button type="button" class="secondary" id="designerDeleteBtn">حذف بخش انتخاب‌شده</button></div>
       </div>
       <div class="actions designer-actions">
@@ -285,7 +286,7 @@
         <button type="button" class="secondary" id="designerReloadBtn">بارگذاری نسخه منتشرشده</button>
       </div>
       <p id="designerStatus" class="muted" aria-live="polite"></p>
-      <p class="footnote">پیش‌نویس فقط در همین مرورگر ذخیره می‌شود. انتشار، ساختار طراحی را در Firebase ثبت می‌کند. اعمال واقعی اجزای جدید در APK به اتصال رندرر اندروید به این ساختار و ساخت نسخه سازگار نیاز دارد.</p>
+      <p class="footnote">اتصال واقعی این نسخه: نمایش/حذف و جابه‌جایی جایگاه پروفایل صفحه خانه، نمایش/حذف میانبر قوانین و دکمه ورود به اتاق‌ها. این سه مورد پس از انتشار از تنظیمات Firebase توسط نسخه فعلی اپ خوانده می‌شوند. طراحی ساختاری سایر صفحات تا اتصال رندرر اندروید، فقط پیش‌نمایش و تنظیم ذخیره‌شده است و هنوز ظاهر APK را تغییر نمی‌دهد.</p>
     </div>
     <div class="designer-preview-column">
       <div class="preview-label">PREVIEW BEFORE PUBLISH</div>
