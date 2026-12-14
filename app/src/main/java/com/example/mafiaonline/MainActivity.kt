@@ -1478,19 +1478,19 @@ private fun PremiumHomeIcon(color: Color) {
     }
 }
 
-private val LobbyBackground = Color(0xFF07131D)
-private val LobbyPanel = Color(0xFF102634)
-private val LobbyPanelAlt = Color(0xFF163747)
-private val LobbyTeal = Color(0xFF20D5D0)
-private val LobbyBlue = Color(0xFF138DB5)
-private val LobbySilver = Color(0xFFD4E0E8)
+private val LobbyBackground = Color(0xFF08070B)
+private val LobbyPanel = Color(0xFF171018)
+private val LobbyPanelAlt = Color(0xFF24121B)
+private val LobbyTeal = Color(0xFFE7B85B)
+private val LobbyBlue = Color(0xFF7A2036)
+private val LobbySilver = Color(0xFFF0E7DF)
 
 @Composable
 private fun LobbyActionTile(title: String, subtitle: String, symbol: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(17.dp),
-        colors = CardDefaults.cardColors(containerColor = LobbyPanel),
-        border = androidx.compose.foundation.BorderStroke(1.dp, LobbyTeal.copy(alpha = 0.42f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)) {
+        modifier = modifier.mafiaGlassSurface(),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 13.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1524,7 +1524,7 @@ fun HomePage(settings: AppSettings, session: LoginSession, onNavigate: (String) 
                 border = androidx.compose.foundation.BorderStroke(1.4.dp, LobbyTeal.copy(alpha = 0.8f)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)) {
                 Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(
-                    colors = listOf(Color(0xFF153D50), Color(0xFF0B202D), Color(0xFF061019)))).padding(18.dp)) {
+                    colors = listOf(Color(0xFF4A1725), Color(0xFF1B0D13), Color(0xFF08070B)))).padding(18.dp)) {
                     Box(Modifier.align(androidx.compose.ui.Alignment.TopEnd).size(90.dp)
                         .clip(androidx.compose.foundation.shape.CircleShape).background(LobbyTeal.copy(alpha = 0.08f)))
                     Text("MAFIA  /  ONLINE", color = LobbyTeal, fontSize = 10.sp,
