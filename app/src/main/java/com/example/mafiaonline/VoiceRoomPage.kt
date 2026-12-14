@@ -30,11 +30,11 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-private val VoiceBg = Color(0xFF08070B)
-private val VoiceCard = Color(0xFF1A1118)
-private val VoiceBurgundy = Color(0xFF7A2036)
-private val VoiceGold = Color(0xFFE7B85B)
-private val VoiceText = Color(0xFFF0E7DF)
+private val VoiceBg = Color(0xFFF7F5FC)
+private val VoiceCard = Color(0xFFFFFFFF)
+private val VoiceBurgundy = Color(0xFF6D28D9)
+private val VoiceGold = Color(0xFF6D28D9)
+private val VoiceText = Color(0xFF302442)
 
 private suspend fun mafiaGameRequest(roomId: String, token: String, action: String, targetUid: String? = null): JSONObject =
     withContext(Dispatchers.IO) {
@@ -315,7 +315,7 @@ fun VoiceRoomPage(room: OnlineRoom, session: LoginSession, isHost: Boolean, onBa
                         Row(
                             modifier = Modifier.fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFF241820))
+                                .background(Color(0xFFF0EAFE))
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
