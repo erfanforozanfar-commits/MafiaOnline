@@ -20,8 +20,8 @@ android {
         applicationId = "com.example.mafiaonline"
         minSdk = 23
         targetSdk = 35
-        versionCode = 33
-        versionName = "3.3"
+        versionCode = 34
+        versionName = "3.4"
     }
 
     signingConfigs {
@@ -62,5 +62,6 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.foundation:foundation")
+    implementation("com.airbnb.android:lottie-compose:6.7.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
