@@ -489,20 +489,16 @@ fun MafiaApp() {
         return
     }
 
+    // نوار اصلی فقط چهار مقصد اصلی دارد؛ تنظیمات از داخل پروفایل باز می‌شود.
     val navDefinitions = mapOf(
         "home" to Triple("خانه", settings.navHomeLabel, settings.navHomeIcon),
         "game" to Triple("بازی", settings.navGameLabel, settings.navGameIcon),
-        "chat" to Triple("چت", settings.navChatLabel, settings.navChatIcon),
-        "shop" to Triple("فروشگاه", settings.navShopLabel, settings.navShopIcon),
-        "settings" to Triple("تنظیمات", "تنظیمات", "⚙")
+        "chat" to Triple("پیام‌رسان", "پیام‌رسان", settings.navChatIcon),
+        "shop" to Triple("فروشگاه", settings.navShopLabel, settings.navShopIcon)
     )
-    val navigationItems = settings.navOrder.split(",").map { it.trim() }
-        .filter { it in navDefinitions.keys }
-        .distinct()
-        .let { ordered -> (ordered + navDefinitions.keys.filterNot { it in ordered }).distinct() }
+    val navigationItems = listOf("home", "game", "chat", "shop")
         .filter { key -> key != "chat" || settings.showChat }
         .filter { key -> key != "shop" || settings.showShop }
-        .let { ordered -> (ordered + "settings").distinct() }
         .mapNotNull { navDefinitions[it] }
 
     if (page == "چت" && !settings.showChat) page = "خانه"
@@ -515,50 +511,65 @@ fun MafiaApp() {
                 Surface(
                     modifier = Modifier.fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                        .border(1.dp, Color(0xFF30213F), RoundedCornerShape(22.dp)),
-                    color = Color(0xF5100C16),
-                    shape = RoundedCornerShape(22.dp),
-                    shadowElevation = 14.dp
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .border(1.dp, Color(0xFF49305F), RoundedCornerShape(26.dp)),
+                    color = Color(0xF5120D1B),
+                    shape = RoundedCornerShape(26.dp),
+                    shadowElevation = 18.dp
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(72.dp)
-                            .padding(horizontal = 5.dp, vertical = 5.dp),
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier.fillMaxWidth().height(76.dp)
+                            .padding(horizontal = 7.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
                         navigationItems.forEach { item ->
                             val (route, label, icon) = item
                             val selected = page == route
+                            val itemColor by androidx.compose.animation.animateColorAsState(
+                                targetValue = if (selected) Color(0xFF2D1B40) else Color.Transparent,
+                                label = "navigation-item-color"
+                            )
+                            val iconColor by androidx.compose.animation.animateColorAsState(
+                                targetValue = if (selected) Color(0xFFE7C9FF) else Color(0xFF9B8DA9),
+                                label = "navigation-icon-color"
+                            )
                             Column(
                                 modifier = Modifier.weight(1f).fillMaxHeight()
-                                    .clip(RoundedCornerShape(15.dp))
-                                    .background(if (selected) Color(0xFF39204F) else Color.Transparent)
+                                    .clip(RoundedCornerShape(19.dp))
+                                    .background(itemColor)
                                     .clickable { page = route }
                                     .padding(horizontal = 2.dp, vertical = 5.dp),
                                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
-                                Text(
-                                    icon,
-                                    color = if (selected) Color(0xFFE2C4FF) else Color(0xFF9B8AA9),
-                                    fontSize = if (selected) 23.sp else 21.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                )
-                                Spacer(Modifier.height(2.dp))
+                                Box(
+                                    modifier = Modifier.size(if (selected) 34.dp else 30.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(if (selected) Color(0xFF633394).copy(alpha = 0.42f) else Color.Transparent),
+                                    contentAlignment = androidx.compose.ui.Alignment.Center
+                                ) {
+                                    Text(
+                                        icon,
+                                        color = iconColor,
+                                        fontSize = if (selected) 22.sp else 20.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                Spacer(Modifier.height(3.dp))
                                 Text(
                                     label,
-                                    color = if (selected) Color.White else Color(0xFF9B8AA9),
-                                    fontSize = 9.sp,
+                                    color = if (selected) Color.White else Color(0xFFAA9BB8),
+                                    fontSize = 10.sp,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1
                                 )
-                                Spacer(Modifier.height(2.dp))
+                                Spacer(Modifier.height(3.dp))
                                 Box(
-                                    Modifier.width(if (selected) 18.dp else 4.dp)
-                                        .height(2.dp)
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(if (selected) Color(0xFFB879F5) else Color.Transparent)
+                                    Modifier.width(if (selected) 20.dp else 5.dp)
+                                        .height(3.dp)
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(if (selected) Color(0xFFC18AFF) else Color.Transparent)
                                 )
                             }
                         }
