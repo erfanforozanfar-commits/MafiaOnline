@@ -59,9 +59,9 @@ internal fun CinematicBackground(profile: MafiaPerformanceProfile, modifier: Mod
         // Deep charcoal stage with a subtle vertical cinematic falloff.
         drawRect(
             brush = Brush.verticalGradient(
-                0f to Color(0xFF171018),
-                0.38f to Color(0xFF0B080D),
-                1f to Color(0xFF040407),
+                0f to Color(0xFFFFFFFF),
+                0.48f to Color(0xFFF8F6FD),
+                1f to Color(0xFFF0EBFA),
                 startY = 0f,
                 endY = h
             )
@@ -76,8 +76,8 @@ internal fun CinematicBackground(profile: MafiaPerformanceProfile, modifier: Mod
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    Color(0x667A2036).copy(alpha = 0.72f * breathe),
-                    Color(0x337A2036),
+                    Color(0x557C3AED).copy(alpha = 0.34f * breathe),
+                    Color(0x227C3AED),
                     Color.Transparent
                 ),
                 center = burgundyCenter,
@@ -91,7 +91,7 @@ internal fun CinematicBackground(profile: MafiaPerformanceProfile, modifier: Mod
         val goldRadius = w * 0.62f
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0x29E7B85B), Color(0x12C18A43), Color.Transparent),
+                colors = listOf(Color(0x2AAB8BFA), Color(0x149D7AE8), Color.Transparent),
                 center = goldCenter,
                 radius = goldRadius
             ),
@@ -105,7 +105,7 @@ internal fun CinematicBackground(profile: MafiaPerformanceProfile, modifier: Mod
             val sweep = sin(drift * tau + i * 0.9f) * w * 0.035f
             drawLine(
                 brush = Brush.verticalGradient(
-                    colors = listOf(Color.Transparent, Color(0x0CBE6679), Color.Transparent),
+                    colors = listOf(Color.Transparent, Color(0x147C3AED), Color.Transparent),
                     startY = 0f,
                     endY = h * 0.88f
                 ),
@@ -119,7 +119,7 @@ internal fun CinematicBackground(profile: MafiaPerformanceProfile, modifier: Mod
         val orbitSize = Size(w * 0.82f, w * 0.82f)
         val orbitTopLeft = Offset(w * 0.50f - orbitSize.width / 2f, h * 0.36f - orbitSize.height / 2f)
         drawArc(
-            color = Color(0x147A2036),
+            color = Color(0x227C3AED),
             startAngle = -34f + drift * 24f,
             sweepAngle = 78f,
             useCenter = false,
@@ -128,7 +128,7 @@ internal fun CinematicBackground(profile: MafiaPerformanceProfile, modifier: Mod
             style = Stroke(width = 1.2f)
         )
         drawArc(
-            color = Color(0x12E7B85B),
+            color = Color(0x1A8B5CF6),
             startAngle = 142f - drift * 18f,
             sweepAngle = 54f,
             useCenter = false,
@@ -147,7 +147,7 @@ internal fun CinematicBackground(profile: MafiaPerformanceProfile, modifier: Mod
             val y = ((yBase + drift * (speed * 0.72f) + 1f) % 1f) * h
             val pulse = 0.28f + 0.42f * (0.5f + 0.5f * sin(drift * tau + seed))
             val radius = if (i % 6 == 0) 2.0f else 1.05f
-            val tint = if (i % 4 == 0) Color(0xFFE7B85B) else Color(0xFFB65A70)
+            val tint = if (i % 4 == 0) Color(0xFF8B5CF6) else Color(0xFFB79AF2)
             drawCircle(
                 color = tint.copy(alpha = pulse * if (i % 4 == 0) 0.42f else 0.30f),
                 radius = radius,
@@ -157,7 +157,7 @@ internal fun CinematicBackground(profile: MafiaPerformanceProfile, modifier: Mod
 
         // Fine horizon accents and a soft vignette focus attention toward the center.
         drawLine(
-            color = Color(0x1C9B4359),
+            color = Color(0x267C3AED),
             start = Offset(w * 0.07f, h * 0.31f),
             end = Offset(w * 0.93f, h * 0.31f),
             strokeWidth = 1f
@@ -170,7 +170,7 @@ internal fun CinematicBackground(profile: MafiaPerformanceProfile, modifier: Mod
         )
         drawRect(
             brush = Brush.radialGradient(
-                colors = listOf(Color.Transparent, Color(0x55000000), Color(0xB8000000)),
+                colors = listOf(Color.Transparent, Color(0x087C3AED), Color(0x12A78BFA)),
                 center = center,
                 radius = maxOf(w, h) * 0.78f
             )
