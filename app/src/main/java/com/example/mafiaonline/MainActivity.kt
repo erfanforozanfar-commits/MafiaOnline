@@ -493,7 +493,8 @@ fun MafiaApp() {
         "home" to Triple("خانه", settings.navHomeLabel, settings.navHomeIcon),
         "game" to Triple("بازی", settings.navGameLabel, settings.navGameIcon),
         "chat" to Triple("چت", settings.navChatLabel, settings.navChatIcon),
-        "shop" to Triple("فروشگاه", settings.navShopLabel, settings.navShopIcon)
+        "shop" to Triple("فروشگاه", settings.navShopLabel, settings.navShopIcon),
+        "settings" to Triple("تنظیمات", "تنظیمات", "⚙")
     )
     val navigationItems = settings.navOrder.split(",").map { it.trim() }
         .filter { it in navDefinitions.keys }
@@ -501,6 +502,7 @@ fun MafiaApp() {
         .let { ordered -> (ordered + navDefinitions.keys.filterNot { it in ordered }).distinct() }
         .filter { key -> key != "chat" || settings.showChat }
         .filter { key -> key != "shop" || settings.showShop }
+        .let { ordered -> (ordered + "settings").distinct() }
         .mapNotNull { navDefinitions[it] }
 
     if (page == "چت" && !settings.showChat) page = "خانه"
@@ -520,49 +522,43 @@ fun MafiaApp() {
                     shadowElevation = 14.dp
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(64.dp)
-                            .padding(horizontal = 8.dp, vertical = 5.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        modifier = Modifier.fillMaxWidth().height(72.dp)
+                            .padding(horizontal = 5.dp, vertical = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
                         navigationItems.forEach { item ->
-                            val (route, _, icon) = item
+                            val (route, label, icon) = item
                             val selected = page == route
                             Column(
                                 modifier = Modifier.weight(1f).fillMaxHeight()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable { page = route },
+                                    .clip(RoundedCornerShape(15.dp))
+                                    .background(if (selected) Color(0xFF39204F) else Color.Transparent)
+                                    .clickable { page = route }
+                                    .padding(horizontal = 2.dp, vertical = 5.dp),
                                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
+                                Text(
+                                    icon,
+                                    color = if (selected) Color(0xFFE2C4FF) else Color(0xFF9B8AA9),
+                                    fontSize = if (selected) 23.sp else 21.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    label,
+                                    color = if (selected) Color.White else Color(0xFF9B8AA9),
+                                    fontSize = 9.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                                Spacer(Modifier.height(2.dp))
                                 Box(
-                                    modifier = Modifier
-                                        .width(48.dp)
-                                        .height(34.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(
-                                            if (selected) Color(0xFF39204F)
-                                            else Color.Transparent
-                                        ),
-                                    contentAlignment = androidx.compose.ui.Alignment.Center
-                                ) {
-                                    Text(
-                                        icon,
-                                        color = if (selected) Color(0xFFD8B2FF)
-                                            else Color(0xFF9B8AA9),
-                                        fontSize = 25.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                    )
-                                }
-                                Spacer(Modifier.height(3.dp))
-                                Box(
-                                    Modifier.width(if (selected) 16.dp else 4.dp)
+                                    Modifier.width(if (selected) 18.dp else 4.dp)
                                         .height(2.dp)
                                         .clip(RoundedCornerShape(2.dp))
-                                        .background(
-                                            if (selected) Color(0xFFB879F5)
-                                            else Color.Transparent
-                                        )
+                                        .background(if (selected) Color(0xFFB879F5) else Color.Transparent)
                                 )
                             }
                         }
