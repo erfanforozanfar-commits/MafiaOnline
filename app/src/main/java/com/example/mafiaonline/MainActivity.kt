@@ -485,132 +485,158 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF080410))) {
-            Image(
-                painter = painterResource(id = R.drawable.mafia_login),
-                contentDescription = "صفحه ورود مافیا آنلاین",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.FillBounds
-            )
+        BoxWithConstraints(
+            Modifier.fillMaxSize()
+                .background(Color(0xFF080410))
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+        ) {
+            // The supplied artwork is 438x389. Keep this exact ratio on every phone:
+            // never stretch it to the tall screen or crop its logo and form.
+            val artworkWidth = minOf(maxWidth, maxHeight * (438f / 389f))
+            val artworkHeight = artworkWidth * (389f / 438f)
 
-            @Composable
-            fun field(
-                value: String,
-                onValueChange: (String) -> Unit,
-                y: Float,
-                secret: Boolean = false
+            Box(
+                Modifier.align(androidx.compose.ui.Alignment.Center)
+                    .width(artworkWidth)
+                    .height(artworkHeight)
             ) {
-                Box(
-                    Modifier.offset(x = maxWidth * 0.255f, y = maxHeight * y)
-                        .size(width = maxWidth * 0.57f, height = maxHeight * 0.075f),
-                    contentAlignment = androidx.compose.ui.Alignment.Center
+                Image(
+                    painter = painterResource(id = R.drawable.mafia_login),
+                    contentDescription = "طرح اصلی ورود مافیا آنلاین",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit
+                )
+
+                @Composable
+                fun field(
+                    value: String,
+                    onValueChange: (String) -> Unit,
+                    centerY: Float,
+                    secret: Boolean = false
                 ) {
-                    BasicTextField(
-                        value = value,
-                        onValueChange = { onValueChange(it); error = "" },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                        singleLine = true,
-                        textStyle = TextStyle(
-                            color = White, fontSize = 13.sp,
-                            textAlign = TextAlign.Center
+                    Box(
+                        Modifier.offset(
+                            x = artworkWidth * 0.285f,
+                            y = artworkHeight * (centerY - 0.043f)
+                        ).size(
+                            width = artworkWidth * 0.49f,
+                            height = artworkHeight * 0.086f
                         ),
-                        cursorBrush = SolidColor(Neon),
-                        visualTransformation = if (secret)
-                            androidx.compose.ui.text.input.PasswordVisualTransformation()
+                        contentAlignment = androidx.compose.ui.Alignment.Center
+                    ) {
+                        BasicTextField(
+                            value = value,
+                            onValueChange = { onValueChange(it); error = "" },
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp),
+                            singleLine = true,
+                            textStyle = TextStyle(
+                                color = White,
+                                fontSize = 12.sp,
+                                textAlign = TextAlign.Center
+                            ),
+                            cursorBrush = SolidColor(Neon),
+                            visualTransformation = if (secret)
+                                androidx.compose.ui.text.input.PasswordVisualTransformation()
                             else androidx.compose.ui.text.input.VisualTransformation.None
+                        )
+                    }
+                }
+
+                // Editable overlays are aligned to the printed fields in the original artwork.
+                if (createAccount) field(nickname, { nickname = it }, 0.525f)
+                field(phone, { phone = it }, 0.619f)
+                field(password, { password = it }, 0.712f, true)
+                if (createAccount) field(confirmPassword, { confirmPassword = it }, 0.804f, true)
+
+                // Login / registration tabs in the exact positions of the supplied design.
+                Box(
+                    Modifier.offset(x = artworkWidth * 0.18f, y = artworkHeight * 0.355f)
+                        .size(width = artworkWidth * 0.34f, height = artworkHeight * 0.105f)
+                        .clickable { createAccount = false; error = "" }
+                )
+                Box(
+                    Modifier.offset(x = artworkWidth * 0.53f, y = artworkHeight * 0.355f)
+                        .size(width = artworkWidth * 0.30f, height = artworkHeight * 0.105f)
+                        .clickable { createAccount = true; error = "" }
+                )
+
+                // Main purple action button.
+                Box(
+                    Modifier.offset(x = artworkWidth * 0.27f, y = artworkHeight * 0.845f)
+                        .size(width = artworkWidth * 0.48f, height = artworkHeight * 0.105f)
+                        .clickable {
+                            if (busy) return@clickable
+                            when {
+                                phone.isBlank() -> error = "شماره موبایل را وارد کنید."
+                                password.length < 6 -> error = "رمز عبور باید حداقل ۶ کاراکتر باشد."
+                                createAccount && nickname.isBlank() -> error = "نام کاربری را وارد کنید."
+                                createAccount && password != confirmPassword -> error = "تکرار رمز عبور یکسان نیست."
+                                else -> {
+                                    busy = true
+                                    error = ""
+                                    Thread {
+                                        try {
+                                            val result = createOrLogin(phone, password, createAccount)
+                                            if (createAccount) {
+                                                val generatedCode = "MF" + java.util.UUID.randomUUID()
+                                                    .toString().replace("-", "").take(8).uppercase()
+                                                val profileEmail = phoneLoginEmail(result.phone)
+                                                val prefs = context.getSharedPreferences(
+                                                    "mafia_profile", android.content.Context.MODE_PRIVATE
+                                                )
+                                                prefs.edit()
+                                                    .putString("firstName_" + result.phone, nickname.trim())
+                                                    .putString("lastName_" + result.phone, "")
+                                                    .putString("nickname_" + result.phone, nickname.trim())
+                                                    .putString("birthDate_" + result.phone, "")
+                                                    .putString("email_" + result.phone, profileEmail)
+                                                    .putString("inviteCode_" + result.phone, generatedCode)
+                                                    .putInt("coins_" + result.phone, 0)
+                                                    .apply()
+                                                saveCloudProfile(
+                                                    result, nickname.trim(), "", nickname.trim(),
+                                                    "", profileEmail, generatedCode
+                                                )
+                                            } else {
+                                                try { syncCloudProfileToLocal(result, context) }
+                                                catch (_: Exception) { }
+                                            }
+                                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                                busy = false
+                                                onAuthenticate(result)
+                                            }
+                                        } catch (e: Exception) {
+                                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                                busy = false
+                                                error = e.message ?: "ورود انجام نشد؛ دوباره تلاش کنید."
+                                            }
+                                        }
+                                    }.start()
+                                }
+                            }
+                        }
+                )
+                if (busy) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.offset(
+                            x = artworkWidth * 0.48f,
+                            y = artworkHeight * 0.875f
+                        ).size(22.dp),
+                        color = White,
+                        strokeWidth = 2.dp
                     )
                 }
             }
 
-            // The supplied artwork contains the complete visual layout. These transparent
-            // input layers make its four illustrated fields genuinely editable.
-            if (createAccount) field(nickname, { nickname = it }, 0.485f)
-            field(phone, { phone = it }, if (createAccount) 0.575f else 0.575f)
-            field(password, { password = it }, 0.665f, true)
-            if (createAccount) field(confirmPassword, { confirmPassword = it }, 0.755f, true)
-
-            // Tabs are positioned over the two buttons in the supplied image.
-            Box(
-                Modifier.offset(x = maxWidth * 0.18f, y = maxHeight * 0.355f)
-                    .size(width = maxWidth * 0.34f, height = maxHeight * 0.105f)
-                    .clickable { createAccount = false; error = "" }
-            )
-            Box(
-                Modifier.offset(x = maxWidth * 0.53f, y = maxHeight * 0.355f)
-                    .size(width = maxWidth * 0.30f, height = maxHeight * 0.105f)
-                    .clickable { createAccount = true; error = "" }
-            )
-
-            Box(
-                Modifier.offset(x = maxWidth * 0.25f, y = maxHeight * 0.835f)
-                    .size(width = maxWidth * 0.52f, height = maxHeight * 0.095f)
-                    .clickable {
-                        if (busy) return@clickable
-                        when {
-                            phone.isBlank() -> error = "شماره موبایل را وارد کنید."
-                            password.length < 6 -> error = "رمز عبور باید حداقل ۶ کاراکتر باشد."
-                            createAccount && nickname.isBlank() -> error = "نام کاربری را وارد کنید."
-                            createAccount && password != confirmPassword -> error = "تکرار رمز عبور یکسان نیست."
-                            else -> {
-                                busy = true
-                                error = ""
-                                Thread {
-                                    try {
-                                        val result = createOrLogin(phone, password, createAccount)
-                                        if (createAccount) {
-                                            val generatedCode = "MF" + java.util.UUID.randomUUID()
-                                                .toString().replace("-", "").take(8).uppercase()
-                                            val profileEmail = phoneLoginEmail(result.phone)
-                                            val prefs = context.getSharedPreferences(
-                                                "mafia_profile", android.content.Context.MODE_PRIVATE
-                                            )
-                                            prefs.edit()
-                                                .putString("firstName_" + result.phone, nickname.trim())
-                                                .putString("lastName_" + result.phone, "")
-                                                .putString("nickname_" + result.phone, nickname.trim())
-                                                .putString("birthDate_" + result.phone, "")
-                                                .putString("email_" + result.phone, profileEmail)
-                                                .putString("inviteCode_" + result.phone, generatedCode)
-                                                .putInt("coins_" + result.phone, 0)
-                                                .apply()
-                                            saveCloudProfile(
-                                                result, nickname.trim(), "", nickname.trim(),
-                                                "", profileEmail, generatedCode
-                                            )
-                                        } else {
-                                            try { syncCloudProfileToLocal(result, context) }
-                                            catch (_: Exception) { }
-                                        }
-                                        android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                            busy = false
-                                            onAuthenticate(result)
-                                        }
-                                    } catch (e: Exception) {
-                                        android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                            busy = false
-                                            error = e.message ?: "ورود انجام نشد؛ دوباره تلاش کنید."
-                                        }
-                                    }
-                                }.start()
-                            }
-                        }
-                    }
-            )
-            if (busy) {
-                CircularProgressIndicator(
-                    modifier = Modifier.offset(x = maxWidth * 0.47f, y = maxHeight * 0.855f)
-                        .size(24.dp),
-                    color = White, strokeWidth = 2.dp
-                )
-            }
             if (error.isNotBlank()) {
                 Text(
                     error,
                     modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
-                        .padding(horizontal = 18.dp, vertical = 6.dp)
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
                         .background(Color(0xDD16091F), RoundedCornerShape(12.dp))
                         .padding(horizontal = 12.dp, vertical = 7.dp),
-                    color = Color(0xFFFFB4C0), fontSize = 11.sp,
+                    color = Color(0xFFFFB4C0),
+                    fontSize = 11.sp,
                     textAlign = TextAlign.Center
                 )
             }
