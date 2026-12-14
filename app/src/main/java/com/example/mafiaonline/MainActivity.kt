@@ -890,25 +890,6 @@ fun MafiaApp() {
                                         }
                                     }
                                 }
-                                Card(
-                                    onClick = { page = "قوانین" },
-                                    shape = RoundedCornerShape(13.dp),
-                                    colors = CardDefaults.cardColors(containerColor = LobbyPanel),
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, LobbyTeal.copy(alpha = 0.78f)),
-                                    elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                    ) {
-                                        Box(Modifier.width(3.dp).height(19.dp).clip(RoundedCornerShape(4.dp)).background(LobbyTeal))
-                                        Column {
-                                            Text("قوانین و مقررات", color = LobbyTeal, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                            Text("مطالعه راهنمای بازی", color = White.copy(alpha = 0.62f), fontSize = 9.sp)
-                                        }
-                                    }
-                                }
                             }
                         }
                     }
