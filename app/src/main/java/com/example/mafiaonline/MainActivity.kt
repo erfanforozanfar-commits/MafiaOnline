@@ -3063,7 +3063,10 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
             containerColor = Color(0xFF21152F),
             title = { Text("ویرایش اطلاعات کاربری", color = White, fontWeight = FontWeight.Bold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     OutlinedTextField(value = firstName, onValueChange = { firstName = it }, label = { Text("نام") }, singleLine = true)
                     OutlinedTextField(value = lastName, onValueChange = { lastName = it }, label = { Text("نام خانوادگی") }, singleLine = true)
                     OutlinedTextField(value = nickname, onValueChange = { nickname = it }, label = { Text("نام مستعار") }, singleLine = true)
