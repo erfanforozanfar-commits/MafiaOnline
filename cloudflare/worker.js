@@ -197,7 +197,13 @@ async function roomsApi(request, env, origin, url) {
       success: true, roomId, status: roomValue(gameFields, "status", "active"),
       phase: roomValue(gameFields, "phase", "night"), round: roomValue(gameFields, "round", 1),
       ownRole, isHost: room.hostUid === uid, playerCount: room.players.length,
-      players: room.players
+      players: room.players,
+      alivePlayers: room.players.filter(player => !(gameFields.eliminated?.arrayValue?.values || []).some(value => value.stringValue === player)),
+      eliminated: (gameFields.eliminated?.arrayValue?.values || []).map(value => value.stringValue),
+      ownActionSubmitted: !!gameFields.actions?.mapValue?.fields?.[(roomValue(gameFields, "phase", "night") === "voting" ? "vote_" : "night_") + roomValue(gameFields, "round", 1)]?.mapValue?.fields?.[uid],
+      privateResult: gameFields.privateResults?.mapValue?.fields?.[uid]?.stringValue || "",
+      lastNightResult: roomValue(gameFields, "lastNightResult", ""),
+      lastVoteResult: roomValue(gameFields, "lastVoteResult", "")
     }, 200, origin);
   }
 
