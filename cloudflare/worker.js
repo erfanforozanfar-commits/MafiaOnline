@@ -222,7 +222,7 @@ async function roomsApi(request, env, origin, url) {
         players: { arrayValue: { values: players.map(value => ({ stringValue: value })) } },
         playerCount: { integerValue: String(players.length) }, updatedAt: { timestampValue: now }
       };
-      const fieldPaths = ["status", "players", "playerCount", "updatedAt"];
+      const fieldPaths = isHost ? ["status", "players", "playerCount", "updatedAt"] : ["players", "playerCount", "updatedAt"];
       const write = await fetch(base + ":commit", {
         method: "POST", headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
         body: JSON.stringify({ writes: [{
