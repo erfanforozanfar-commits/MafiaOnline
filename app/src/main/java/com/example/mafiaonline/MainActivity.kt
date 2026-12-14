@@ -1553,9 +1553,22 @@ private fun HomePage(settings: AppSettings, session: LoginSession, profile: Mafi
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Header modeled on the supplied reference: player identity on the right, wallet and alerts on the left.
+            // In RTL layout, the first child is placed on the right: profile first, wallet and alerts second.
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Row(Modifier.weight(1f), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                Row(Modifier.clickable { onNavigate("پروفایل") }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Box(Modifier.size(54.dp).background(Color(0xFF21180D), androidx.compose.foundation.shape.CircleShape)
+                        .border(2.dp, gold, androidx.compose.foundation.shape.CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Text(homeName.take(1), color = goldLight, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Column(horizontalAlignment = androidx.compose.ui.Alignment.Start, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(homeName, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("UID: $homeUid", color = gold.copy(alpha = .82f), fontSize = 10.sp, maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     Surface(
                         modifier = Modifier.size(52.dp).clickable { onNavigate("فروشگاه") },
@@ -1573,17 +1586,6 @@ private fun HomePage(settings: AppSettings, session: LoginSession, profile: Mafi
                     ) { Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
                         Text("♧", color = gold, fontSize = 23.sp)
                     } }
-                }
-                Row(Modifier.clickable { onNavigate("پروفایل") }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Column(horizontalAlignment = androidx.compose.ui.Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(homeName, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text("UID: $homeUid", color = gold.copy(alpha = .82f), fontSize = 10.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    }
-                    Box(Modifier.size(54.dp).background(Color(0xFF21180D), androidx.compose.foundation.shape.CircleShape)
-                        .border(2.dp, gold, androidx.compose.foundation.shape.CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        Text(homeName.take(1), color = goldLight, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                    }
                 }
             }
 
