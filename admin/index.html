@@ -53,7 +53,7 @@
               <article class="stat-card"><span>تنظیمات برنامه</span><strong>فعال</strong><small>اتصال به publicSettings/app</small></article>
               <article class="stat-card"><span>مدیریت کاربران</span><strong>در حال آماده‌سازی</strong><small>نیازمند ساختار امن کاربران</small></article>
               <article class="stat-card"><span>اتاق‌ها و بازی</span><strong>در حال آماده‌سازی</strong><small>نیازمند اتصال سرویس بازی</small></article>
-              <article class="stat-card"><span>فروشگاه و اقتصاد</span><strong>در حال آماده‌سازی</strong><small>نیازمند ثبت تراکنش‌ها</small></article>
+              <article class="stat-card"><span>فروشگاه و اقتصاد</span><strong>متصل</strong><small>مدیریت محصولات و خریدهای سکه‌ای</small></article>
             </div>
             <div class="panel inner-panel"><h3>کنترل وضعیت کلی برنامه</h3><p class="muted">با خاموش‌کردن برنامه، کاربران عادی پیام توقف موقت را می‌بینند. پنل مدیر مستقل باقی می‌ماند.</p><label class="toggle-row"><span><b>فعال بودن برنامه</b><small>دسترسی کاربران به Mafia Online</small></span><input id="appEnabled" type="checkbox" checked></label><div class="actions"><button type="button" id="saveAppStatusBtn">ذخیره وضعیت برنامه</button><span id="appStatusSave" class="muted" aria-live="polite"></span></div></div>
             <div class="panel inner-panel"><h3>شروع مدیریت</h3><p class="muted">بخش «طراحی برنامه» در حال حاضر به تنظیمات عمومی Firebase متصل است. سایر بخش‌ها فعلاً ساختار اولیه دارند و تا زمان پیاده‌سازی پایگاه داده و سطح دسترسی، عملیاتی نیستند.</p><button type="button" class="go-design" data-goto="design">رفتن به طراحی برنامه</button></div>
@@ -174,6 +174,6 @@
       if (box) box.textContent = "خطای اتصال پنل: " + String(event.reason || "خطای ناشناخته");
     });
   </script>
-  <script type="module" src="./app.js?v=admin-controls-20261214-1"></script>
+  <script type="module" src="./app.js?v=store-live-20261214-2"></script>
 </body>
 </html>
