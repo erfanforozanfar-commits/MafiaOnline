@@ -3,6 +3,8 @@ package com.example.mafiaonline
 // Latest profile and navigation polish build
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.animateContentSize
 import android.graphics.Color as AndroidColor
@@ -535,6 +537,38 @@ private fun GalleryPhotoTile(photo: GalleryPhoto) {
     }
 }
 
+
+private const val LATEST_RELEASE_API = "https://api.github.com/repos/erfanforozanfar-commits/MafiaOnline/releases/latest"
+private const val LATEST_APK_DOWNLOAD = "https://github.com/erfanforozanfar-commits/MafiaOnline/releases/latest/download/MafiaOnline.apk"
+
+private fun fetchLatestAppVersion(): String? {
+    val connection = (URL(LATEST_RELEASE_API).openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = 10000
+        readTimeout = 10000
+        setRequestProperty("Accept", "application/vnd.github+json")
+        setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+    }
+    return try {
+        if (connection.responseCode !in 200..299) return null
+        JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+            .optString("tag_name")
+            .removePrefix("v")
+            .takeIf { it.isNotBlank() }
+    } finally { connection.disconnect() }
+}
+
+private fun isNewerVersion(latest: String, current: String): Boolean {
+    val a = latest.split('.').map { it.toIntOrNull() ?: 0 }
+    val b = current.split('.').map { it.toIntOrNull() ?: 0 }
+    for (i in 0 until maxOf(a.size, b.size)) {
+        val left = a.getOrElse(i) { 0 }
+        val right = b.getOrElse(i) { 0 }
+        if (left != right) return left > right
+    }
+    return false
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -549,7 +583,7 @@ fun MafiaApp() {
     var checkingSession by remember { mutableStateOf(true) }
     var page by remember { mutableStateOf("خانه") }
     var settings by remember { mutableStateOf(AppSettings()) }
-    var accent by remember { mutableStateOf(Neon) }
+    var accent by remember { mutableStateOf(Neon) }\n    var updateAvailable by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         Thread {
@@ -573,6 +607,24 @@ fun MafiaApp() {
                 }
             }
         }.start()
+    }
+
+
+    updateAvailable?.let { latest ->
+        AlertDialog(
+            onDismissRequest = { updateAvailable = null },
+            title = { Text("نسخه جدید Mafia Online آماده است") },
+            text = { Text("نسخه $latest منتشر شده است. برای دریافت آخرین نسخه، دانلود را انتخاب کنید.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    updateAvailable = null
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(LATEST_APK_DOWNLOAD)))
+                }) { Text("دانلود و به‌روزرسانی") }
+            },
+            dismissButton = {
+                TextButton(onClick = { updateAvailable = null }) { Text("بعداً") }
+            }
+        )
     }
 
     if (checkingSession) {
