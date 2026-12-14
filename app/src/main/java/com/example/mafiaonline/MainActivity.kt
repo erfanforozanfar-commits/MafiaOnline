@@ -928,7 +928,10 @@ fun MafiaApp() {
                 }
                 when (page) {
                     "خانه" -> HomePage(settings, session!!) { page = it }
+                    "اعلان‌ها" -> AnnouncementsPage(session!!)
                     "قوانین" -> RulesPage()
+                    "سناریوها" -> ScenariosPage()
+                    "آموزش" -> TutorialPage()
                     "انتخاب بازی" -> GameHubPage(settings, onBack = { page = "خانه" }, onNavigate = { page = it })
                     "بازی" -> RoomsPage(session!!, context, settings)
                     "چت" -> ChatPage(session!!)
@@ -1475,76 +1478,268 @@ private fun PremiumHomeIcon(color: Color) {
     }
 }
 
-@Composable
-fun HomePage(settings: AppSettings, session: LoginSession, onNavigate: (String) -> Unit) {
-        var announcements by remember(session.uid) { mutableStateOf<List<PublicAnnouncement>>(emptyList()) }
-    LaunchedEffect(session.uid) {
-        announcements = withContext(Dispatchers.IO) { try { fetchPublicAnnouncements() } catch (_: Exception) { emptyList() } }
-    }
+private val LobbyBackground = Color(0xFF07131D)
+private val LobbyPanel = Color(0xFF102634)
+private val LobbyPanelAlt = Color(0xFF163747)
+private val LobbyTeal = Color(0xFF20D5D0)
+private val LobbyBlue = Color(0xFF138DB5)
+private val LobbySilver = Color(0xFFD4E0E8)
 
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.Top,
-        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
-    ) {
-        announcements.forEach { notice ->
-            Card(Modifier.fillMaxWidth().padding(bottom = 9.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF21152F)), shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, if (notice.type == "warning") Color(0xFFE7A45B) else Purple.copy(alpha = 0.6f))) {
-                Column(Modifier.padding(13.dp)) {
-                    Text("📢  " + notice.title, color = Gold, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(5.dp))
-                    Text(notice.message, color = White.copy(alpha = 0.86f), fontSize = 13.sp)
-                }
+@Composable
+private fun LobbyActionTile(title: String, subtitle: String, symbol: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(17.dp),
+        colors = CardDefaults.cardColors(containerColor = LobbyPanel),
+        border = androidx.compose.foundation.BorderStroke(1.dp, LobbyTeal.copy(alpha = 0.42f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 13.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp))
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(LobbyBlue, LobbyTeal.copy(alpha = 0.48f)))),
+                contentAlignment = androidx.compose.ui.Alignment.Center) {
+                Text(symbol, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
             }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = LobbySilver, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(subtitle, color = LobbySilver.copy(alpha = 0.62f), fontSize = 10.sp, lineHeight = 14.sp)
+            }
+            Text("‹", color = LobbyTeal, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         }
-        Spacer(Modifier.height(4.dp))
     }
 }
 
 @Composable
-private fun GameHubPage(
-    settings: AppSettings,
-    onBack: () -> Unit,
-    onNavigate: (String) -> Unit
-) {
-    var notice by remember { mutableStateOf("") }
+fun HomePage(settings: AppSettings, session: LoginSession, onNavigate: (String) -> Unit) {
+    var announcements by remember(session.uid) { mutableStateOf<List<PublicAnnouncement>>(emptyList()) }
+    LaunchedEffect(session.uid) {
+        announcements = withContext(Dispatchers.IO) {
+            try { fetchPublicAnnouncements() } catch (_: Exception) { emptyList() }
+        }
+    }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(Modifier.fillMaxWidth().height(42.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("مرکز بازی Mafia Online", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black)
-                    Text("حالت دلخواهت را انتخاب کن", color = White.copy(alpha = 0.62f), fontSize = 10.sp)
-                }
-                Text("بازگشت", color = Gold, fontSize = 13.sp, modifier = Modifier.clickable { onBack() }.padding(9.dp))
-            }
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GameModeCard("بازی تصادفی", "ورود به رقابت با بازیکنان آنلاین", "⚄", settings.randomGameBannerUrl, Modifier.weight(1f)) {
-                    notice = "جست‌وجوی خودکار حریف هنوز به سرویس تطبیق بازیکنان متصل نشده است."
-                }
-                GameModeCard("بازی دوستانه", "ساخت اتاق و دعوت از دوستان", "♟", settings.friendlyGameBannerUrl, Modifier.weight(1f)) {
-                    onNavigate("بازی")
-                }
-            }
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GameModeCard("تاریخچه بازی", "مشاهده مسابقه‌های قبلی", "◷", settings.gameHistoryBannerUrl, Modifier.weight(1f)) {
-                    notice = "تاریخچه مسابقات هنوز به سرویس ثبت نتایج متصل نشده است."
-                }
-                GameModeCard("تماشای بازی", "تماشای مسابقات در حال اجرا", "▶", settings.watchGameBannerUrl, Modifier.weight(1f)) {
-                    notice = "فهرست تماشای زنده پس از راه‌اندازی سرویس پخش مسابقات فعال می‌شود."
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(13.dp)) {
+            Card(onClick = { onNavigate("انتخاب بازی") }, modifier = Modifier.fillMaxWidth().height(222.dp),
+                shape = RoundedCornerShape(25.dp), colors = CardDefaults.cardColors(containerColor = LobbyBackground),
+                border = androidx.compose.foundation.BorderStroke(1.4.dp, LobbyTeal.copy(alpha = 0.8f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)) {
+                Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(
+                    colors = listOf(Color(0xFF153D50), Color(0xFF0B202D), Color(0xFF061019)))).padding(18.dp)) {
+                    Box(Modifier.align(androidx.compose.ui.Alignment.TopEnd).size(90.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape).background(LobbyTeal.copy(alpha = 0.08f)))
+                    Text("MAFIA  /  ONLINE", color = LobbyTeal, fontSize = 10.sp,
+                        fontWeight = FontWeight.Black, letterSpacing = 2.sp,
+                        modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart))
+                    Text("♛", color = LobbySilver.copy(alpha = 0.92f), fontSize = 84.sp,
+                        modifier = Modifier.align(androidx.compose.ui.Alignment.CenterEnd).padding(end = 12.dp))
+                    Column(Modifier.align(androidx.compose.ui.Alignment.BottomStart).fillMaxWidth(0.78f),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("شب، راز و استراتژی", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                        Text("برای ورود به میدان بازی آماده‌ای؟", color = LobbySilver.copy(alpha = 0.78f), fontSize = 11.sp)
+                        Text("برای انتخاب حالت بازی لمس کن  ←", color = LobbyTeal, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
-            if (notice.isNotBlank()) {
-                Card(
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LobbyActionTile("اعلان‌ها", "خبرها و اطلاعیه‌های بازی", "◉", Modifier.weight(1f)) { onNavigate("اعلان‌ها") }
+                LobbyActionTile("قوانین", "راهنمای رسمی مسابقه", "⚖", Modifier.weight(1f)) { onNavigate("قوانین") }
+            }
+            Card(onClick = { onNavigate("انتخاب بازی") }, modifier = Modifier.fillMaxWidth().height(76.dp),
+                shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = LobbyPanelAlt),
+                border = androidx.compose.foundation.BorderStroke(2.dp, LobbyTeal),
+                elevation = CardDefaults.cardElevation(defaultElevation = 9.dp)) {
+                Row(Modifier.fillMaxSize().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("▶", color = LobbyTeal, fontSize = 26.sp, fontWeight = FontWeight.Black)
+                    Spacer(Modifier.width(12.dp))
+                    Text("شروع بازی", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                    Spacer(Modifier.width(12.dp))
+                    Text("❯❯", color = LobbyTeal, fontSize = 17.sp, fontWeight = FontWeight.Black)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LobbyActionTile("سناریوها", "حالت‌ها و داستان‌های بازی", "♟", Modifier.weight(1f)) { onNavigate("سناریوها") }
+                LobbyActionTile("آموزش", "یادگیری نقش‌ها و مراحل", "▣", Modifier.weight(1f)) { onNavigate("آموزش") }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("آخرین اعلان‌ها", color = LobbySilver, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.weight(1f))
+                Text("مشاهده همه", color = LobbyTeal, fontSize = 11.sp,
+                    modifier = Modifier.clickable { onNavigate("اعلان‌ها") }.padding(5.dp))
+            }
+            if (announcements.isEmpty()) {
+                Card(colors = CardDefaults.cardColors(containerColor = LobbyPanel), shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF21152F)),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.45f))
-                ) {
-                    Text(notice, color = White.copy(alpha = 0.88f), fontSize = 11.sp,
-                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp))
+                    border = androidx.compose.foundation.BorderStroke(1.dp, LobbyTeal.copy(alpha = 0.25f))) {
+                    Text("در حال حاضر اعلان تازه‌ای ثبت نشده است.", color = LobbySilver.copy(alpha = 0.72f),
+                        fontSize = 12.sp, modifier = Modifier.padding(16.dp))
                 }
+            } else {
+                announcements.take(2).forEach { notice ->
+                    Card(onClick = { onNavigate("اعلان‌ها") }, modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = LobbyPanel), shape = RoundedCornerShape(15.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp,
+                            if (notice.type == "warning") Color(0xFFE6A35C) else LobbyTeal.copy(alpha = 0.35f))) {
+                        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("◉  " + notice.title, color = LobbyTeal, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(notice.message, color = LobbySilver.copy(alpha = 0.84f), fontSize = 11.sp,
+                                lineHeight = 18.sp, maxLines = 3)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnnouncementsPage(session: LoginSession) {
+    var announcements by remember(session.uid) { mutableStateOf<List<PublicAnnouncement>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf("") }
+    LaunchedEffect(session.uid) {
+        loading = true
+        try { announcements = withContext(Dispatchers.IO) { fetchPublicAnnouncements() }; error = "" }
+        catch (e: Exception) { error = e.message ?: "دریافت اعلان‌ها ناموفق بود." }
+        loading = false
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(11.dp)) {
+        Text("اعلان‌ها و اطلاعیه‌ها", color = LobbySilver, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Text("آخرین خبرها و پیام‌های رسمی MafiaOnline", color = LobbyTeal, fontSize = 12.sp)
+        if (loading) CircularProgressIndicator(color = LobbyTeal)
+        if (error.isNotBlank()) Text(error, color = Color(0xFFFF9C9C), fontSize = 12.sp)
+        if (!loading && announcements.isEmpty() && error.isBlank()) {
+            Card(colors = CardDefaults.cardColors(containerColor = LobbyPanel), shape = RoundedCornerShape(16.dp)) {
+                Text("اعلان جدیدی وجود ندارد.", color = LobbySilver, modifier = Modifier.padding(18.dp))
+            }
+        }
+        announcements.forEach { item ->
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = LobbyPanel),
+                shape = RoundedCornerShape(17.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp,
+                    if (item.type == "warning") Color(0xFFE6A35C) else LobbyTeal.copy(alpha = 0.42f))) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text((if (item.type == "warning") "⚠  " else "◉  ") + item.title,
+                        color = if (item.type == "warning") Color(0xFFFFC078) else LobbyTeal,
+                        fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(item.message, color = LobbySilver.copy(alpha = 0.88f), fontSize = 13.sp, lineHeight = 21.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScenariosPage() {
+    val scenarios = listOf(
+        Triple("سناریوی کلاسیک", "نسخه پایه با دو گروه شهروند و مافیا؛ مناسب شروع بازی.", "♟"),
+        Triple("سناریوی شب‌های رازآلود", "تمرکز بر گفت‌وگو، تحلیل و تصمیم‌گیری گروهی.", "☾"),
+        Triple("سناریوی حرفه‌ای", "برای بازیکنانی که با نقش‌ها و روند بازی آشنا هستند.", "♛"),
+        Triple("سناریوهای ویژه", "بخش معرفی حالت‌های ویژه و سناریوهای مناسب رویدادها.", "✦")
+    )
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(11.dp)) {
+        Text("سناریوهای مافیا", color = LobbySilver, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Text("با فضای داستانی و سبک دلخواهت آشنا شو.", color = LobbyTeal, fontSize = 12.sp)
+        scenarios.forEach { item ->
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = LobbyPanel),
+                shape = RoundedCornerShape(18.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, LobbyTeal.copy(alpha = 0.34f))) {
+                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(13.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp))
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(LobbyBlue, LobbyTeal.copy(alpha = 0.4f)))),
+                        contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Text(item.third, color = Color.White, fontSize = 25.sp)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(item.first, color = LobbyTeal, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(item.second, color = LobbySilver.copy(alpha = 0.82f), fontSize = 12.sp, lineHeight = 19.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TutorialPage() {
+    val lessons = listOf(
+        "آشنایی با نقش‌ها" to "هر بازیکن یک نقش دریافت می‌کند. نقش و هدف خود را با دقت بخوان و اطلاعات محرمانه را فقط در زمان مجاز استفاده کن.",
+        "چرخه شب و روز" to "گرداننده آغاز شب و روز را اعلام می‌کند. در هر مرحله فقط مطابق نوبت و دستورهای همان مسابقه عمل کن.",
+        "گفت‌وگو و تحلیل" to "در روز با احترام صحبت کن، دلیل و شواهد خود را توضیح بده و به تحلیل دیگر بازیکنان گوش کن.",
+        "رأی‌گیری و پایان مسابقه" to "رأی‌ها طبق روش اعلام‌شده ثبت می‌شوند. نتیجه و پایان بازی را گرداننده یا سامانه اعلام می‌کند.",
+        "بازی منصفانه" to "از توهین، افشای اطلاعات خصوصی، تقلب و هماهنگی خارج از قواعد مسابقه خودداری کن."
+    )
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(11.dp)) {
+        Text("آموزش بازی", color = LobbySilver, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Text("راهنمای کوتاه برای بازیکنان تازه‌وارد", color = LobbyTeal, fontSize = 12.sp)
+        lessons.forEachIndexed { index, lesson ->
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = LobbyPanel),
+                shape = RoundedCornerShape(17.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, LobbyTeal.copy(alpha = 0.3f))) {
+                Row(Modifier.padding(15.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.Top) {
+                    Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(LobbyBlue),
+                        contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Text((index + 1).toString(), color = Color.White, fontWeight = FontWeight.Black)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(lesson.first, color = LobbyTeal, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(lesson.second, color = LobbySilver.copy(alpha = 0.86f), fontSize = 12.sp, lineHeight = 20.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GameHubPage(settings: AppSettings, onBack: () -> Unit, onNavigate: (String) -> Unit) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(13.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("شروع بازی", color = LobbySilver, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                    Text("حالت موردنظرت را انتخاب کن", color = LobbyTeal, fontSize = 12.sp)
+                }
+                Text("بازگشت", color = LobbyTeal, fontSize = 13.sp,
+                    modifier = Modifier.clickable { onBack() }.padding(9.dp))
+            }
+            Card(onClick = { onNavigate("بازی") }, modifier = Modifier.fillMaxWidth().height(112.dp),
+                colors = CardDefaults.cardColors(containerColor = LobbyPanelAlt), shape = RoundedCornerShape(20.dp),
+                border = androidx.compose.foundation.BorderStroke(1.5.dp, LobbyTeal)) {
+                Row(Modifier.fillMaxSize().padding(17.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("♟", color = LobbyTeal, fontSize = 36.sp)
+                    Spacer(Modifier.width(15.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("بازی خصوصی", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                        Text("ساخت اتاق و دعوت از دوستان", color = LobbySilver.copy(alpha = 0.72f), fontSize = 11.sp)
+                    }
+                    Text("‹", color = LobbyTeal, fontSize = 28.sp)
+                }
+            }
+            Card(onClick = { onNavigate("بازی") }, modifier = Modifier.fillMaxWidth().height(100.dp),
+                colors = CardDefaults.cardColors(containerColor = LobbyPanel), shape = RoundedCornerShape(18.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, LobbyBlue.copy(alpha = 0.8f))) {
+                Row(Modifier.fillMaxSize().padding(16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("◎", color = LobbyTeal, fontSize = 32.sp)
+                    Spacer(Modifier.width(15.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("اتاق‌های آنلاین", color = LobbySilver, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text("مشاهده و پیوستن به اتاق‌ها", color = LobbySilver.copy(alpha = 0.68f), fontSize = 11.sp)
+                    }
+                    Text("‹", color = LobbyTeal, fontSize = 26.sp)
+                }
+            }
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = LobbyBackground),
+                shape = RoundedCornerShape(16.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, LobbySilver.copy(alpha = 0.22f))) {
+                Text("حالت داستان آفلاین در نسخه بعدی به‌صورت مستقل اضافه می‌شود.",
+                    color = LobbySilver.copy(alpha = 0.75f), fontSize = 11.sp, modifier = Modifier.padding(14.dp))
             }
         }
     }
