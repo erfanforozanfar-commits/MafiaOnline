@@ -54,17 +54,41 @@ async function loadSettings(){const snapshot=await getDoc(settingsRef);setFormVa
 async function loadAdminUsers(){
  const status=document.querySelector("#usersStatus"),body=document.querySelector("#usersTableBody"),q=document.querySelector("#userSearch").value.trim();
  if(!currentUser){status.textContent="ابتدا وارد حساب مدیر شوید.";return;}
- status.textContent="در حال دریافت کاربران...";body.innerHTML='<tr><td colspan="6">در حال بارگذاری...</td></tr>';
+ status.textContent="در حال دریافت کاربران...";body.innerHTML='<tr><td colspan="7">در حال بارگذاری...</td></tr>';
  try{
   const token=await currentUser.getIdToken(),url=new URL("https://mafia-online-ai.erfanforozanfar.workers.dev/admin/users");
   if(q)url.searchParams.set("q",q);
   const r=await fetch(url,{headers:{Authorization:"Bearer "+token}}),d=await r.json();
   if(!r.ok)throw new Error(d.error||"دریافت اطلاعات ناموفق بود.");
   body.replaceChildren();
-  if(!d.users.length)body.innerHTML='<tr><td colspan="6">کاربری پیدا نشد.</td></tr>';
-  d.users.forEach(u=>{const tr=document.createElement("tr");[(u.firstName+" "+u.lastName).trim()||"—",u.nickname||"—",u.phone||"—",String(u.coins),u.inviteCode||"—",u.uid].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});body.appendChild(tr);});
+  if(!d.users.length)body.innerHTML='<tr><td colspan="7">کاربری پیدا نشد.</td></tr>';
+  d.users.forEach(u=>{
+   const tr=document.createElement("tr");
+   [(u.firstName+" "+u.lastName).trim()||"—",u.nickname||"—",u.phone||"—",String(u.coins),u.inviteCode||"—",u.uid].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});
+   const actionCell=document.createElement("td"),action=document.createElement("button");
+   action.type="button";action.className="secondary user-coin-btn";action.textContent="تغییر سکه";
+   action.addEventListener("click",()=>adjustUserCoins(u));actionCell.appendChild(action);tr.appendChild(actionCell);body.appendChild(tr);
+  });
   status.textContent="نمایش "+d.filtered+" کاربر از "+d.total+" حساب (حداکثر ۱۰۰ حساب نخست).";
- }catch(e){body.innerHTML='<tr><td colspan="6">دریافت کاربران ناموفق بود.</td></tr>';status.textContent="خطا: "+e.message;}
+ }catch(e){body.innerHTML='<tr><td colspan="7">دریافت کاربران ناموفق بود.</td></tr>';status.textContent="خطا: "+e.message;}
+}
+
+
+async function adjustUserCoins(user){
+ const amountText=window.prompt("مقدار تغییر سکه را وارد کن. برای کم‌کردن عدد منفی بنویس:", "500");
+ if(amountText===null)return;
+ const delta=Number(amountText);
+ if(!Number.isSafeInteger(delta)||delta===0||Math.abs(delta)>100000){window.alert("مقدار باید عدد صحیح غیرصفر و حداکثر ۱۰۰٬۰۰۰ باشد.");return;}
+ const reason=window.prompt("دلیل تغییر موجودی را وارد کن:");
+ if(reason===null||!reason.trim()){window.alert("ثبت دلیل الزامی است.");return;}
+ if(!window.confirm("موجودی این کاربر به میزان "+delta+" سکه تغییر کند؟"))return;
+ try{
+  const token=await currentUser.getIdToken();
+  const r=await fetch("https://mafia-online-ai.erfanforozanfar.workers.dev/admin/users/"+encodeURIComponent(user.uid)+"/coins",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({delta,reason})});
+  const data=await r.json();if(!r.ok)throw new Error(data.error||"تغییر سکه انجام نشد.");
+  window.alert("موجودی با موفقیت به‌روزرسانی شد. موجودی جدید: "+data.coins+" سکه");
+  await loadAdminUsers();
+ }catch(error){window.alert("خطا: "+error.message);}
 }
 
 function openPage(name){
