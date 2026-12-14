@@ -816,31 +816,134 @@ fun GameCard(title: String, description: String, onClick: () -> Unit = {}) {
 
 @Composable
 fun HomePage(settings: AppSettings, onNavigate: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp)
+    ) {
         Card(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
-            shape = RoundedCornerShape(26.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF25113B)),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.55f))
+            modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
+            shape = RoundedCornerShape(28.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF28133F)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.65f))
         ) {
-            Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                Text("♛  MAFIA ONLINE", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Column(Modifier.fillMaxWidth().padding(22.dp)) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Surface(color = Gold.copy(alpha = 0.16f), shape = RoundedCornerShape(50.dp)) {
+                        Text("♛  MAFIA ONLINE", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text("● آنلاین", color = Neon, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(20.dp))
+                Text(settings.announcement, color = White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(8.dp))
-                Text(settings.announcement, color = White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(7.dp))
-                Text("اتاق خودت را بساز، دوستانت را دعوت کن و وارد بازی شو.", color = White.copy(alpha = 0.76f), fontSize = 13.sp)
-                Spacer(Modifier.height(14.dp))
-                Surface(color = Purple.copy(alpha = 0.30f), shape = RoundedCornerShape(50.dp)) {
-                    Text("●  آماده‌ای برای یک بازی تازه؟", color = Neon, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+                Text("نقش خودت را پیدا کن، دوستانت را جمع کن و هوشمندانه بازی کن.",
+                    color = White.copy(alpha = 0.76f), fontSize = 13.sp, lineHeight = 21.sp)
+                Spacer(Modifier.height(20.dp))
+                Button(
+                    onClick = { onNavigate("بازی") },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(17.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Purple)
+                ) {
+                    Text("ورود به اتاق‌های بازی  ›", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
-        Text("بخش‌های بازی", color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 4.dp))
-        GameCard("🎮  اتاق‌های بازی", "ورود به بازی آنلاین و ساخت اتاق") { onNavigate("بازی") }
-        GameCard("🎙  اتاق صوتی", "گفت‌وگو با بازیکنان")
-        if (settings.showChat) GameCard("💬  دوستان و چت", "ارتباط با دوستان و پیام‌ها") { onNavigate("چت") }
-        if (settings.showShop) GameCard("🛍  فروشگاه", "آواتار، استیکر و آیتم‌های بازی") { onNavigate("فروشگاه") }
-        GameCard("👤  پروفایل", "مشاهده حساب و اطلاعات بازیکن") { onNavigate("پروفایل") }
+
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Text("دسترسی سریع", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Text("MAFIA HUB", color = Neon.copy(alpha = 0.75f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+
+        Row(Modifier.fillMaxWidth()) {
+            Card(
+                onClick = { onNavigate("بازی") },
+                modifier = Modifier.weight(1f).padding(end = 6.dp),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1730)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.35f))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("🎮", fontSize = 28.sp)
+                    Spacer(Modifier.height(12.dp))
+                    Text("اتاق‌های بازی", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("ساخت یا ورود به بازی", color = White.copy(alpha = 0.65f), fontSize = 11.sp)
+                }
+            }
+            Card(
+                onClick = { onNavigate("پروفایل") },
+                modifier = Modifier.weight(1f).padding(start = 6.dp),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1730)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = 0.30f))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("👤", fontSize = 28.sp)
+                    Spacer(Modifier.height(12.dp))
+                    Text("پروفایل من", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("حساب و گالری شخصی", color = White.copy(alpha = 0.65f), fontSize = 11.sp)
+                }
+            }
+        }
+
+        if (settings.showChat || settings.showShop) {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                if (settings.showChat) {
+                    Card(
+                        onClick = { onNavigate("چت") },
+                        modifier = Modifier.weight(1f).padding(end = if (settings.showShop) 6.dp else 0.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1730)),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.25f))
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text("💬", fontSize = 28.sp)
+                            Spacer(Modifier.height(12.dp))
+                            Text("دوستان و چت", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text("پیام و گفت‌وگو", color = White.copy(alpha = 0.65f), fontSize = 11.sp)
+                        }
+                    }
+                }
+                if (settings.showShop) {
+                    Card(
+                        onClick = { onNavigate("فروشگاه") },
+                        modifier = Modifier.weight(1f).padding(start = if (settings.showChat) 6.dp else 0.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1730)),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = 0.25f))
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text("🛍", fontSize = 28.sp)
+                            Spacer(Modifier.height(12.dp))
+                            Text("فروشگاه", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text("آیتم‌ها و امکانات", color = White.copy(alpha = 0.65f), fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF191225)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = 0.30f))
+        ) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("♟", color = Gold, fontSize = 28.sp)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text("قانون مافیا", color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("با دقت، منطق و همکاری تیمی برنده شو.", color = White.copy(alpha = 0.68f), fontSize = 11.sp)
+                }
+            }
+        }
     }
 }
 
