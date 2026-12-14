@@ -42,7 +42,7 @@ function setFormValues(data={}) {
  applyUiFormValues(ui);
 }
 function applyUiFormValues(ui={}){
- const uiDefaults={targetPage:activeUiPage,pageTitle:"پروفایل بازیکن",primary:"#843BE8",accent:"#E7B85B",background:"#09070D",cardColor:"#191225",backgroundImage:"",cardRadius:"18",buttonStyle:"gradient",textScale:"1",layout:"cards",showHeader:true,showIdentity:true,showWallet:true,showLevel:true,showGallery:true,showShortcuts:true,showDetails:true,showPrivacy:true,editLabel:"ویرایش پروفایل",galleryLabel:"گالری من",privacyLabel:"تنظیمات و حریم خصوصی",shortcutOrder:"edit,gallery,privacy,wallet"};
+ const uiDefaults={targetPage:activeUiPage,pageTitle:"پروفایل بازیکن",primary:"#843BE8",accent:"#E7B85B",background:"#09070D",cardColor:"#191225",backgroundImage:"",cardRadius:"18",buttonStyle:"gradient",textScale:"1",layout:"cards",showHeader:true,showIdentity:true,showWallet:true,showLevel:true,showGallery:true,showShortcuts:true,showDetails:true,showPrivacy:true,tableStyle:"cards",rowBackground:"#241A32",rowBorder:"#49345E",rowLabelColor:"#BFA4E8",rowValueColor:"#FFFFFF",rowRadius:"12",rowSpacing:"8",rowPadding:"12",rowDivider:true,tableHeader:true,rowLabels:true,editLabel:"ویرایش پروفایل",galleryLabel:"گالری من",privacyLabel:"تنظیمات و حریم خصوصی",shortcutOrder:"edit,gallery,privacy,wallet"};
  Object.entries(uiDefaults).forEach(([key,value])=>{const el=document.querySelector("#ui"+key[0].toUpperCase()+key.slice(1));if(!el)return;if(el.type==="checkbox")el.checked=ui[key]??value;else el.value=ui[key]??value;});
  syncUiPreview();
 }
@@ -235,7 +235,7 @@ document.querySelector("#previewBannerImage").addEventListener("error",()=>{
 let pageUiSettings={};
 let activeUiPage="profile";
 function collectUiSettings(){
- const keys=["targetPage","pageTitle","primary","accent","background","cardColor","backgroundImage","cardRadius","buttonStyle","textScale","layout","showHeader","showIdentity","showWallet","showLevel","showGallery","showShortcuts","showDetails","showPrivacy","editLabel","galleryLabel","privacyLabel","shortcutOrder"];
+ const keys=["targetPage","pageTitle","primary","accent","background","cardColor","backgroundImage","cardRadius","buttonStyle","textScale","layout","showHeader","showIdentity","showWallet","showLevel","showGallery","showShortcuts","showDetails","showPrivacy","tableStyle","rowBackground","rowBorder","rowLabelColor","rowValueColor","rowRadius","rowSpacing","rowPadding","rowDivider","tableHeader","rowLabels","editLabel","galleryLabel","privacyLabel","shortcutOrder"];
  const data={};keys.forEach(key=>{const el=document.querySelector("#ui"+key[0].toUpperCase()+key.slice(1));if(el)data[key]=el.type==="checkbox"?el.checked:el.value.trim();});return data;
 }
 function syncUiPreview(){
@@ -247,6 +247,8 @@ function syncUiPreview(){
  document.querySelector("#uiPreviewTitle").textContent=d.pageTitle||"صفحه نمونه";
  document.querySelector("#uiPreviewTitle").style.color=d.accent;
  ["Header","Identity","Wallet","Level","Gallery","Shortcuts","Details","Privacy"].forEach(k=>{const el=document.querySelector("#uiPreview"+k);const key="show"+k; if(el)el.hidden=!d[key];});
+ const table=document.querySelector("#uiTablePreview"),phoneTable=document.querySelector("#uiPreviewTable");
+ [table,phoneTable].forEach(root=>{if(!root)return;root.style.background=d.rowBackground;root.style.borderColor=d.rowBorder;root.style.borderRadius=d.rowRadius+"px";root.style.gap=d.rowSpacing+"px";root.querySelectorAll(".ui-table-preview-row").forEach(row=>{row.style.background=d.rowBackground;row.style.borderColor=d.rowBorder;row.style.borderRadius=d.rowRadius+"px";row.style.padding=d.rowPadding+"px";row.style.borderBottom=d.rowDivider?"1px solid "+d.rowBorder:"0";row.querySelector("small").style.display=d.rowLabels?"block":"none";row.querySelector("small").style.color=d.rowLabelColor;row.querySelector("b").style.color=d.rowValueColor;});const heading=root.querySelector(".ui-table-preview-heading");if(heading){heading.hidden=!d.tableHeader;heading.style.color=d.accent;}root.classList.toggle("table-mode",d.tableStyle==="table");root.classList.toggle("list-mode",d.tableStyle==="list");});
  const buttons=document.querySelectorAll("#uiPreviewShortcuts button");
  [d.editLabel,d.galleryLabel,d.privacyLabel].forEach((v,i)=>{if(buttons[i])buttons[i].textContent=v;});
  buttons.forEach(b=>{b.style.borderRadius=d.cardRadius+"px";b.style.background=d.buttonStyle==="outline"?"transparent":d.buttonStyle==="solid"?d.primary:d.buttonStyle==="glass"?"#ffffff18":"linear-gradient(110deg,"+d.primary+","+d.accent+")";b.style.border=d.buttonStyle==="outline"?"1px solid "+d.primary:"1px solid transparent";});
@@ -264,7 +266,7 @@ document.querySelector("#uiTargetPage").addEventListener("change",()=>{
 document.querySelector("#uiResetPreview").addEventListener("click",()=>{document.querySelector("#uiStudioForm").reset();syncUiPreview();});
 document.querySelector("#uiStudioForm").addEventListener("submit",async event=>{
  event.preventDefault();const status=document.querySelector("#uiStudioStatus"),data=collectUiSettings();
- for(const key of ["primary","accent","background","cardColor"])if(!/^#[0-9a-fA-F]{6}$/.test(data[key])){status.textContent="کد رنگ "+key+" معتبر نیست.";return;}
+ for(const key of ["primary","accent","background","cardColor","rowBackground","rowBorder","rowLabelColor","rowValueColor"])if(!/^#[0-9a-fA-F]{6}$/.test(data[key])){status.textContent="کد رنگ "+key+" معتبر نیست.";return;}
  if(data.backgroundImage&&!/^https:\/\//i.test(data.backgroundImage)){status.textContent="آدرس پس‌زمینه باید با https شروع شود.";return;}
  status.textContent="در حال ذخیره تنظیمات رابط کاربری...";
  try{pageUiSettings[data.targetPage]=data;await setDoc(settingsRef,{pageUi:pageUiSettings,profileUi:data,updatedAt:serverTimestamp()},{merge:true});status.textContent="طراحی صفحه با موفقیت ذخیره شد.";}
