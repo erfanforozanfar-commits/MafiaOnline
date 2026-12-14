@@ -418,7 +418,6 @@ fun MafiaApp() {
         add("بازی")
         if (settings.showChat) add("چت")
         if (settings.showShop) add("فروشگاه")
-        add("پروفایل")
     }
 
     if (page == "چت" && !settings.showChat) page = "خانه"
@@ -445,12 +444,11 @@ fun MafiaApp() {
                             val icon = when (item) {
                                 "خانه" -> "⌂"
                                 "بازی" -> "♟"
-                                "چت" -> "✉"
-                                "فروشگاه" -> "◇"
-                                else -> "👤"
+                                "چت" -> "◉"
+                                else -> "◇"
                             }
                             Column(
-                                modifier = Modifier.width(58.dp).fillMaxHeight()
+                                modifier = Modifier.width(62.dp).fillMaxHeight()
                                     .clickable { page = item },
                                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
@@ -1502,42 +1500,24 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onLogou
         galleryPhotos.forEach { GalleryPhotoTile(it) }
     }
     Spacer(Modifier.height(18.dp))
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 12.dp),
-        shape = RoundedCornerShape(24.dp),
-        color = Color(0xFF211431),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.38f))
-    ) {
-        Column(Modifier.fillMaxWidth().padding(18.dp)) {
-            Text(nickname.ifBlank { "بازیکن Mafia Online" }, color = White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-            Spacer(Modifier.height(5.dp))
-            Text((firstName + " " + lastName).trim().ifBlank { "نام و نام خانوادگی تکمیل نشده" }, color = Neon, fontSize = 13.sp)
-            Spacer(Modifier.height(14.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                    Text("موجودی", color = White.copy(alpha = 0.58f), fontSize = 11.sp)
-                    Text(prefs.getInt("coins_" + phone, 0).toString() + " سکه", color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                }
-                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-                    Text("سطح بازیکن", color = White.copy(alpha = 0.58f), fontSize = 11.sp)
-                    Text("سطح ۱", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
-    Text("اطلاعات حساب کاربری", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Text("پروفایل کاربری", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     Surface(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(24.dp),
         color = Color(0xFF191225),
         border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.30f))
     ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ProfileInfoRow("نام و نام خانوادگی", "$firstName $lastName".trim().ifBlank { "تکمیل نشده" })
+            Divider(color = White.copy(alpha = 0.08f))
             ProfileInfoRow("نام مستعار", nickname.ifBlank { "تکمیل نشده" })
+            Divider(color = White.copy(alpha = 0.08f))
             ProfileInfoRow("تاریخ تولد", birthDate.ifBlank { "تکمیل نشده" })
+            Divider(color = White.copy(alpha = 0.08f))
             ProfileInfoRow("شماره موبایل", "+$phone")
+            Divider(color = White.copy(alpha = 0.08f))
             ProfileInfoRow("شناسه کاربر", session.uid)
+            Spacer(Modifier.height(2.dp))
             Button(
                 onClick = { editProfile = true },
                 modifier = Modifier.fillMaxWidth(),
