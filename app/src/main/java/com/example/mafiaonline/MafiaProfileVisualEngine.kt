@@ -74,68 +74,7 @@ fun MafiaProfileVisualSuite(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // 1) Avatar FX: layered violet/gold ring with a restrained animated glow.
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = ProfileInk,
-                border = androidx.compose.foundation.BorderStroke(1.dp, ProfileLilac.copy(alpha = 0.28f))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .background(Brush.linearGradient(listOf(Color(0xFF32194C), Color(0xFF151020), Color(0xFF21142D))))
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
-                        Canvas(Modifier.fillMaxSize()) {
-                            drawCircle(ProfileViolet.copy(alpha = glow * 0.22f), radius = size.minDimension * 0.49f)
-                            drawCircle(
-                                ProfileLilac.copy(alpha = glow),
-                                radius = size.minDimension * 0.46f,
-                                style = Stroke(width = 3.dp.toPx())
-                            )
-                            drawCircle(
-                                ProfileGold.copy(alpha = 0.88f),
-                                radius = size.minDimension * 0.39f,
-                                style = Stroke(width = 1.4.dp.toPx())
-                            )
-                        }
-                        if (avatar != null) {
-                            Image(
-                                bitmap = avatar,
-                                contentDescription = "آواتار بازیکن",
-                                modifier = Modifier.size(64.dp).clip(CircleShape)
-                                    .border(1.5.dp, ProfileGold, CircleShape),
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                            )
-                        } else {
-                            Box(
-                                Modifier.size(64.dp).clip(CircleShape)
-                                    .background(Color(0xFF39234D))
-                                    .border(1.5.dp, ProfileGold, CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) { Text("♟", color = ProfileGold, fontSize = 30.sp) }
-                        }
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text("PLAYER IDENTITY", color = ProfileGold, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                        Text(nickname.ifBlank { "بازیکن مافیا" }, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                        Text("@${uid.take(10).uppercase()}", color = ProfileLilac, fontSize = 11.sp)
-                        Text("نقش محبوب: $favoriteRole", color = Color.White.copy(alpha = 0.76f), fontSize = 10.sp)
-                    }
-                }
-            }
-
-            // 2) Glass profile card.
-            ProfileEnginePanel(title = "کارت هویت شیشه‌ای", subtitle = "نمایش اطلاعات اصلی بازیکن") {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    ProfileMiniValue("شناسه", uid.take(10).uppercase())
-                    ProfileMiniValue("تکمیل پروفایل", "$completionPercent٪")
-                }
-            }
-
+            // Identity is rendered by MafiaPlayerIdentityEngine directly in ProfilePage.
             // 3) Level and XP: deliberately marked as preview until game-result data exists.
             ProfileEnginePanel(title = "سطح و تجربه", subtitle = "سیستم امتیازدهی پس از اتصال نتایج واقعی مسابقات فعال می‌شود") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
