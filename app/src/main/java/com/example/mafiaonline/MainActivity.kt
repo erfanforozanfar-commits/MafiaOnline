@@ -2636,11 +2636,6 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
 
 @Composable
 fun ProfilePage(session: LoginSession, context: android.content.Context, onSettings: () -> Unit = {}, onLogout: () -> Unit) {
-    LaunchedEffect(session.uid) {
-        withContext(Dispatchers.IO) {
-            try { syncCloudProfileToLocal(session, context) } catch (_: Exception) { }
-        }
-    }
     val phone = session.phone
     val prefs = remember(phone) {
         context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE)
