@@ -820,18 +820,20 @@ fun MafiaApp() {
                 modifier = Modifier.fillMaxSize().background(activePageUi.backgroundColor()).padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 if (page == "خانه") {
-                    Box(modifier = Modifier.fillMaxWidth().height(54.dp).padding(bottom = 7.dp)) {
-                        Text(
-                            "MAFIA ONLINE",
-                            modifier = Modifier.align(androidx.compose.ui.Alignment.Center),
-                            color = Gold,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 1.4.sp
-                        )
+                    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
+                        Box(modifier = Modifier.fillMaxWidth().height(34.dp)) {
+                            Text(
+                                "MAFIA ONLINE",
+                                modifier = Modifier.align(androidx.compose.ui.Alignment.Center),
+                                color = Gold,
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = 1.4.sp
+                            )
+                        }
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Row(
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                             ) {
@@ -948,6 +950,9 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var createAccount by remember { mutableStateOf(true) }
+    var rulesOpened by remember { mutableStateOf(false) }
+    var rulesAccepted by remember { mutableStateOf(false) }
+    var showRulesDialog by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var selectedPhotoUri by remember { mutableStateOf<android.net.Uri?>(null) }
@@ -971,6 +976,32 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
             } catch (_: Exception) { null }
             error = if (selectedPhoto == null) "خواندن تصویر انتخاب‌شده ممکن نیست." else ""
         }
+    }
+
+    if (showRulesDialog) {
+        AlertDialog(
+            onDismissRequest = { showRulesDialog = false },
+            containerColor = Color(0xFF171020),
+            title = { Text("قوانین و مقررات Mafia Online", color = Gold, fontWeight = FontWeight.Bold) },
+            text = {
+                Box(Modifier.fillMaxWidth().heightIn(max = 440.dp)) {
+                    RulesPage()
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    rulesOpened = true
+                    showRulesDialog = false
+                }) {
+                    Text("مطالعه کردم", color = Neon, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRulesDialog = false }) {
+                    Text("بستن", color = White.copy(alpha = 0.75f))
+                }
+            }
+        )
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -1103,14 +1134,49 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                         if (createAccount) {
                             Spacer(Modifier.height(10.dp))
                             AuthGlassField(confirmPassword, { confirmPassword = it; error = "" }, "تکرار رمز عبور", true)
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                            Card(
+                                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFF21152F)),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF76509A))
                             ) {
-                                Text("✓", color = Color(0xFFDA9BFF), fontSize = 16.sp)
-                                Text("با ثبت نام، قوانین بازی را می‌پذیرم.",
-                                    color = Color(0xFFCAB6D9), fontSize = 11.sp,
-                                    modifier = Modifier.padding(start = 6.dp))
+                                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                                    TextButton(
+                                        onClick = { showRulesDialog = true },
+                                        modifier = Modifier.align(androidx.compose.ui.Alignment.End)
+                                    ) {
+                                        Text(if (rulesOpened) "📜 مشاهده دوباره قوانین و مقررات" else "📜 مطالعه قوانین و مقررات",
+                                            color = Gold, fontWeight = FontWeight.Bold)
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                    ) {
+                                        androidx.compose.material3.Checkbox(
+                                            checked = rulesAccepted,
+                                            enabled = rulesOpened,
+                                            onCheckedChange = { rulesAccepted = it },
+                                            colors = androidx.compose.material3.CheckboxDefaults.colors(
+                                                checkedColor = Color(0xFF9B35F1),
+                                                uncheckedColor = Color(0xFFBDA9CE),
+                                                checkmarkColor = Color.White,
+                                                disabledUncheckedColor = Color(0xFF675875)
+                                            )
+                                        )
+                                        Text(
+                                            "قوانین و مقررات را مطالعه کردم و می‌پذیرم.",
+                                            color = if (rulesOpened) Color(0xFFCAB6D9) else Color(0xFF8F819B),
+                                            fontSize = 11.sp,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    if (!rulesOpened) Text(
+                                        "ابتدا قوانین را باز کنید؛ سپس امکان تأیید فعال می‌شود.",
+                                        color = Color(0xFFE7B66B), fontSize = 10.sp,
+                                        modifier = Modifier.fillMaxWidth().padding(top = 3.dp),
+                                        textAlign = TextAlign.End
+                                    )
+                                }
                             }
                         }
 
@@ -1124,6 +1190,8 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                             onClick = {
                                 if (busy) return@Button
                                 when {
+                                    createAccount && !rulesOpened -> error = "ابتدا قوانین و مقررات را مطالعه کنید."
+                                    createAccount && !rulesAccepted -> error = "برای ساخت حساب، تأیید قوانین و مقررات الزامی است."
                                     phone.isBlank() -> error = "شماره موبایل را وارد کنید."
                                     password.length < 6 -> error = "رمز عبور باید حداقل ۶ کاراکتر باشد."
                                     createAccount && firstName.isBlank() -> error = "نام را وارد کنید."
