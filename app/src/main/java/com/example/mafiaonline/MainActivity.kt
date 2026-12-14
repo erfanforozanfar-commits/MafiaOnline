@@ -435,33 +435,36 @@ fun MafiaApp() {
                     shadowElevation = 18.dp
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(68.dp).padding(horizontal = 8.dp),
+                        modifier = Modifier.fillMaxWidth().height(78.dp).padding(horizontal = 7.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
                         navigationItems.forEach { item ->
                             val selected = page == item
-                            Surface(
-                                modifier = Modifier.size(if (selected) 52.dp else 46.dp)
-                                    .clickable { page = item },
-                                shape = RoundedCornerShape(18.dp),
-                                color = if (selected) accent.copy(alpha = 0.25f) else Color.Transparent,
-                                border = if (selected) androidx.compose.foundation.BorderStroke(
-                                    1.dp, Neon.copy(alpha = 0.75f)
-                                ) else null,
-                                shadowElevation = if (selected) 8.dp else 0.dp
-                            ) {
-                                Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-                                    Text(
-                                        when (item) {
-                                            "خانه" -> "⌂"
-                                            "بازی" -> "🎮"
-                                            "چت" -> "💬"
-                                            else -> "🛍"
-                                        },
-                                        fontSize = 24.sp
+                            val icon = when (item) {
+                                "خانه" -> "⌂"
+                                "بازی" -> "🎮"
+                                "چت" -> "💬"
+                                else -> "🛍"
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(if (selected) 60.dp else 54.dp)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(
+                                        if (selected) androidx.compose.ui.graphics.Brush.linearGradient(
+                                            listOf(accent.copy(alpha = 0.62f), Color(0xFF54258A).copy(alpha = 0.88f))
+                                        ) else Color(0xFF39294A).copy(alpha = 0.42f)
                                     )
-                                }
+                                    .border(
+                                        width = if (selected) 1.6.dp else 1.dp,
+                                        color = if (selected) Color(0xFFE0B7FF) else Neon.copy(alpha = 0.32f),
+                                        shape = RoundedCornerShape(20.dp)
+                                    )
+                                    .clickable { page = item },
+                                contentAlignment = androidx.compose.ui.Alignment.Center
+                            ) {
+                                Text(icon, fontSize = if (selected) 29.sp else 25.sp)
                             }
                         }
                     }
