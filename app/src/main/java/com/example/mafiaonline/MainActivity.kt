@@ -1477,7 +1477,7 @@ fun HomePage(settings: AppSettings, session: LoginSession, avatar: androidx.comp
     }
     @Composable
     fun ribbon(title: String, symbol: String, action: String, tint: Color) {
-        Card(onClick = { onNavigate(action) }, modifier = Modifier.weight(1f).height(67.dp),
+        Card(onClick = { onNavigate(action) }, modifier = Modifier.width(112.dp).height(67.dp),
             shape = RoundedCornerShape(topStart = 9.dp, topEnd = 9.dp, bottomStart = 17.dp, bottomEnd = 17.dp),
             colors = CardDefaults.cardColors(containerColor = tint.copy(alpha = 0.18f)),
             border = androidx.compose.foundation.BorderStroke(1.2.dp, tint)) {
