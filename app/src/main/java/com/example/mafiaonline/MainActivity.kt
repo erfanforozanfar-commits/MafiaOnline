@@ -954,7 +954,7 @@ fun MafiaApp() {
                         page = "اتاق صوتی"
                     }
                     "اتاق صوتی" -> selectedVoiceRoom?.let { room ->
-                        VoiceRoomPage(room, isHost = room.hostUid == session!!.uid) {
+                        VoiceRoomPage(room, session = session!!, isHost = room.hostUid == session.uid) {
                             selectedVoiceRoom = null
                             page = "بازی"
                         }
@@ -1928,7 +1928,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
         }
     }
 
-    fun performRoomAction(path: String, body: JSONObject? = null, successMessage: String) {
+    fun performRoomAction(path: String, body: JSONObject? = null, successMessage: String, onSuccess: (() -> Unit)? = null) {
         if (busy) return
         busy = true
         error = ""
@@ -1939,6 +1939,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                     busy = false
                     notice = successMessage
                     refreshRooms()
+                    onSuccess?.invoke()
                 }
             } catch (e: Exception) {
                 android.os.Handler(android.os.Looper.getMainLooper()).post {
@@ -2059,6 +2060,27 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                         color = Neon, trackColor = White.copy(alpha = 0.10f)
                     )
                     Spacer(Modifier.height(12.dp))
+                    if (isMember && isHost) {
+                        Spacer(Modifier.height(8.dp))
+                        MafiaAnimatedButton(
+                            onClick = {
+                                performRoomAction(
+                                    "/rooms/\u0024{room.id}?action=start",
+                                    successMessage = "بازی شروع شد؛ نقش مخفی تو آماده است.",
+                                    onSuccess = { onOpenVoiceRoom(room) }
+                                )
+                            },
+                            enabled = !busy && room.playerCount >= 4,
+                            modifier = Modifier.fillMaxWidth().height(46.dp),
+                            shape = RoundedCornerShape(13.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Purple)
+                        ) {
+                            Text(
+                                if (room.playerCount < 4) "برای شروع حداقل ۴ بازیکن لازم است" else "شروع بازی مافیا",
+                                color = White, fontWeight = FontWeight.Bold, fontSize = 12.sp
+                            )
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (isMember) {
                             OutlinedButton(
