@@ -74,8 +74,13 @@ async function redeemReferral(request, env, origin) {
   if (newUserDoc.fields?.referredByUid?.stringValue) return response({ error: "برای این حساب قبلاً کد معرف ثبت شده است." }, 409, origin);
   const inviterDoc = await adminFirestoreGet(accessToken, "users/" + inviterUid);
   if (!inviterDoc) return response({ error: "حساب معرف پیدا نشد." }, 404, origin);
-  const configuredReward = Number.parseInt(env.REFERRAL_REWARD_COINS || "500", 10);
-  const reward = Number.isFinite(configuredReward) ? Math.max(1, Math.min(10000, configuredReward)) : 500;
+  const rewardSettings = await adminFirestoreGet(accessToken, "publicSettings/app");
+  const fallbackReward = Number.parseInt(env.REFERRAL_REWARD_COINS || "500", 10);
+  const safeFallback = Number.isFinite(fallbackReward) ? Math.max(1, Math.min(10000, fallbackReward)) : 500;
+  const inviterSetting = Number.parseInt(rewardSettings?.fields?.referralInviterRewardCoins?.integerValue || String(safeFallback), 10);
+  const newUserSetting = Number.parseInt(rewardSettings?.fields?.referralNewUserRewardCoins?.integerValue || String(safeFallback), 10);
+  const inviterReward = Number.isFinite(inviterSetting) ? Math.max(1, Math.min(10000, inviterSetting)) : safeFallback;
+  const newUserReward = Number.isFinite(newUserSetting) ? Math.max(1, Math.min(10000, newUserSetting)) : safeFallback;
   const base = "https://firestore.googleapis.com/v1/projects/" + FIREBASE_PROJECT_ID + "/databases/(default)/documents";
   const commitResponse = await fetch(base + ":commit", {
     method: "POST", headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
@@ -83,17 +88,17 @@ async function redeemReferral(request, env, origin) {
       {
         update: { name: base + "/users/" + user.localId, fields: { referredByCode: { stringValue: code }, referredByUid: { stringValue: inviterUid } } },
         updateMask: { fieldPaths: ["referredByCode", "referredByUid"] },
-        updateTransforms: [{ fieldPath: "coins", increment: { integerValue: String(reward) } }],
+        updateTransforms: [{ fieldPath: "coins", increment: { integerValue: String(newUserReward) } }],
         currentDocument: { exists: true }
       },
       {
-        transform: { document: base + "/users/" + inviterUid, fieldTransforms: [{ fieldPath: "coins", increment: { integerValue: String(reward) } }] },
+        transform: { document: base + "/users/" + inviterUid, fieldTransforms: [{ fieldPath: "coins", increment: { integerValue: String(inviterReward) } }] },
         currentDocument: { exists: true }
       },
       {
         update: { name: base + "/referralClaims/" + user.localId, fields: {
           newUserUid: { stringValue: user.localId }, inviterUid: { stringValue: inviterUid },
-          code: { stringValue: code }, rewardCoins: { integerValue: String(reward) },
+          code: { stringValue: code }, rewardCoins: { integerValue: String(newUserReward) },\n          newUserRewardCoins: { integerValue: String(newUserReward) }, inviterRewardCoins: { integerValue: String(inviterReward) },
           createdAt: { timestampValue: new Date().toISOString() }
         } },
         currentDocument: { exists: false }
@@ -509,11 +514,11 @@ async function adminCoinTransactionsApi(request, env, origin) {
   });
  }
  for (const doc of claims) {
-  const f = doc.fields || {}, reward = Number(f.rewardCoins?.integerValue || 0);
+  const f = doc.fields || {}, newReward = Number(f.newUserRewardCoins?.integerValue || f.rewardCoins?.integerValue || 0), inviterReward = Number(f.inviterRewardCoins?.integerValue || f.rewardCoins?.integerValue || 0);
   const createdAt = f.createdAt?.timestampValue || "", claimId = doc.name.split("/").pop();
   const newUid = f.newUserUid?.stringValue || "", inviterUid = f.inviterUid?.stringValue || "";
-  if (newUid) transactions.push({ id: claimId + "-new", type: "referral", uid: newUid, delta: reward, reason: "پاداش دعوت (دعوت‌شونده)", createdAt });
-  if (inviterUid) transactions.push({ id: claimId + "-inviter", type: "referral", uid: inviterUid, delta: reward, reason: "پاداش دعوت (معرف)", createdAt });
+  if (newUid) transactions.push({ id: claimId + "-new", type: "referral", uid: newUid, delta: newReward, reason: "پاداش دعوت (دعوت‌شونده)", createdAt });
+  if (inviterUid) transactions.push({ id: claimId + "-inviter", type: "referral", uid: inviterUid, delta: inviterReward, reason: "پاداش دعوت (معرف)", createdAt });
  }
  transactions.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
  return response({ transactions: transactions.slice(0, 500), total: transactions.length }, 200, origin);
