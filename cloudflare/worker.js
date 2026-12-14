@@ -103,13 +103,150 @@ async function redeemReferral(request, env, origin) {
 }
 
 
+async function authenticatedUid(request) {
+  const authHeader = request.headers.get("Authorization") || "";
+  const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+  if (!idToken) throw Object.assign(new Error("برای استفاده از اتاق‌ها ابتدا وارد حساب شوید."), { status: 401 });
+  const verify = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + FIREBASE_API_KEY, {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken })
+  });
+  if (!verify.ok) throw Object.assign(new Error("نشست کاربر معتبر نیست؛ دوباره وارد شوید."), { status: 401 });
+  const data = await verify.json();
+  const uid = data.users?.[0]?.localId;
+  if (!uid) throw Object.assign(new Error("حساب کاربری پیدا نشد."), { status: 401 });
+  return uid;
+}
+
+function roomValue(fields, key, fallback = "") {
+  const item = fields?.[key];
+  if (item?.stringValue !== undefined) return item.stringValue;
+  if (item?.integerValue !== undefined) return Number(item.integerValue);
+  if (item?.booleanValue !== undefined) return item.booleanValue;
+  if (item?.arrayValue) return (item.arrayValue.values || []).map(v => v.stringValue || "");
+  return fallback;
+}
+
+function roomJson(doc) {
+  const f = doc.fields || {};
+  return {
+    id: doc.name.split("/").pop(),
+    name: roomValue(f, "name"),
+    hostUid: roomValue(f, "hostUid"),
+    hostNickname: roomValue(f, "hostNickname", "بازیکن"),
+    capacity: roomValue(f, "capacity", 10),
+    players: roomValue(f, "players", []),
+    playerCount: roomValue(f, "playerCount", 0),
+    status: roomValue(f, "status", "waiting"),
+    createdAt: f.createdAt?.timestampValue || ""
+  };
+}
+
+async function roomsApi(request, env, origin, url) {
+  const uid = await authenticatedUid(request);
+  const accessToken = await googleAccessToken(env);
+  const base = "https://firestore.googleapis.com/v1/projects/" + FIREBASE_PROJECT_ID + "/databases/(default)/documents";
+  const method = request.method;
+  const pathParts = url.pathname.split("/").filter(Boolean);
+  if (method === "GET" && pathParts.length === 1) {
+    const responseList = await fetch(base + "/gameRooms?pageSize=100", { headers: { authorization: "Bearer " + accessToken } });
+    const data = await responseList.json();
+    if (!responseList.ok) throw new Error(data.error?.message || "دریافت اتاق‌ها ناموفق بود.");
+    const rooms = (data.documents || []).map(roomJson).filter(room => room.status === "waiting");
+    return response({ rooms }, 200, origin);
+  }
+
+  if (method === "POST" && pathParts.length === 1) {
+    let input;
+    try { input = await request.json(); } catch { throw Object.assign(new Error("اطلاعات اتاق نامعتبر است."), { status: 400 }); }
+    const name = typeof input.name === "string" ? input.name.trim().slice(0, 32) : "";
+    const capacity = Number(input.capacity);
+    if (!name || ![8, 10, 12].includes(capacity)) {
+      throw Object.assign(new Error("نام اتاق و ظرفیت معتبر وارد کنید."), { status: 400 });
+    }
+    const userDoc = await adminFirestoreGet(accessToken, "users/" + uid);
+    const nickname = userDoc?.fields?.nickname?.stringValue || "بازیکن";
+    const id = crypto.randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase();
+    const now = new Date().toISOString();
+    const fields = {
+      name: { stringValue: name }, hostUid: { stringValue: uid },
+      hostNickname: { stringValue: nickname }, capacity: { integerValue: String(capacity) },
+      players: { arrayValue: { values: [{ stringValue: uid }] } },
+      playerCount: { integerValue: "1" }, status: { stringValue: "waiting" },
+      createdAt: { timestampValue: now }, updatedAt: { timestampValue: now }
+    };
+    const write = await fetch(base + ":commit", {
+      method: "POST", headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
+      body: JSON.stringify({ writes: [{ update: { name: base + "/gameRooms/" + id, fields }, currentDocument: { exists: false } }] })
+    });
+    const result = await write.json();
+    if (!write.ok) throw new Error(result.error?.message || "ساخت اتاق ناموفق بود.");
+    return response({ success: true, room: { id, name, hostUid: uid, hostNickname: nickname, capacity, players: [uid], playerCount: 1, status: "waiting", createdAt: now } }, 201, origin);
+  }
+
+  if (pathParts.length === 2 && method === "POST") {
+    const roomId = pathParts[1].toUpperCase();
+    if (!/^[A-Z0-9]{6,16}$/.test(roomId)) throw Object.assign(new Error("شناسه اتاق معتبر نیست."), { status: 400 });
+    const action = url.searchParams.get("action");
+    const doc = await adminFirestoreGet(accessToken, "gameRooms/" + roomId);
+    if (!doc) throw Object.assign(new Error("اتاق پیدا نشد یا بسته شده است."), { status: 404 });
+    const room = roomJson(doc);
+    if (room.status !== "waiting") throw Object.assign(new Error("این اتاق دیگر فعال نیست."), { status: 409 });
+
+    if (action === "join") {
+      if (room.players.includes(uid)) return response({ success: true, room }, 200, origin);
+      if (room.players.length >= room.capacity) throw Object.assign(new Error("ظرفیت اتاق تکمیل است."), { status: 409 });
+      const players = [...room.players, uid];
+      const now = new Date().toISOString();
+      const write = await fetch(base + ":commit", {
+        method: "POST", headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
+        body: JSON.stringify({ writes: [{
+          update: { name: base + "/gameRooms/" + roomId, fields: {
+            players: { arrayValue: { values: players.map(value => ({ stringValue: value })) } },
+            playerCount: { integerValue: String(players.length) }, updatedAt: { timestampValue: now }
+          } },
+          updateMask: { fieldPaths: ["players", "playerCount", "updatedAt"] },
+          currentDocument: { updateTime: doc.updateTime }
+        }] })
+      });
+      const result = await write.json();
+      if (!write.ok) throw Object.assign(new Error(result.error?.message || "ورود به اتاق انجام نشد؛ دوباره تلاش کنید."), { status: 409 });
+      return response({ success: true, room: { ...room, players, playerCount: players.length } }, 200, origin);
+    }
+
+    if (action === "leave") {
+      if (!room.players.includes(uid)) return response({ success: true }, 200, origin);
+      const isHost = room.hostUid === uid;
+      const players = room.players.filter(value => value !== uid);
+      const now = new Date().toISOString();
+      const fields = isHost ? { status: { stringValue: "closed" }, updatedAt: { timestampValue: now } } : {
+        players: { arrayValue: { values: players.map(value => ({ stringValue: value })) } },
+        playerCount: { integerValue: String(players.length) }, updatedAt: { timestampValue: now }
+      };
+      const fieldPaths = isHost ? ["status", "updatedAt"] : ["players", "playerCount", "updatedAt"];
+      const write = await fetch(base + ":commit", {
+        method: "POST", headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
+        body: JSON.stringify({ writes: [{
+          update: { name: base + "/gameRooms/" + roomId, fields },
+          updateMask: { fieldPaths }, currentDocument: { updateTime: doc.updateTime }
+        }] })
+      });
+      const result = await write.json();
+      if (!write.ok) throw Object.assign(new Error(result.error?.message || "خروج از اتاق ناموفق بود؛ دوباره تلاش کنید."), { status: 409 });
+      return response({ success: true, closed: isHost }, 200, origin);
+    }
+    throw Object.assign(new Error("عملیات اتاق معتبر نیست."), { status: 400 });
+  }
+  throw Object.assign(new Error("مسیر اتاق پیدا نشد."), { status: 404 });
+}
+
+
 function response(body, status, origin) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": origin || ALLOWED_ORIGIN,
-      "access-control-allow-methods": "POST, OPTIONS",
+      "access-control-allow-methods": "GET, POST, OPTIONS",
       "access-control-allow-headers": "Authorization, Content-Type",
       "vary": "Origin",
       "cache-control": "no-store"
@@ -141,6 +278,10 @@ export default {
     if (url.pathname === "/referral/redeem" && request.method === "POST") {
       try { return await redeemReferral(request, env, ALLOWED_ORIGIN); }
       catch (error) { return response({ error: error.message || "خطا در ثبت دعوت." }, 500, ALLOWED_ORIGIN); }
+    }
+    if ((url.pathname === "/rooms" || /^\/rooms\/[A-Za-z0-9]+$/.test(url.pathname)) && (request.method === "GET" || request.method === "POST")) {
+      try { return await roomsApi(request, env, ALLOWED_ORIGIN, url); }
+      catch (error) { return response({ error: error.message || "خطای سرویس اتاق‌ها." }, error.status || 500, ALLOWED_ORIGIN); }
     }
     if (url.pathname !== "/generate-image" || request.method !== "POST") {
       return response({ error: "Not found." }, 404, ALLOWED_ORIGIN);
