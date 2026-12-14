@@ -176,13 +176,36 @@ async function roomsApi(request, env, origin, url) {
     return response({ rooms }, 200, origin);
   }
 
+  // A player's private game view. Role assignments are never returned as a collection.
+  if (method === "GET" && pathParts.length === 2 && url.searchParams.get("action") === "state") {
+    const roomId = pathParts[1].toUpperCase();
+    if (!/^[A-Z0-9]{6,16}$/.test(roomId)) throw Object.assign(new Error("شناسه اتاق معتبر نیست."), { status: 400 });
+    const roomDoc = await adminFirestoreGet(accessToken, "gameRooms/" + roomId);
+    if (!roomDoc) throw Object.assign(new Error("اتاق پیدا نشد."), { status: 404 });
+    const room = roomJson(roomDoc);
+    if (!room.players.includes(uid)) throw Object.assign(new Error("فقط اعضای اتاق می‌توانند وضعیت بازی را ببینند."), { status: 403 });
+    if (room.status !== "active") throw Object.assign(new Error("بازی هنوز شروع نشده است."), { status: 409 });
+    const gameDoc = await adminFirestoreGet(accessToken, "gameSessions/" + roomId);
+    if (!gameDoc) throw Object.assign(new Error("اطلاعات بازی پیدا نشد."), { status: 404 });
+    const gameFields = gameDoc.fields || {};
+    const roleFields = gameFields.roleAssignments?.mapValue?.fields || {};
+    const ownRole = roleFields[uid]?.stringValue || "";
+    if (!ownRole) throw Object.assign(new Error("نقش بازیکن در این بازی ثبت نشده است."), { status: 403 });
+    return response({
+      success: true, roomId, status: roomValue(gameFields, "status", "active"),
+      phase: roomValue(gameFields, "phase", "night"), round: roomValue(gameFields, "round", 1),
+      ownRole, isHost: room.hostUid === uid, playerCount: room.players.length,
+      players: room.players
+    }, 200, origin);
+  }
+
   if (method === "POST" && pathParts.length === 1) {
     if (!controls.allowRoomCreation) throw Object.assign(new Error("ساخت اتاق جدید توسط مدیر غیرفعال شده است."), { status: 403 });
     let input;
     try { input = await request.json(); } catch { throw Object.assign(new Error("اطلاعات اتاق نامعتبر است."), { status: 400 }); }
     const name = typeof input.name === "string" ? input.name.trim().slice(0, 32) : "";
     const capacity = Number(input.capacity);
-    if (!name || ![8, 10, 12].includes(capacity)) {
+    if (!name || ![8, 10, 12, 16, 20].includes(capacity)) {
       throw Object.assign(new Error("نام اتاق و ظرفیت معتبر وارد کنید."), { status: 400 });
     }
     const userDoc = await adminFirestoreGet(accessToken, "users/" + uid);
@@ -213,6 +236,61 @@ async function roomsApi(request, env, origin, url) {
     if (!doc) throw Object.assign(new Error("اتاق پیدا نشد یا بسته شده است."), { status: 404 });
     const room = roomJson(doc);
     if (room.status !== "waiting") throw Object.assign(new Error("این اتاق دیگر فعال نیست."), { status: 409 });
+
+    if (action === "start") {
+      if (room.hostUid !== uid) throw Object.assign(new Error("فقط سازنده اتاق می‌تواند بازی را شروع کند."), { status: 403 });
+      if (room.players.length < 4) throw Object.assign(new Error("برای شروع بازی حداقل ۴ بازیکن لازم است."), { status: 409 });
+      const gameAlreadyExists = await adminFirestoreGet(accessToken, "gameSessions/" + roomId);
+      if (gameAlreadyExists) throw Object.assign(new Error("برای این اتاق قبلاً بازی شروع شده است."), { status: 409 });
+
+      const shuffled = [...room.players];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      const mafiaCount = Math.max(1, Math.floor(shuffled.length / 3));
+      const roleAssignments = {};
+      shuffled.forEach((playerUid, index) => {
+        let role = "شهروند";
+        if (index < mafiaCount) role = "مافیا";
+        else if (index === mafiaCount && shuffled.length >= 6) role = "کارآگاه";
+        else if (index === mafiaCount + 1 && shuffled.length >= 7) role = "پزشک";
+        roleAssignments[playerUid] = { stringValue: role };
+      });
+
+      const now = new Date().toISOString();
+      const gameFields = {
+        roomId: { stringValue: roomId },
+        hostUid: { stringValue: room.hostUid },
+        playerUids: { arrayValue: { values: room.players.map(value => ({ stringValue: value })) } },
+        roleAssignments: { mapValue: { fields: roleAssignments } },
+        status: { stringValue: "active" },
+        phase: { stringValue: "night" },
+        round: { integerValue: "1" },
+        createdAt: { timestampValue: now },
+        updatedAt: { timestampValue: now }
+      };
+      const write = await fetch(base + ":commit", {
+        method: "POST", headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
+        body: JSON.stringify({ writes: [
+          {
+            update: { name: base + "/gameRooms/" + roomId, fields: {
+              status: { stringValue: "active" }, gameStartedAt: { timestampValue: now }, updatedAt: { timestampValue: now }
+            } },
+            updateMask: { fieldPaths: ["status", "gameStartedAt", "updatedAt"] },
+            currentDocument: { updateTime: doc.updateTime }
+          },
+          {
+            update: { name: base + "/gameSessions/" + roomId, fields: gameFields },
+            currentDocument: { exists: false }
+          }
+        ] })
+      });
+      const result = await write.json();
+      if (!write.ok) throw Object.assign(new Error(result.error?.message || "شروع بازی انجام نشد؛ دوباره تلاش کنید."), { status: 409 });
+      const ownRole = roleAssignments[uid]?.stringValue || "";
+      return response({ success: true, roomId, status: "active", phase: "night", round: 1, ownRole, playerCount: room.players.length }, 200, origin);
+    }
 
     if (action === "join") {
       if (!controls.allowRoomJoining) throw Object.assign(new Error("ورود به اتاق‌ها توسط مدیر غیرفعال شده است."), { status: 403 });
