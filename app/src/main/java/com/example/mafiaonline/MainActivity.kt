@@ -920,101 +920,70 @@ fun HomePage(settings: AppSettings, onNavigate: (String) -> Unit) {
     var infoMessage by remember { mutableStateOf("") }
 
     val gameOptions = listOf(
-        Triple("🎲", "بازی تصادفی", "پیدا کردن بازیکن"),
-        Triple("🤝", "بازی دوستانه", "بازی با دوستان"),
-        Triple("🕘", "تاریخچه بازی", "بازی‌های قبلی"),
+        Triple("⚄", "بازی تصادفی", "پیدا کردن بازیکن"),
+        Triple("♟", "بازی دوستانه", "بازی با دوستان"),
+        Triple("◷", "تاریخچه بازی", "بازی‌های قبلی"),
         Triple("▶", "تماشای بازی", "تماشای مسابقات")
     )
 
     Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Bottom
+        modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.Bottom,
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.weight(1f))
-
-        Card(
-            modifier = Modifier.fillMaxWidth()
-                .padding(bottom = 10.dp)
-                .animateContentSize(),
-            shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF171020)),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.55f)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
+        androidx.compose.animation.AnimatedVisibility(
+            visible = menuExpanded,
+            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandVertically(),
+            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.shrinkVertically()
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 17.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("آماده‌ای وارد بازی بشی؟", color = White,
-                            fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("دنیای مافیا منتظر توست", color = White.copy(alpha = 0.62f),
-                            fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
-                    }
-                    Text("♟", color = Neon, fontSize = 30.sp)
-                }
-
-                Spacer(Modifier.height(14.dp))
-
-                Button(
-                    onClick = { menuExpanded = !menuExpanded },
-                    modifier = Modifier.fillMaxWidth().height(54.dp),
-                    shape = RoundedCornerShape(17.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Purple),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 7.dp)
-                ) {
-                    Text(
-                        if (menuExpanded) "بستن گزینه‌های بازی  ⌃" else "شروع بازی  ←",
-                        color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold
-                    )
-                }
-
-                androidx.compose.animation.AnimatedVisibility(visible = menuExpanded) {
-                    Column {
-                        Spacer(Modifier.height(15.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(9.dp)
-                        ) {
-                            gameOptions.forEachIndexed { index, option ->
-                                Card(
-                                    onClick = {
-                                        when (index) {
-                                            1 -> onNavigate("بازی")
-                                            0 -> infoMessage = "بخش بازی تصادفی هنوز به سیستم پیدا کردن حریف متصل نشده است."
-                                            2 -> infoMessage = "بخش تاریخچه بازی هنوز آماده نشده است."
-                                            3 -> infoMessage = "بخش تماشای بازی هنوز آماده نشده است."
-                                        }
-                                    },
-                                    modifier = Modifier.width(132.dp).height(112.dp),
-                                    shape = RoundedCornerShape(19.dp),
-                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF241832)),
-                                    border = androidx.compose.foundation.BorderStroke(
-                                        1.dp, if (index == 1) Neon.copy(alpha = 0.55f)
-                                        else Purple.copy(alpha = 0.38f)
-                                    )
-                                ) {
-                                    Column(
-                                        modifier = Modifier.fillMaxSize().padding(11.dp),
-                                        verticalArrangement = Arrangement.Center,
-                                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
-                                    ) {
-                                        Text(option.first, fontSize = 25.sp)
-                                        Spacer(Modifier.height(7.dp))
-                                        Text(option.second, color = White, fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                                        Spacer(Modifier.height(3.dp))
-                                        Text(option.third, color = White.copy(alpha = 0.58f),
-                                            fontSize = 9.sp, textAlign = TextAlign.Center)
-                                    }
-                                }
+                gameOptions.forEachIndexed { index, option ->
+                    Card(
+                        onClick = {
+                            menuExpanded = false
+                            when (index) {
+                                1 -> onNavigate("بازی")
+                                0 -> infoMessage = "بخش بازی تصادفی هنوز به سیستم پیدا کردن حریف متصل نشده است."
+                                2 -> infoMessage = "بخش تاریخچه بازی هنوز آماده نشده است."
+                                3 -> infoMessage = "بخش تماشای بازی هنوز آماده نشده است."
                             }
+                        },
+                        modifier = Modifier.size(62.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0x552C1A40)),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.62f)),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = androidx.compose.ui.Alignment.Center
+                        ) {
+                            Text(option.first, color = White, fontSize = 27.sp,
+                                fontWeight = FontWeight.Bold)
                         }
                     }
                 }
+            }
+        }
+
+        Card(
+            onClick = { menuExpanded = !menuExpanded },
+            modifier = Modifier.fillMaxWidth(0.72f).height(58.dp).animateContentSize(),
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0x552B1B3B)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.72f)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = androidx.compose.ui.Alignment.Center
+            ) {
+                Text("شروع بازی", color = White, fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
             }
         }
     }
