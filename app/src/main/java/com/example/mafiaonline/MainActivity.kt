@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.graphics.graphicsLayer
 import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -1230,9 +1231,9 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                                 textAlign = TextAlign.Center)
                         }
 
-                        Button(
+                        MafiaAnimatedButton(
                             onClick = {
-                                if (busy) return@Button
+                                if (busy) return@MafiaAnimatedButton
                                 when {
                                     createAccount && !rulesOpened -> error = "ابتدا قوانین و مقررات را مطالعه کنید."
                                     createAccount && !rulesAccepted -> error = "برای ساخت حساب، تأیید قوانین و مقررات الزامی است."
@@ -1970,7 +1971,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                 Text("اتاق بساز، دوستانت را دعوت کن یا به یک بازی بپیوند.",
                     color = White.copy(alpha = 0.72f), fontSize = 12.sp)
                 Spacer(Modifier.height(15.dp))
-                Button(
+                MafiaAnimatedButton(
                     onClick = { showCreateDialog = true; notice = ""; error = "" },
                     enabled = !busy && settings.allowRoomCreation,
                     modifier = Modifier.fillMaxWidth().height(50.dp),
@@ -2060,7 +2061,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                                 shape = RoundedCornerShape(13.dp)
                             ) { Text(if (isHost) "بستن اتاق" else "خروج از اتاق", color = White, fontSize = 12.sp) }
                         } else {
-                            Button(
+                            MafiaAnimatedButton(
                                 onClick = { performRoomAction("/rooms/${room.id}?action=join", successMessage = "با موفقیت وارد اتاق شدی.") },
                                 enabled = !busy && settings.allowRoomJoining && room.playerCount < room.capacity,
                                 modifier = Modifier.weight(1f),
@@ -2110,7 +2111,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                 }
             },
             confirmButton = {
-                Button(
+                MafiaAnimatedButton(
                     enabled = !busy && newRoomName.trim().isNotBlank(),
                     onClick = {
                         val body = JSONObject().put("name", newRoomName.trim()).put("capacity", newRoomCapacity)
@@ -2594,7 +2595,7 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
                         if (product.description.isNotBlank()) Text(product.description, color = White.copy(alpha = .65f), fontSize = 12.sp)
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { CoinMark(18.dp); Text("${product.priceCoins} سکه", color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
                     }
-                    Button(onClick = { confirmProduct = product },
+                    MafiaAnimatedButton(onClick = { confirmProduct = product },
                         enabled = buyingId.isBlank() && !loading && product.id !in ownedProductIds,
                         colors = ButtonDefaults.buttonColors(containerColor = Purple, contentColor = White),
                         shape = RoundedCornerShape(12.dp)) {
@@ -2873,7 +2874,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
+                        MafiaAnimatedButton(
                             onClick = { photoPicker.launch(arrayOf("image/*")) },
                             enabled = !uploadingPhoto,
                             modifier = Modifier.weight(1f),
@@ -2953,7 +2954,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
             Divider(color = White.copy(alpha = 0.08f))
             ProfileInfoRow("شماره موبایل", "+$phone")
             Spacer(Modifier.height(2.dp))
-            Button(
+            MafiaAnimatedButton(
                 onClick = { editProfile = true },
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = Purple),
@@ -2965,7 +2966,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
     Spacer(Modifier.height(15.dp))
     val ownInviteCode = prefs.getString("inviteCode_" + phone, "—") ?: "—"
     GameCard("کد دعوت اختصاصی", ownInviteCode)
-    Button(
+    MafiaAnimatedButton(
         onClick = {
             val share = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                 type = "text/plain"
@@ -3006,7 +3007,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
     GameCard("سطح بازیکن", "سطح ۱")
     GameCard("تنظیمات و حریم خصوصی", "کنترل نمایش گالری، پیام‌های خصوصی و اعلان‌ها", onClick = onSettings)
     Spacer(Modifier.height(16.dp))
-    Button(onClick = onLogout, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B3030))) {
+    MafiaAnimatedButton(onClick = onLogout, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B3030))) {
         Text("خروج از حساب")
     }
 
@@ -3024,7 +3025,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
                 }
             },
             confirmButton = {
-                Button(
+                MafiaAnimatedButton(
                     enabled = !savingProfile && firstName.isNotBlank() && lastName.isNotBlank() && nickname.isNotBlank() && birthDate.isNotBlank(),
                     onClick = {
                         savingProfile = true
