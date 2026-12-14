@@ -418,7 +418,6 @@ fun MafiaApp() {
         add("بازی")
         if (settings.showChat) add("چت")
         if (settings.showShop) add("فروشگاه")
-        add("پروفایل")
     }
 
     if (page == "چت" && !settings.showChat) page = "خانه"
@@ -428,38 +427,69 @@ fun MafiaApp() {
         Scaffold(
             containerColor = Background,
             bottomBar = {
-                NavigationBar(containerColor = SurfaceDark) {
-                    navigationItems.forEach { item ->
-                        NavigationBarItem(
-                            selected = page == item,
-                            onClick = { page = item },
-                            icon = {
-                                Text(
-                                    when (item) {
-                                        "خانه" -> "⌂"
-                                        "بازی" -> "🎮"
-                                        "چت" -> "💬"
-                                        "فروشگاه" -> "🛍"
-                                        else -> "👤"
-                                    },
-                                    fontSize = 20.sp
-                                )
-                            },
-                            label = { Text(item) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = accent,
-                                selectedTextColor = accent,
-                                indicatorColor = accent.copy(alpha = 0.22f),
-                                unselectedTextColor = White
-                            )
-                        )
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)
+                        .border(1.dp, Neon.copy(alpha = 0.30f), RoundedCornerShape(28.dp)),
+                    color = Color(0xCC21152F),
+                    shape = RoundedCornerShape(28.dp),
+                    shadowElevation = 18.dp
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(68.dp).padding(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        navigationItems.forEach { item ->
+                            val selected = page == item
+                            Surface(
+                                modifier = Modifier.size(if (selected) 52.dp else 46.dp)
+                                    .clickable { page = item },
+                                shape = RoundedCornerShape(18.dp),
+                                color = if (selected) accent.copy(alpha = 0.25f) else Color.Transparent,
+                                border = if (selected) androidx.compose.foundation.BorderStroke(
+                                    1.dp, Neon.copy(alpha = 0.75f)
+                                ) else null,
+                                shadowElevation = if (selected) 8.dp else 0.dp
+                            ) {
+                                Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                    Text(
+                                        when (item) {
+                                            "خانه" -> "⌂"
+                                            "بازی" -> "🎮"
+                                            "چت" -> "💬"
+                                            else -> "🛍"
+                                        },
+                                        fontSize = 24.sp
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
         ) { padding ->
             Column(
-                modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)
+                modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Text("MAFIA ONLINE", color = Neon.copy(alpha = 0.78f),
+                        fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Surface(
+                        modifier = Modifier.size(46.dp).clickable { page = "پروفایل" },
+                        shape = androidx.compose.foundation.shape.CircleShape,
+                        color = Color(0xAA8B45C5),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.8f)),
+                        shadowElevation = 10.dp
+                    ) {
+                        Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            Text("👤", fontSize = 23.sp)
+                        }
+                    }
+                }
                 when (page) {
                     "خانه" -> HomePage(settings) { page = it }
                     "بازی" -> RoomsPage()
