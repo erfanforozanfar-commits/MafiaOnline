@@ -1,5 +1,7 @@
 package com.example.mafiaonline
 
+// Latest profile and navigation polish build
+
 import android.os.Bundle
 import androidx.compose.animation.core.animateFloat
 import android.graphics.Color as AndroidColor
