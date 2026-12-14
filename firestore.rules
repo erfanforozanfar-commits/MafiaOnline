@@ -119,9 +119,13 @@ service cloud.firestore {
         && request.resource.data.type in ["direct", "group"]
         && (
           request.resource.data.type == "group" ||
-          request.resource.data.memberIds.size() != 2 ||
-          !exists(/databases/$(database)/documents/userSettings/$(request.resource.data.memberIds[0] == request.auth.uid ? request.resource.data.memberIds[1] : request.resource.data.memberIds[0])) ||
-          get(/databases/$(database)/documents/userSettings/$(request.resource.data.memberIds[0] == request.auth.uid ? request.resource.data.memberIds[1] : request.resource.data.memberIds[0])).data.allowDirectMessages == true
+          (
+            request.resource.data.memberIds.size() == 2 &&
+            (
+              !exists(/databases/$(database)/documents/userSettings/$(request.resource.data.memberIds[0] == request.auth.uid ? request.resource.data.memberIds[1] : request.resource.data.memberIds[0])) ||
+              get(/databases/$(database)/documents/userSettings/$(request.resource.data.memberIds[0] == request.auth.uid ? request.resource.data.memberIds[1] : request.resource.data.memberIds[0])).data.allowDirectMessages == true
+            )
+          )
         );
       allow update: if signedIn()
         && request.auth.uid in resource.data.memberIds
