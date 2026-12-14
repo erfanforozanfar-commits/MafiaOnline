@@ -230,6 +230,136 @@ async function roomsApi(request, env, origin, url) {
     return response({ success: true, room: { id, name, hostUid: uid, hostNickname: nickname, capacity, players: [uid], playerCount: 1, status: "waiting", createdAt: now } }, 201, origin);
   }
 
+  // Server-authoritative Mafia round actions and phase transitions.
+  if (pathParts.length === 2 && method === "POST" && ["submit", "advance"].includes(url.searchParams.get("action"))) {
+    const roomId = pathParts[1].toUpperCase();
+    if (!/^[A-Z0-9]{6,16}$/.test(roomId)) throw Object.assign(new Error("شناسه اتاق معتبر نیست."), { status: 400 });
+    const roomDoc = await adminFirestoreGet(accessToken, "gameRooms/" + roomId);
+    if (!roomDoc) throw Object.assign(new Error("اتاق پیدا نشد."), { status: 404 });
+    const room = roomJson(roomDoc);
+    if (!room.players.includes(uid)) throw Object.assign(new Error("فقط اعضای اتاق می‌توانند در بازی اقدام کنند."), { status: 403 });
+    if (room.status !== "active") throw Object.assign(new Error("بازی فعال نیست."), { status: 409 });
+    const gameDoc = await adminFirestoreGet(accessToken, "gameSessions/" + roomId);
+    if (!gameDoc) throw Object.assign(new Error("اطلاعات بازی پیدا نشد."), { status: 404 });
+    const gf = gameDoc.fields || {};
+    const phase = roomValue(gf, "phase", "night");
+    const round = roomValue(gf, "round", 1);
+    const gameStatus = roomValue(gf, "status", "active");
+    if (gameStatus !== "active") throw Object.assign(new Error("این بازی به پایان رسیده است."), { status: 409 });
+    const roleMap = gf.roleAssignments?.mapValue?.fields || {};
+    const roles = Object.fromEntries(Object.entries(roleMap).map(([player, value]) => [player, value.stringValue || "شهروند"]));
+    const eliminated = gf.eliminated?.arrayValue?.values?.map(value => value.stringValue) || [];
+    const alive = room.players.filter(player => !eliminated.includes(player));
+    const baseGame = base + "/gameSessions/" + roomId;
+    const now = new Date().toISOString();
+    const commit = async (writes) => {
+      const result = await fetch(base + ":commit", { method: "POST",
+        headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
+        body: JSON.stringify({ writes }) });
+      const json = await result.json();
+      if (!result.ok) throw Object.assign(new Error(json.error?.message || "وضعیت بازی هم‌زمان تغییر کرده؛ دوباره تازه‌سازی کنید."), { status: 409 });
+      return json;
+    };
+    if (url.searchParams.get("action") === "submit") {
+      let input;
+      try { input = await request.json(); } catch { throw Object.assign(new Error("انتخاب بازیکن معتبر نیست."), { status: 400 }); }
+      const targetUid = typeof input.targetUid === "string" ? input.targetUid : "";
+      if (!alive.includes(uid)) throw Object.assign(new Error("بازیکن حذف‌شده امکان اقدام ندارد."), { status: 403 });
+      if (!alive.includes(targetUid)) throw Object.assign(new Error("هدف انتخاب‌شده زنده یا معتبر نیست."), { status: 400 });
+      if (targetUid === uid && phase === "voting") throw Object.assign(new Error("در رأی‌گیری نمی‌توانید به خودتان رأی دهید."), { status: 400 });
+      let bucket, allowed = false;
+      if (phase === "night") {
+        const role = roles[uid];
+        allowed = (role === "مافیا" && targetUid !== uid) || role === "پزشک" || role === "کارآگاه";
+        bucket = "night_" + round;
+      } else if (phase === "voting") {
+        allowed = true;
+        bucket = "vote_" + round;
+      } else {
+        throw Object.assign(new Error("در این مرحله امکان ثبت انتخاب وجود ندارد."), { status: 409 });
+      }
+      if (!allowed) throw Object.assign(new Error("نقش شما در این مرحله اجازه این اقدام را ندارد."), { status: 403 });
+      const existing = gf.actions?.mapValue?.fields?.[bucket]?.mapValue?.fields || {};
+      if (existing[uid]) throw Object.assign(new Error("انتخاب شما قبلاً ثبت شده است."), { status: 409 });
+      const nextBucket = { ...existing, [uid]: { stringValue: targetUid } };
+      const writes = [{
+        update: { name: baseGame, fields: { actions: { mapValue: { fields: { [bucket]: { mapValue: { fields: nextBucket } } } }, updatedAt: { timestampValue: now } } },
+        updateMask: { fieldPaths: ["actions." + bucket, "updatedAt"] },
+        currentDocument: { updateTime: gameDoc.updateTime }
+      }];
+      await commit(writes);
+      return response({ success: true, submitted: true, phase, round }, 200, origin);
+    }
+
+    if (room.hostUid !== uid) throw Object.assign(new Error("فقط گرداننده اتاق می‌تواند مرحله را جلو ببرد."), { status: 403 });
+    if (phase === "night") {
+      const nightActions = gf.actions?.mapValue?.fields?.["night_" + round]?.mapValue?.fields || {};
+      const required = alive.filter(player => ["مافیا", "پزشک", "کارآگاه"].includes(roles[player]));
+      const missing = required.filter(player => !nightActions[player]);
+      if (missing.length) throw Object.assign(new Error("هنوز همه نقش‌های ویژه انتخاب خود را ثبت نکرده‌اند."), { status: 409 });
+      const mafiaTargets = alive.filter(player => roles[player] === "مافیا").map(player => nightActions[player]?.stringValue).filter(Boolean);
+      const doctor = alive.find(player => roles[player] === "پزشک");
+      const detective = alive.find(player => roles[player] === "کارآگاه");
+      const protectedUid = doctor ? nightActions[doctor]?.stringValue : "";
+      const counts = {};
+      mafiaTargets.forEach(target => { counts[target] = (counts[target] || 0) + 1; });
+      const attackTarget = Object.keys(counts).sort((a,b) => counts[b]-counts[a])[0] || "";
+      const killed = attackTarget && attackTarget !== protectedUid ? attackTarget : "";
+      const nextEliminated = killed ? [...eliminated, killed] : eliminated;
+      const privateResults = { ...(gf.privateResults?.mapValue?.fields || {}) };
+      if (detective && nightActions[detective]) {
+        const inspected = nightActions[detective].stringValue;
+        privateResults[detective] = { stringValue: roles[inspected] === "مافیا" ? "مافیا" : "شهروند" };
+      }
+      const updates = {
+        phase: { stringValue: "day" },
+        eliminated: { arrayValue: { values: nextEliminated.map(value => ({ stringValue: value })) } },
+        privateResults: { mapValue: { fields: privateResults } },
+        lastNightResult: { stringValue: killed ? "یک بازیکن در شب حذف شد." : "در شب کسی حذف نشد." },
+        updatedAt: { timestampValue: now }
+      };
+      const mafiaAlive = alive.filter(player => roles[player] === "مافیا").length - (killed && roles[killed] === "مافیا" ? 1 : 0);
+      const townAlive = alive.length - (killed ? 1 : 0) - mafiaAlive;
+      if (mafiaAlive === 0 || mafiaAlive >= townAlive) updates.status = { stringValue: "finished" };
+      await commit([{ update: { name: baseGame, fields: updates },
+        updateMask: { fieldPaths: Object.keys(updates) }, currentDocument: { updateTime: gameDoc.updateTime } }]);
+      return response({ success: true, phase: mafiaAlive === 0 || mafiaAlive >= townAlive ? "finished" : "day",
+        eliminated: nextEliminated, lastNightResult: updates.lastNightResult.stringValue }, 200, origin);
+    }
+    if (phase === "day") {
+      await commit([{ update: { name: baseGame, fields: { phase: { stringValue: "voting" }, updatedAt: { timestampValue: now } } },
+        updateMask: { fieldPaths: ["phase", "updatedAt"] }, currentDocument: { updateTime: gameDoc.updateTime } }]);
+      return response({ success: true, phase: "voting" }, 200, origin);
+    }
+    if (phase === "voting") {
+      const votes = gf.actions?.mapValue?.fields?.["vote_" + round]?.mapValue?.fields || {};
+      const missing = alive.filter(player => !votes[player]);
+      if (missing.length) throw Object.assign(new Error("برای پایان رأی‌گیری باید همه بازیکنان زنده رأی بدهند."), { status: 409 });
+      const tally = {};
+      Object.values(votes).forEach(value => { const target = value.stringValue; tally[target] = (tally[target] || 0) + 1; });
+      const ranked = Object.entries(tally).sort((a,b) => b[1]-a[1]);
+      const eliminatedByVote = ranked.length && (!ranked[1] || ranked[0][1] > ranked[1][1]) ? ranked[0][0] : "";
+      const nextEliminated = eliminatedByVote ? [...eliminated, eliminatedByVote] : eliminated;
+      const nextAlive = room.players.filter(player => !nextEliminated.includes(player));
+      const mafiaAlive = nextAlive.filter(player => roles[player] === "مافیا").length;
+      const townAlive = nextAlive.length - mafiaAlive;
+      const finished = mafiaAlive === 0 || mafiaAlive >= townAlive;
+      const updates = {
+        phase: { stringValue: finished ? "finished" : "night" },
+        round: { integerValue: String(round + 1) },
+        eliminated: { arrayValue: { values: nextEliminated.map(value => ({ stringValue: value })) } },
+        lastVoteResult: { stringValue: eliminatedByVote ? "یک بازیکن با رأی‌گیری حذف شد." : "رأی‌گیری مساوی شد و کسی حذف نشد." },
+        updatedAt: { timestampValue: now }
+      };
+      if (finished) updates.status = { stringValue: "finished" };
+      await commit([{ update: { name: baseGame, fields: updates },
+        updateMask: { fieldPaths: Object.keys(updates) }, currentDocument: { updateTime: gameDoc.updateTime } }]);
+      return response({ success: true, phase: updates.phase.stringValue, round: round + 1,
+        eliminated: nextEliminated, lastVoteResult: updates.lastVoteResult.stringValue }, 200, origin);
+    }
+    throw Object.assign(new Error("مرحله بازی قابل انتقال نیست."), { status: 409 });
+  }
+
   if (pathParts.length === 2 && method === "POST") {
     const roomId = pathParts[1].toUpperCase();
     if (!/^[A-Z0-9]{6,16}$/.test(roomId)) throw Object.assign(new Error("شناسه اتاق معتبر نیست."), { status: 400 });
