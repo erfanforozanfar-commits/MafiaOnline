@@ -22,6 +22,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 private val VoiceBg = Color(0xFF08070B)
 private val VoiceCard = Color(0xFF1A1118)
@@ -30,8 +35,39 @@ private val VoiceGold = Color(0xFFE7B85B)
 private val VoiceText = Color(0xFFF0E7DF)
 
 @Composable
-fun VoiceRoomPage(room: OnlineRoom, isHost: Boolean, onBack: () -> Unit) {
+fun VoiceRoomPage(room: OnlineRoom, session: LoginSession, isHost: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
+    var gameState by remember(room.id, session.uid) { mutableStateOf<JSONObject?>(null) }
+    var gameStateError by remember(room.id, session.uid) { mutableStateOf("") }
+
+    LaunchedEffect(room.id, session.uid) {
+        try {
+            val result = withContext(Dispatchers.IO) {
+                val connection = (URL("https://mafia-online-ai.erfanforozanfar.workers.dev/rooms/\u0024{room.id}?action=state").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 15000
+                    readTimeout = 15000
+                    setRequestProperty("Authorization", "Bearer \u0024{session.idToken}")
+                    setRequestProperty("Content-Type", "application/json")
+                }
+                try {
+                    val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+                    val text = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
+                    val json = JSONObject(text)
+                    if (connection.responseCode !in 200..299) {
+                        throw IllegalStateException(json.optString("error", "دریافت وضعیت بازی ناموفق بود."))
+                    }
+                    json
+                } finally {
+                    connection.disconnect()
+                }
+            }
+            gameState = result
+            gameStateError = ""
+        } catch (error: Exception) {
+            gameStateError = error.message ?: "دریافت نقش بازیکن ناموفق بود."
+        }
+    }
     var microphonePermission by remember {
         mutableStateOf(
             context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -58,6 +94,33 @@ fun VoiceRoomPage(room: OnlineRoom, isHost: Boolean, onBack: () -> Unit) {
                 Text("کد اتاق: ${room.id}", color = VoiceText.copy(alpha = 0.65f), fontSize = 11.sp)
             }
             TextButton(onClick = onBack) { Text("بازگشت", color = VoiceGold) }
+        }
+
+        if (gameState != null) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = VoiceCard,
+                shape = RoundedCornerShape(20.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, VoiceGold.copy(alpha = 0.65f))
+            ) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("نقش محرمانه تو", color = VoiceGold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(
+                        gameState?.optString("ownRole", "نامشخص") ?: "نامشخص",
+                        color = VoiceText, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        "دور \u0024{gameState?.optInt("round", 1) ?: 1} • مرحله \u0024{if (gameState?.optString("phase") == "night") "شب" else "روز"}",
+                        color = VoiceText.copy(alpha = 0.72f), fontSize = 12.sp
+                    )
+                    Text(
+                        "نقش فقط از سرور برای حساب خودت دریافت شده و برای دیگر بازیکنان نمایش داده نمی‌شود.",
+                        color = VoiceGold.copy(alpha = 0.82f), fontSize = 10.sp
+                    )
+                }
+            }
+        } else if (gameStateError.isNotBlank()) {
+            Text(gameStateError, color = Color(0xFFFF8585), fontSize = 12.sp)
         }
 
         Surface(
