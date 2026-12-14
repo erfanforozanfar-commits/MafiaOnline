@@ -45,15 +45,7 @@ private data class MafiaCharacterStyle(
 
 /** Lightweight vector character renderer: no remote images or bitmap assets required. */
 @Composable
-private fun MafiaCharacterPortrait(style: MafiaCharacterStyle, modifier: Modifier = Modifier) {
-    val motion = rememberInfiniteTransition(label = "character-idle")
-    val floatY by motion.animateFloat(
-        initialValue = 0f, targetValue = -5f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ), label = "character-float"
-    )
+private fun MafiaCharacterPortrait(style: MafiaCharacterStyle, floatY: Float, modifier: Modifier = Modifier) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(104.dp)) {
             val cx = size.width / 2f
@@ -116,7 +108,17 @@ private fun MafiaCharacterPortrait(style: MafiaCharacterStyle, modifier: Modifie
 }
 
 @Composable
-internal fun MafiaCharacterShowcase(modifier: Modifier = Modifier) {
+internal fun MafiaCharacterShowcase(profile: MafiaPerformanceProfile, modifier: Modifier = Modifier) {
+    val motion = rememberInfiniteTransition(label = "character-showcase")
+    val floatY by motion.animateFloat(
+        initialValue = 0f,
+        targetValue = if (profile.animationsEnabled) -5f else 0f,
+        animationSpec = if (profile.animationsEnabled) infiniteRepeatable(
+            animation = tween(2200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ) else tween(0),
+        label = "shared-character-float"
+    )
     val characters = listOf(
         MafiaCharacterStyle("رئیس مافیا", "رهبر", Color(0xFFE7B85B), Color(0xFF4A1725), "♛"),
         MafiaCharacterStyle("کارآگاه", "شهروند", Color(0xFF8C6BDA), Color(0xFF242044), "⌕"),
@@ -143,7 +145,7 @@ internal fun MafiaCharacterShowcase(modifier: Modifier = Modifier) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    MafiaCharacterPortrait(character, Modifier.size(104.dp))
+                    MafiaCharacterPortrait(character, floatY, Modifier.size(104.dp))
                     Text(character.name, color = Color(0xFFF0E7DF), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Text(character.role, color = character.accent, fontSize = 9.sp)
                 }
