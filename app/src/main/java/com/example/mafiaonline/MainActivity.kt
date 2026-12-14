@@ -585,6 +585,32 @@ fun MafiaApp() {
     var settings by remember { mutableStateOf(AppSettings()) }
     var accent by remember { mutableStateOf(Neon) }
     var updateAvailable by remember { mutableStateOf<String?>(null) }
+    var homeAvatar by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+
+    LaunchedEffect(session?.uid, page) {
+        val activeSession = session
+        if (page == "خانه" && activeSession != null) {
+            homeAvatar = withContext(Dispatchers.IO) {
+                val prefs = context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE)
+                val localUri = prefs.getString("photoUri_${activeSession.phone}", "") ?: ""
+                val remoteUrl = prefs.getString("avatarUrl_${activeSession.phone}", "") ?: ""
+                try {
+                    val localBitmap = if (localUri.isNotBlank()) {
+                        context.contentResolver.openInputStream(Uri.parse(localUri))?.use {
+                            android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap()
+                        }
+                    } else null
+                    localBitmap ?: if (remoteUrl.isNotBlank()) {
+                        (URL(remoteUrl).openConnection() as HttpURLConnection).run {
+                            connectTimeout = 10000
+                            readTimeout = 10000
+                            inputStream.use { android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap() }
+                        }
+                    } else null
+                } catch (_: Exception) { null }
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         Thread {
@@ -793,22 +819,83 @@ fun MafiaApp() {
             Column(
                 modifier = Modifier.fillMaxSize().background(activePageUi.backgroundColor()).padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                ) {
-                    Text(activePageUi.pageTitle.ifBlank { "MAFIA ONLINE" }, color = activePageUi.accentColor().copy(alpha = 0.9f),
-                        fontSize = (11f * activePageUi.textScale).sp, fontWeight = FontWeight.Bold)
-                    Surface(
-                        modifier = Modifier.size(46.dp).clickable { page = "پروفایل" },
-                        shape = androidx.compose.foundation.shape.CircleShape,
-                        color = Color(0xAA8B45C5),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.8f)),
-                        shadowElevation = 10.dp
+                if (page == "خانه") {
+                    Box(modifier = Modifier.fillMaxWidth().height(54.dp).padding(bottom = 7.dp)) {
+                        Text(
+                            "MAFIA ONLINE",
+                            modifier = Modifier.align(androidx.compose.ui.Alignment.Center),
+                            color = Gold,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 1.4.sp
+                        )
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Row(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    modifier = Modifier.size(42.dp).clickable { page = "پروفایل" },
+                                    shape = androidx.compose.foundation.shape.CircleShape,
+                                    color = Color(0xAA2B1B3B),
+                                    border = androidx.compose.foundation.BorderStroke(1.5.dp, Gold.copy(alpha = 0.9f)),
+                                    shadowElevation = 8.dp
+                                ) {
+                                    Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                        if (homeAvatar != null) {
+                                            Image(
+                                                bitmap = homeAvatar!!,
+                                                contentDescription = "عکس پروفایل",
+                                                modifier = Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.CircleShape),
+                                                contentScale = ContentScale.Crop
+                                            )
+                                        } else {
+                                            Text("👤", fontSize = 22.sp)
+                                        }
+                                    }
+                                }
+                                Card(
+                                    onClick = { page = "قوانین" },
+                                    shape = RoundedCornerShape(13.dp),
+                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF21152F)),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = 0.78f)),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Text("📜", fontSize = 14.sp)
+                                        Text("قوانین و مقررات", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
-                        Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-                            Text("👤", fontSize = 23.sp)
+                        Text(activePageUi.pageTitle.ifBlank { "MAFIA ONLINE" }, color = activePageUi.accentColor().copy(alpha = 0.9f),
+                            fontSize = (11f * activePageUi.textScale).sp, fontWeight = FontWeight.Bold)
+                        Surface(
+                            modifier = Modifier.size(46.dp).clickable { page = "پروفایل" },
+                            shape = androidx.compose.foundation.shape.CircleShape,
+                            color = Color(0xAA8B45C5),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.8f)),
+                            shadowElevation = 10.dp
+                        ) {
+                            Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                if (homeAvatar != null) {
+                                    Image(bitmap = homeAvatar!!, contentDescription = "عکس پروفایل",
+                                        modifier = Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.CircleShape),
+                                        contentScale = ContentScale.Crop)
+                                } else Text("👤", fontSize = 23.sp)
+                            }
                         }
                     }
                 }
@@ -1308,9 +1395,6 @@ fun HomePage(settings: AppSettings, session: LoginSession, onNavigate: (String) 
             }
         }
         Spacer(Modifier.height(8.dp))
-        TextButton(onClick = { onNavigate("قوانین") }) {
-            Text("📜  قوانین بازی و رفتار بازیکنان", color = Neon, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        }
     }
 
     if (infoMessage.isNotBlank()) {
