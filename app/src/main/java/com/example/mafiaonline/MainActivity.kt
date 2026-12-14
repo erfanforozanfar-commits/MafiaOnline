@@ -2776,7 +2776,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
 
     Header("پروفایل بازیکن")
     Column(
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         val avatar = remember(photoUri) {
