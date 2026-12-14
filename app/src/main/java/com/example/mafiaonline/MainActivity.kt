@@ -467,14 +467,15 @@ fun MafiaApp() {
             bottomBar = {
                 Surface(
                     modifier = Modifier.fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 10.dp)
-                        .border(1.dp, Color(0x88C49BFA), RoundedCornerShape(32.dp)),
-                    color = Color(0xD9120B1D),
-                    shape = RoundedCornerShape(32.dp),
-                    shadowElevation = 22.dp
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .border(1.dp, Color(0xFF30213F), RoundedCornerShape(22.dp)),
+                    color = Color(0xF5100C16),
+                    shape = RoundedCornerShape(22.dp),
+                    shadowElevation = 14.dp
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(78.dp).padding(horizontal = 9.dp, vertical = 7.dp),
+                        modifier = Modifier.fillMaxWidth().height(64.dp)
+                            .padding(horizontal = 8.dp, vertical = 5.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
@@ -483,41 +484,39 @@ fun MafiaApp() {
                             val selected = page == route
                             Column(
                                 modifier = Modifier.weight(1f).fillMaxHeight()
-                                    .clip(RoundedCornerShape(24.dp))
+                                    .clip(RoundedCornerShape(14.dp))
                                     .clickable { page = route },
                                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(if (selected) 56.dp else 48.dp)
-                                        .clip(androidx.compose.foundation.shape.CircleShape)
+                                        .width(48.dp)
+                                        .height(34.dp)
+                                        .clip(RoundedCornerShape(12.dp))
                                         .background(
-                                            if (selected) androidx.compose.ui.graphics.Brush.radialGradient(
-                                                listOf(Color(0xFFF0D7FF), accent, Color(0xFF54217F))
-                                            ) else androidx.compose.ui.graphics.Brush.linearGradient(
-                                                listOf(Color(0x667F6599), Color(0x331D1428))
-                                            )
-                                        )
-                                        .border(
-                                            width = if (selected) 2.dp else 1.dp,
-                                            color = if (selected) Color(0xFFF3DFFF) else Color(0x667D5A9A),
-                                            shape = androidx.compose.foundation.shape.CircleShape
+                                            if (selected) Color(0xFF39204F)
+                                            else Color.Transparent
                                         ),
                                     contentAlignment = androidx.compose.ui.Alignment.Center
                                 ) {
                                     Text(
                                         icon,
-                                        color = Color.White,
-                                        fontSize = if (selected) 29.sp else 25.sp,
-                                        fontWeight = FontWeight.Bold
+                                        color = if (selected) Color(0xFFD8B2FF)
+                                            else Color(0xFF9B8AA9),
+                                        fontSize = 25.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                     )
                                 }
                                 Spacer(Modifier.height(3.dp))
                                 Box(
-                                    Modifier.size(if (selected) 5.dp else 3.dp)
-                                        .clip(androidx.compose.foundation.shape.CircleShape)
-                                        .background(if (selected) Color(0xFFE8C5FF) else Color.Transparent)
+                                    Modifier.width(if (selected) 16.dp else 4.dp)
+                                        .height(2.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(
+                                            if (selected) Color(0xFFB879F5)
+                                            else Color.Transparent
+                                        )
                                 )
                             }
                         }
