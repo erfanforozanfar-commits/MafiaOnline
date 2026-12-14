@@ -46,3 +46,5 @@
 
 /* Users table: keep management action visible on narrow screens */
 .table-panel{overflow:hidden}.table-scroll{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}.data-table{width:100%;min-width:780px;border-collapse:collapse;white-space:nowrap}.data-table th,.data-table td{padding:12px 10px;text-align:right;border-bottom:1px solid var(--line);font-size:12px}.data-table th{color:var(--neon);background:#20152c}.data-table .user-coin-btn{min-width:100px;padding:10px 12px;background:linear-gradient(110deg,#6e2ac7,var(--purple));color:#fff}.users-toolbar{display:grid;gap:12px;margin-bottom:14px}
+
+.nav-order-editor{display:grid;gap:8px}.nav-order-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#100b18}.nav-order-row>div{display:flex;gap:8px}.nav-order-row button{min-width:42px;padding:8px}.settings-grid input[type=text],.settings-grid input:not([type]),.settings-grid textarea{width:100%}
