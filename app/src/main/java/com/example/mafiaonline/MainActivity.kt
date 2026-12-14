@@ -1536,172 +1536,132 @@ private fun LobbyActionTile(title: String, subtitle: String, symbol: String, mod
 
 @Composable
 private fun HomePage(settings: AppSettings, session: LoginSession, profile: MafiaPerformanceProfile, onNavigate: (String) -> Unit) {
-    var announcements by remember(session.uid) { mutableStateOf<List<PublicAnnouncement>>(emptyList()) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember(session.uid) { context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE) }
     val homeName = remember(session.uid) {
-        prefs.getString("nickname_${session.phone}", null)
-            ?: prefs.getString("firstName_${session.phone}", null)
+        prefs.getString("nickname_${session.phone}", null)?.takeIf { it.isNotBlank() }
+            ?: prefs.getString("firstName_${session.phone}", null)?.takeIf { it.isNotBlank() }
             ?: "بازیکن"
     }
     val homeUid = session.uid.take(8).uppercase()
-    LaunchedEffect(session.uid) {
-        announcements = withContext(Dispatchers.IO) {
-            try { fetchPublicAnnouncements() } catch (_: Exception) { emptyList() }
-        }
-    }
+    val gold = Color(0xFFE5BD70)
+    val goldLight = Color(0xFFFFE3A0)
+    val black = Color(0xFF080706)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp),
+            Modifier.fillMaxSize().background(black).verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Cinematic home hero: black and violet palette, with the product name as the main title.
-            Box(
-                Modifier.fillMaxWidth().height(590.dp).clip(RoundedCornerShape(28.dp))
-                    .border(1.dp, Neon.copy(alpha = .55f), RoundedCornerShape(28.dp))
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.mafia_login),
-                    contentDescription = "پس‌زمینه سینمایی مافیا آنلاین",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-                Box(
-                    Modifier.fillMaxSize().background(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0f to Color(0xE8080610),
-                                .28f to Color(0x33090612),
-                                .58f to Color(0x550A0613),
-                                1f to Color(0xF5080610)
-                            )
-                        )
-                    )
-                )
-                Box(Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(14.dp)) {
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Surface(
-                            modifier = Modifier.size(48.dp).clickable { onNavigate("فروشگاه") },
-                            shape = androidx.compose.foundation.shape.CircleShape,
-                            color = Color(0xCC171021),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = .65f))
-                        ) {
-                            Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-                                CoinMark(25.dp)
-                            }
-                        }
-                        Surface(
-                            modifier = Modifier.size(48.dp).clickable { onNavigate("اعلان‌ها") },
-                            shape = androidx.compose.foundation.shape.CircleShape,
-                            color = Color(0xCC171021),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = .5f))
-                        ) { Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-                            Text("♧", color = Neon, fontSize = 23.sp)
-                        } }
+            // Header modeled on the supplied reference: player identity on the right, wallet and alerts on the left.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Surface(
+                        modifier = Modifier.size(52.dp).clickable { onNavigate("فروشگاه") },
+                        shape = androidx.compose.foundation.shape.CircleShape,
+                        color = Color(0xFF17120B),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, gold)
+                    ) { Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Text("+", color = goldLight, fontSize = 29.sp, fontWeight = FontWeight.Light)
+                    } }
+                    Surface(
+                        modifier = Modifier.size(48.dp).clickable { onNavigate("اعلان‌ها") },
+                        shape = androidx.compose.foundation.shape.CircleShape,
+                        color = Color(0xFF17120B),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, gold.copy(alpha = .65f))
+                    ) { Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Text("♧", color = gold, fontSize = 23.sp)
+                    } }
+                }
+                Row(Modifier.clickable { onNavigate("پروفایل") }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Column(horizontalAlignment = androidx.compose.ui.Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(homeName, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("#$homeUid", color = gold.copy(alpha = .82f), fontSize = 11.sp)
+                    }
+                    Box(Modifier.size(54.dp).background(Color(0xFF21180D), androidx.compose.foundation.shape.CircleShape)
+                        .border(2.dp, gold, androidx.compose.foundation.shape.CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Text(homeName.take(1), color = goldLight, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                Column(
-                    Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(16.dp)
-                        .clickable { onNavigate("پروفایل") },
-                    horizontalAlignment = androidx.compose.ui.Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Text(homeName, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("#$homeUid", color = Neon.copy(alpha = .9f), fontSize = 11.sp)
+            }
+
+            // Large cinematic portrait zone. The restrained lighting and frame preserve the reference's composition.
+            Box(
+                Modifier.fillMaxWidth().height(510.dp).clip(RoundedCornerShape(24.dp))
+                    .border(1.dp, gold.copy(alpha = .42f), RoundedCornerShape(24.dp))
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(Color(0xFF17100A), Color(0xFF090807), Color(0xFF100B08))))
+            ) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val w = size.width
+                    val h = size.height
+                    drawCircle(color = gold.copy(alpha = .10f), radius = w * .55f,
+                        center = Offset(w * .52f, h * .48f))
+                    drawCircle(color = Color(0xFF6D3B20).copy(alpha = .14f), radius = w * .36f,
+                        center = Offset(w * .50f, h * .48f))
+                    drawLine(gold.copy(alpha = .22f), Offset(0f, 0f), Offset(w, 0f), strokeWidth = 2.dp.toPx())
+                    drawLine(gold.copy(alpha = .22f), Offset(0f, h), Offset(w, h), strokeWidth = 2.dp.toPx())
                 }
-                Column(
-                    Modifier.align(androidx.compose.ui.Alignment.BottomCenter).fillMaxWidth().padding(20.dp),
+                Column(Modifier.align(androidx.compose.ui.Alignment.Center).padding(horizontal = 24.dp),
                     horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text("مافیا آنلاین", color = Color.White, fontSize = 31.sp,
-                        fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                    Box(Modifier.width(118.dp).height(2.dp)
-                        .background(androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            listOf(Color.Transparent, Neon, Purple, Color.Transparent))))
-                    Text("اتاق‌های آنلاین، گفت‌وگو و رقابت گروهی",
-                        color = Color(0xFFE9DDF7), fontSize = 14.sp, textAlign = TextAlign.Center)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("♛", color = gold.copy(alpha = .82f), fontSize = 112.sp, fontWeight = FontWeight.Light)
+                    Text("مافیا آنلاین", color = goldLight, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                    Text("اتاق‌های آنلاین و رقابت گروهی", color = Color(0xFFE7DDCE), fontSize = 14.sp)
+                }
+                Column(Modifier.align(androidx.compose.ui.Alignment.BottomCenter).fillMaxWidth()
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(Color.Transparent, Color(0xE8080706))))
+                    .padding(horizontal = 18.dp, vertical = 18.dp),
+                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFF63D6A0)))
-                        Text("آماده ورود به بازی", color = Color(0xFFE5D9EF), fontSize = 12.sp)
+                        Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFF55D49A)))
+                        Text("اتاق‌ها آماده ورود هستند", color = Color(0xFFE9E0D3), fontSize = 12.sp)
                     }
                     MafiaAnimatedButton(
                         onClick = { onNavigate("انتخاب بازی") },
                         modifier = Modifier.fillMaxWidth().height(66.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Purple),
+                        colors = ButtonDefaults.buttonColors(containerColor = gold),
                         shape = RoundedCornerShape(18.dp)
                     ) {
-                        Text("ورود به اتاق‌ها   ❯", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                        Text("ورود به اتاق‌ها   ❯", color = Color(0xFF211607), fontSize = 21.sp, fontWeight = FontWeight.Black)
                     }
                 }
             }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                HomeQuickTile("قوانین", "▤", Modifier.weight(1f), Neon) { onNavigate("قوانین") }
-                HomeQuickTile("هدیه", "♙", Modifier.weight(1f), Neon) { onNavigate("فروشگاه") }
-                HomeQuickTile("دعوت", "✉", Modifier.weight(1f), Neon) {
+                HomeQuickTile("قوانین", "▤", Modifier.weight(1f), gold) { onNavigate("قوانین") }
+                HomeQuickTile("هدیه", "♙", Modifier.weight(1f), gold) { onNavigate("فروشگاه") }
+                HomeQuickTile("دعوت", "✉", Modifier.weight(1f), gold) {
                     val invite = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(android.content.Intent.EXTRA_TEXT, "به مافیا آنلاین بپیوند و با دوستانت بازی کن!")
                     }
                     context.startActivity(android.content.Intent.createChooser(invite, "دعوت دوستان"))
                 }
-                HomeQuickTile("دوستان", "♧", Modifier.weight(1f), Neon) { onNavigate("چت") }
-            }
-
-            MafiaCharacterShowcase(profile = profile, modifier = Modifier.padding(top = 2.dp))
-
-            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("آخرین اعلان‌ها", color = White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.weight(1f))
-                Text("مشاهده همه", color = Neon, fontSize = 11.sp,
-                    modifier = Modifier.clickable { onNavigate("اعلان‌ها") }.padding(5.dp))
-            }
-            if (announcements.isEmpty()) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = Color(0xFF17111F),
-                    shape = RoundedCornerShape(16.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = .45f))
-                ) {
-                    Text("در حال حاضر اعلان تازه‌ای ثبت نشده است.", color = White.copy(alpha = .72f),
-                        fontSize = 12.sp, modifier = Modifier.padding(16.dp))
-                }
-            } else {
-                announcements.take(2).forEach { notice ->
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().clickable { onNavigate("اعلان‌ها") },
-                        color = Color(0xFF17111F), shape = RoundedCornerShape(16.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp,
-                            if (notice.type == "warning") Color(0xFFE6A35C) else Purple.copy(alpha = .5f))
-                    ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("◉  " + notice.title, color = Neon, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Text(notice.message, color = White.copy(alpha = .82f), fontSize = 11.sp,
-                                lineHeight = 18.sp, maxLines = 3)
-                        }
-                    }
-                }
+                HomeQuickTile("دوستان", "♧", Modifier.weight(1f), gold) { onNavigate("چت") }
             }
         }
     }
 }
 
 @Composable
-private fun HomeQuickTile(title: String, symbol: String, modifier: Modifier = Modifier, accent: Color = Neon, onClick: () -> Unit) {
+private fun HomeQuickTile(title: String, symbol: String, modifier: Modifier = Modifier, accent: Color = Color(0xFFE5BD70), onClick: () -> Unit) {
     Surface(
         modifier = modifier.height(94.dp).clickable(onClick = onClick),
-        color = Color(0xFF17111F),
+        color = Color(0xFF15110B),
         shape = RoundedCornerShape(17.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = .36f))
+        border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = .32f))
     ) {
         Column(Modifier.fillMaxSize().padding(8.dp),
             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center) {
             Text(symbol, color = accent, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text(title, color = White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = Color(0xFFF0E8DC), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
