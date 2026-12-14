@@ -1518,99 +1518,20 @@ private fun LobbyActionTile(title: String, subtitle: String, symbol: String, mod
 @Composable
 private fun HomePage(settings: AppSettings, session: LoginSession, profile: MafiaPerformanceProfile, onNavigate: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember(session.uid) { context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE) }
-    val homeName = remember(session.uid) {
-        prefs.getString("nickname_${session.phone}", null)?.takeIf { it.isNotBlank() }
-            ?: prefs.getString("firstName_${session.phone}", null)?.takeIf { it.isNotBlank() }
-            ?: "بازیکن"
-    }
-    val homeUid = session.uid
-    var homeAvatar by remember(session.uid) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
-    val homeAvatarUrl = remember(session.uid) { prefs.getString("avatarUrl_${session.phone}", null) }
-    val homePhotoUri = remember(session.uid) { prefs.getString("photoUri_${session.phone}", null) }
-    LaunchedEffect(homeAvatarUrl, homePhotoUri) {
-        homeAvatar = withContext(Dispatchers.IO) {
-            try {
-                when {
-                    !homePhotoUri.isNullOrBlank() -> context.contentResolver.openInputStream(Uri.parse(homePhotoUri))?.use {
-                        android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap()
-                    }
-                    !homeAvatarUrl.isNullOrBlank() -> android.graphics.BitmapFactory.decodeStream(URL(homeAvatarUrl).openStream())?.asImageBitmap()
-                    else -> null
-                }
-            } catch (_: Exception) { null }
-        }
-    }
+    val context = androidx.compose.ui.platform.LocalContext.current
     val gold = Color(0xFFE5BD70)
-    val goldLight = Color(0xFFFFE3A0)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(
             Modifier.fillMaxSize().background(Color.Transparent).verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // RTL: profile and nickname occupy the top-right; store and notifications stay opposite.
-            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Row(Modifier.clickable { onNavigate("پروفایل") }.padding(vertical = 3.dp),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Box(
-                        Modifier.size(54.dp).background(Color(0xFF21180D), androidx.compose.foundation.shape.CircleShape)
-                            .border(2.dp, gold, androidx.compose.foundation.shape.CircleShape).padding(2.dp)
-                            .clip(androidx.compose.foundation.shape.CircleShape),
-                        contentAlignment = androidx.compose.ui.Alignment.Center
-                    ) {
-                        if (homeAvatar != null) {
-                            Image(homeAvatar!!, contentDescription = "پروفایل کاربر",
-                                modifier = Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.CircleShape),
-                                contentScale = ContentScale.Crop)
-                        } else {
-                            Text("👤", color = goldLight, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Column(horizontalAlignment = androidx.compose.ui.Alignment.Start, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(homeName, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold,
-                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        Text("UID: $homeUid", color = gold.copy(alpha = .82f), fontSize = 9.sp, maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Surface(
-                        modifier = Modifier.size(52.dp).clickable { onNavigate("فروشگاه") },
-                        shape = androidx.compose.foundation.shape.CircleShape,
-                        color = Color(0xFF17120B),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, gold)
-                    ) { Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        Text("+", color = goldLight, fontSize = 29.sp, fontWeight = FontWeight.Light)
-                    } }
-                    Surface(
-                        modifier = Modifier.size(48.dp).clickable { onNavigate("اعلان‌ها") },
-                        shape = androidx.compose.foundation.shape.CircleShape,
-                        color = Color(0xFF17120B),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, gold.copy(alpha = .65f))
-                    ) { Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        Text("♧", color = gold, fontSize = 23.sp)
-                    } }
-                }
-            }
-
-            // Standalone room-entry area: remove the large framed box, keep the room-entry action.
+            // Home screen keeps the main room-entry action without the extra profile, store,
+            // notification, crown, or promotional text blocks.
             Column(
-                Modifier.fillMaxWidth().padding(vertical = 22.dp),
-                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
             ) {
-                Text("♛", color = gold.copy(alpha = .88f), fontSize = 76.sp, fontWeight = FontWeight.Light)
-                Text("مافیا آنلاین", color = goldLight, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                Text("اتاق‌های آنلاین و رقابت گروهی", color = Color(0xFFE7DDCE), fontSize = 14.sp)
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFF55D49A)))
-                    Text("اتاق‌ها آماده ورود هستند", color = Color(0xFFE9E0D3), fontSize = 12.sp)
-                }
                 MafiaAnimatedButton(
                     onClick = { onNavigate("انتخاب بازی") },
                     modifier = Modifier.fillMaxWidth().height(66.dp),
