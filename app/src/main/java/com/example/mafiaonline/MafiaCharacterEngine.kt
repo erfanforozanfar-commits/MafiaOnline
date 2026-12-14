@@ -1,6 +1,7 @@
 package com.example.mafiaonline
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -110,13 +111,19 @@ private fun MafiaCharacterPortrait(style: MafiaCharacterStyle, floatY: Float, mo
 @Composable
 internal fun MafiaCharacterShowcase(profile: MafiaPerformanceProfile, modifier: Modifier = Modifier) {
     val motion = rememberInfiniteTransition(label = "character-showcase")
+    val floatAnimationSpec: AnimationSpec<Float> =
+        if (profile.animationsEnabled) {
+            infiniteRepeatable(
+                animation = tween(2200, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            )
+        } else {
+            tween(durationMillis = 0)
+        }
     val floatY by motion.animateFloat(
         initialValue = 0f,
         targetValue = if (profile.animationsEnabled) -5f else 0f,
-        animationSpec = if (profile.animationsEnabled) infiniteRepeatable(
-            animation = tween(2200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ) else tween(0),
+        animationSpec = floatAnimationSpec,
         label = "shared-character-float"
     )
     val characters = listOf(
