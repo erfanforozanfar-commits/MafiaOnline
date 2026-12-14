@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -41,33 +42,37 @@ fun VoiceRoomPage(room: OnlineRoom, session: LoginSession, isHost: Boolean, onBa
     var gameStateError by remember(room.id, session.uid) { mutableStateOf("") }
 
     LaunchedEffect(room.id, session.uid) {
-        try {
-            val result = withContext(Dispatchers.IO) {
-                val connection = (URL("https://mafia-online-ai.erfanforozanfar.workers.dev/rooms/\u0024{room.id}?action=state").openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 15000
-                    readTimeout = 15000
-                    setRequestProperty("Authorization", "Bearer \u0024{session.idToken}")
-                    setRequestProperty("Content-Type", "application/json")
-                }
-                try {
-                    val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
-                    val text = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
-                    val json = JSONObject(text)
-                    if (connection.responseCode !in 200..299) {
-                        throw IllegalStateException(json.optString("error", "دریافت وضعیت بازی ناموفق بود."))
+        while (gameState == null) {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    val connection = (URL("https://mafia-online-ai.erfanforozanfar.workers.dev/rooms/\u0024{room.id}?action=state").openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 15000
+                        readTimeout = 15000
+                        setRequestProperty("Authorization", "Bearer \u0024{session.idToken}")
+                        setRequestProperty("Content-Type", "application/json")
                     }
-                    json
-                } finally {
-                    connection.disconnect()
+                    try {
+                        val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+                        val text = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
+                        val json = JSONObject(text)
+                        if (connection.responseCode !in 200..299) {
+                            throw IllegalStateException(json.optString("error", "دریافت وضعیت بازی ناموفق بود."))
+                        }
+                        json
+                    } finally {
+                        connection.disconnect()
+                    }
                 }
+                gameState = result
+                gameStateError = ""
+            } catch (error: Exception) {
+                gameStateError = error.message ?: "هنوز بازی شروع نشده است."
+                delay(2500)
             }
-            gameState = result
-            gameStateError = ""
-        } catch (error: Exception) {
-            gameStateError = error.message ?: "دریافت نقش بازیکن ناموفق بود."
         }
     }
+
     var microphonePermission by remember {
         mutableStateOf(
             context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
