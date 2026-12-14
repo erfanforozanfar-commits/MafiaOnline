@@ -735,8 +735,11 @@ fun MafiaApp() {
     val activePageUi = settings.pageUi[activePageKey] ?: UiPageSettings()
     val navUi = settings.navUi
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Scaffold(
-            containerColor = activePageUi.backgroundColor(),
+        Box(modifier = Modifier.fillMaxSize()) {
+            CinematicBackground()
+            Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
             bottomBar = {
                 Surface(
                     modifier = Modifier.fillMaxWidth()
@@ -836,7 +839,7 @@ fun MafiaApp() {
             }
         ) { padding ->
             Column(
-                modifier = Modifier.fillMaxSize().background(activePageUi.backgroundColor()).padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)
+                modifier = Modifier.fillMaxSize().background(Color.Transparent).padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 if (page == "خانه") {
                     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
@@ -953,6 +956,7 @@ fun MafiaApp() {
                     "تنظیمات" -> UserSettingsPage(session!!) { page = "پروفایل" }
                 }
             }
+        }
         }
     }
 }
