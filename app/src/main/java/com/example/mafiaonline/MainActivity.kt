@@ -1,6 +1,7 @@
 package com.example.mafiaonline
 
 import android.os.Bundle
+import androidx.compose.animation.core.animateFloat
 import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
