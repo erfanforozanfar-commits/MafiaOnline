@@ -2060,7 +2060,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                         color = Neon, trackColor = White.copy(alpha = 0.10f)
                     )
                     Spacer(Modifier.height(12.dp))
-                    if (isMember && isHost) {
+                    if (isMember && isHost && room.status == "waiting") {
                         Spacer(Modifier.height(8.dp))
                         MafiaAnimatedButton(
                             onClick = {
@@ -2079,6 +2079,17 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                                 if (room.playerCount < 4) "برای شروع حداقل ۴ بازیکن لازم است" else "شروع بازی مافیا",
                                 color = White, fontWeight = FontWeight.Bold, fontSize = 12.sp
                             )
+                        }
+                    }
+                    if (isMember && room.status == "active") {
+                        Spacer(Modifier.height(8.dp))
+                        MafiaAnimatedButton(
+                            onClick = { onOpenVoiceRoom(room) },
+                            modifier = Modifier.fillMaxWidth().height(46.dp),
+                            shape = RoundedCornerShape(13.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Purple)
+                        ) {
+                            Text("ورود به بازی در حال اجرا", color = White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
