@@ -402,6 +402,15 @@ private fun uploadGalleryPhoto(context: android.content.Context, session: LoginS
 
 private fun fetchPublicGallery(session: LoginSession): List<GalleryPhoto> {
     val doc = firestoreCall("GET", "publicGallery", session.idToken)
+    val profiles = firestoreCall("GET", "publicProfiles", session.idToken)
+    val visibility = profiles.optJSONArray("documents")?.let { rows ->
+        (0 until rows.length()).associate { index ->
+            val row = rows.optJSONObject(index) ?: JSONObject()
+            val uid = row.optString("name", "").substringAfterLast("/")
+            val isPublic = row.optJSONObject("fields")?.optJSONObject("galleryPublic")?.optBoolean("booleanValue", true) ?: true
+            uid to isPublic
+        }
+    } ?: emptyMap()
     val docs = doc.optJSONArray("documents") ?: org.json.JSONArray()
     return (0 until docs.length()).mapNotNull { i ->
         val item = docs.optJSONObject(i) ?: return@mapNotNull null
@@ -409,7 +418,8 @@ private fun fetchPublicGallery(session: LoginSession): List<GalleryPhoto> {
         val uid = f.optJSONObject("uid")?.optString("stringValue", "") ?: ""
         val url = f.optJSONObject("url")?.optString("stringValue", "") ?: ""
         val id = f.optJSONObject("photoId")?.optString("stringValue", "") ?: ""
-        if (uid.isBlank() || url.isBlank()) null else GalleryPhoto(id, uid, url)
+        if (uid.isBlank() || url.isBlank() || (uid != session.uid && visibility[uid] == false)) null
+        else GalleryPhoto(id, uid, url)
     }
 }
 
@@ -2236,6 +2246,8 @@ private fun saveUserPrivacySettings(session: LoginSession, value: UserPrivacySet
         .put("gameNotifications", JSONObject().put("booleanValue", value.gameNotifications))
         .put("updatedAt", JSONObject().put("timestampValue", java.time.Instant.now().toString()))
     firestoreCall("PATCH", "userSettings/${session.uid}", session.idToken, JSONObject().put("fields", fields))
+    val publicFields = JSONObject().put("galleryPublic", JSONObject().put("booleanValue", value.galleryPublic))
+    firestoreCall("PATCH", "publicProfiles/${session.uid}", session.idToken, JSONObject().put("fields", publicFields))
 }
 
 @Composable
