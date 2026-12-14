@@ -591,20 +591,20 @@ fun MafiaApp() {
                             val (route, label, icon) = item
                             val selected = page == route
                             val tileColor by androidx.compose.animation.animateColorAsState(
-                                targetValue = if (selected) Color(0xFF38204F) else Color.Transparent,
+                                targetValue = if (selected) activePageUi.primaryColor().copy(alpha = 0.24f) else Color.Transparent,
                                 label = "nav-tile"
                             )
                             val iconColor by androidx.compose.animation.animateColorAsState(
-                                targetValue = if (selected) Color(0xFFFFE2A0) else Color(0xFFB5A5C5),
+                                targetValue = if (selected) activePageUi.accentColor() else Color(0xFFB5A5C5),
                                 label = "nav-icon"
                             )
                             val labelColor by androidx.compose.animation.animateColorAsState(
-                                targetValue = if (selected) Color(0xFFFFF8E9) else Color(0xFF9D90AA),
+                                targetValue = if (selected) White else Color(0xFF9D90AA),
                                 label = "nav-label"
                             )
                             Column(
                                 modifier = Modifier.weight(1f).fillMaxHeight()
-                                    .clip(RoundedCornerShape(21.dp))
+                                    .clip(RoundedCornerShape(activePageUi.cardRadius.coerceIn(12, 32).dp))
                                     .background(tileColor)
                                     .clickable { page = route }
                                     .animateContentSize()
@@ -651,7 +651,7 @@ fun MafiaApp() {
                                         .height(3.dp)
                                         .clip(RoundedCornerShape(4.dp))
                                         .background(
-                                            if (selected) Color(0xFFFFD477) else Color.Transparent
+                                            if (selected) activePageUi.accentColor() else Color.Transparent
                                         )
                                 )
                             }
@@ -661,15 +661,15 @@ fun MafiaApp() {
             }
         ) { padding ->
             Column(
-                modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)
+                modifier = Modifier.fillMaxSize().background(activePageUi.backgroundColor()).padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                 ) {
-                    Text("MAFIA ONLINE", color = Neon.copy(alpha = 0.78f),
-                        fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(activePageUi.pageTitle.ifBlank { "MAFIA ONLINE" }, color = activePageUi.accentColor().copy(alpha = 0.9f),
+                        fontSize = (11f * activePageUi.textScale).sp, fontWeight = FontWeight.Bold)
                     Surface(
                         modifier = Modifier.size(46.dp).clickable { page = "پروفایل" },
                         shape = androidx.compose.foundation.shape.CircleShape,
