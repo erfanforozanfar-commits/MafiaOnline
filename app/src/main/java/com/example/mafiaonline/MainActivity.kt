@@ -99,6 +99,17 @@ data class UiPageSettings(
     fun cardColorValue(): Color = try { Color(AndroidColor.parseColor(cardColor)) } catch (_: Exception) { SurfaceDark }
 }
 
+data class NavUiSettings(
+    val background: String = "#100B18", val active: String = "#76509A",
+    val activeIcon: String = "#E7B85B", val inactiveIcon: String = "#B5A5C5",
+    val activeText: String = "#FFFFFF", val inactiveText: String = "#9D90AA",
+    val height: Int = 82, val barRadius: Int = 28, val buttonRadius: Int = 12,
+    val iconSize: Int = 24, val labelSize: Int = 9,
+    val showLabels: Boolean = true, val indicator: Boolean = true
+) {
+    fun color(value: String, fallback: Color): Color = try { Color(AndroidColor.parseColor(value)) } catch (_: Exception) { fallback }
+}
+
 data class AppSettings(
     val appName: String = "Mafia Online",
     val primaryColor: String = "#843BE8",
@@ -116,7 +127,8 @@ data class AppSettings(
     val roomsEnabled: Boolean = true,
     val allowRoomCreation: Boolean = true,
     val allowRoomJoining: Boolean = true,
-    val pageUi: Map<String, UiPageSettings> = emptyMap()
+    val pageUi: Map<String, UiPageSettings> = emptyMap(),
+    val navUi: NavUiSettings = NavUiSettings()
 )
 
 private fun readString(fields: JSONObject, key: String, fallback: String): String =
@@ -152,6 +164,19 @@ private fun fetchAppSettings(): AppSettings {
                 backgroundImage = uiString("backgroundImage", "")
             )
         }
+        val navFields = fields.optJSONObject("navUi")?.optJSONObject("mapValue")?.optJSONObject("fields") ?: JSONObject()
+        fun navString(key: String, fallback: String) = readString(navFields, key, fallback)
+        val navUi = NavUiSettings(
+            background = navString("background", "#100B18"), active = navString("active", "#76509A"),
+            activeIcon = navString("activeIcon", "#E7B85B"), inactiveIcon = navString("inactiveIcon", "#B5A5C5"),
+            activeText = navString("activeText", "#FFFFFF"), inactiveText = navString("inactiveText", "#9D90AA"),
+            height = navString("height", "82").toIntOrNull()?.coerceIn(60, 110) ?: 82,
+            barRadius = navString("barRadius", "28").toIntOrNull()?.coerceIn(8, 40) ?: 28,
+            buttonRadius = navString("buttonRadius", "12").toIntOrNull()?.coerceIn(4, 30) ?: 12,
+            iconSize = navString("iconSize", "24").toIntOrNull()?.coerceIn(16, 32) ?: 24,
+            labelSize = navString("labelSize", "9").toIntOrNull()?.coerceIn(7, 14) ?: 9,
+            showLabels = readBoolean(navFields, "showLabels", true), indicator = readBoolean(navFields, "indicator", true)
+        )
         AppSettings(
             appName = readString(fields, "appName", "Mafia Online"),
             primaryColor = readString(fields, "primaryColor", "#843BE8"),
@@ -173,7 +198,8 @@ private fun fetchAppSettings(): AppSettings {
             roomsEnabled = readBoolean(fields, "roomsEnabled", true),
             allowRoomCreation = readBoolean(fields, "allowRoomCreation", true),
             allowRoomJoining = readBoolean(fields, "allowRoomJoining", true),
-            pageUi = pageUi
+            pageUi = pageUi,
+            navUi = navUi
         )
     } finally {
         connection.disconnect()
@@ -567,6 +593,7 @@ fun MafiaApp() {
         else -> "home"
     }
     val activePageUi = settings.pageUi[activePageKey] ?: UiPageSettings()
+    val navUi = settings.navUi
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Scaffold(
             containerColor = activePageUi.backgroundColor(),
@@ -575,14 +602,14 @@ fun MafiaApp() {
                     modifier = Modifier.fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(horizontal = 12.dp, vertical = 8.dp)
-                        .border(1.dp, Color(0xFF654487).copy(alpha = 0.72f), RoundedCornerShape(28.dp)),
-                    color = Color(0xF5100B18),
-                    shape = RoundedCornerShape(28.dp),
+                        .border(1.dp, navUi.color(navUi.active, Color(0xFF654487)).copy(alpha = 0.72f), RoundedCornerShape(navUi.barRadius.dp)),
+                    color = navUi.color(navUi.background, Color(0xF5100B18)),
+                    shape = RoundedCornerShape(navUi.barRadius.dp),
                     shadowElevation = 22.dp
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth()
-                            .height(82.dp)
+                            .height(navUi.height.dp)
                             .padding(horizontal = 7.dp, vertical = 7.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
@@ -591,20 +618,20 @@ fun MafiaApp() {
                             val (route, label, icon) = item
                             val selected = page == route
                             val tileColor by androidx.compose.animation.animateColorAsState(
-                                targetValue = if (selected) activePageUi.primaryColor().copy(alpha = 0.24f) else Color.Transparent,
+                                targetValue = if (selected) navUi.color(navUi.active, activePageUi.primaryColor()).copy(alpha = 0.30f) else Color.Transparent,
                                 label = "nav-tile"
                             )
                             val iconColor by androidx.compose.animation.animateColorAsState(
-                                targetValue = if (selected) activePageUi.accentColor() else Color(0xFFB5A5C5),
+                                targetValue = if (selected) navUi.color(navUi.activeIcon, activePageUi.accentColor()) else navUi.color(navUi.inactiveIcon, Color(0xFFB5A5C5)),
                                 label = "nav-icon"
                             )
                             val labelColor by androidx.compose.animation.animateColorAsState(
-                                targetValue = if (selected) White else Color(0xFF9D90AA),
+                                targetValue = if (selected) navUi.color(navUi.activeText, White) else navUi.color(navUi.inactiveText, Color(0xFF9D90AA)),
                                 label = "nav-label"
                             )
                             Column(
                                 modifier = Modifier.weight(1f).fillMaxHeight()
-                                    .clip(RoundedCornerShape(activePageUi.cardRadius.coerceIn(12, 32).dp))
+                                    .clip(RoundedCornerShape(navUi.buttonRadius.dp))
                                     .background(tileColor)
                                     .clickable { page = route }
                                     .animateContentSize()
@@ -617,7 +644,7 @@ fun MafiaApp() {
                                         .clip(RoundedCornerShape(if (selected) 13.dp else 11.dp))
                                         .background(
                                             if (selected) androidx.compose.ui.graphics.Brush.verticalGradient(
-                                                listOf(Color(0xFF76509A), Color(0xFF4A2A68))
+                                                listOf(navUi.color(navUi.active, Color(0xFF76509A)), navUi.color(navUi.active, Color(0xFF4A2A68)))
                                             ) else androidx.compose.ui.graphics.Brush.verticalGradient(
                                                 listOf(Color.Transparent, Color.Transparent)
                                             )
@@ -633,27 +660,31 @@ fun MafiaApp() {
                                     Text(
                                         icon,
                                         color = iconColor,
-                                        fontSize = if (selected) 23.sp else 20.sp,
+                                        fontSize = (navUi.iconSize + if (selected) 1 else 0).sp,
                                         fontWeight = FontWeight.ExtraBold
                                     )
                                 }
-                                Spacer(Modifier.height(3.dp))
-                                Text(
-                                    label,
-                                    color = labelColor,
-                                    fontSize = if (selected) 10.sp else 9.sp,
-                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
-                                    maxLines = 1
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                Box(
-                                    Modifier.width(if (selected) 22.dp else 4.dp)
-                                        .height(3.dp)
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(
-                                            if (selected) activePageUi.accentColor() else Color.Transparent
-                                        )
-                                )
+                                if (navUi.showLabels) {
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(
+                                        label,
+                                        color = labelColor,
+                                        fontSize = (navUi.labelSize + if (selected) 1 else 0).sp,
+                                        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
+                                        maxLines = 1
+                                    )
+                                }
+                                if (navUi.indicator) {
+                                    Spacer(Modifier.height(4.dp))
+                                    Box(
+                                        Modifier.width(if (selected) 22.dp else 4.dp)
+                                            .height(3.dp)
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(
+                                                if (selected) navUi.color(navUi.activeIcon, activePageUi.accentColor()) else Color.Transparent
+                                            )
+                                    )
+                                }
                             }
                         }
                     }

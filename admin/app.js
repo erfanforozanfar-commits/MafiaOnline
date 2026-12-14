@@ -74,7 +74,16 @@ function syncDesignPreview(){
  document.querySelector("#previewShop").textContent=labels[3]||"فروشگاه";
  document.querySelector("#previewChat").textContent=labels[2]||"چت و دوستان";
 }
-async function loadSettings(){const snapshot=await getDoc(settingsRef);setFormValues(snapshot.exists()?snapshot.data():{});}
+async function loadSettings(){const snapshot=await getDoc(settingsRef);const data=snapshot.exists()?snapshot.data():{};setFormValues(data);readNavUi(data.navUi||{});}
+
+const navUiDefaults={background:"#100B18",active:"#76509A",activeIcon:"#E7B85B",inactiveIcon:"#B5A5C5",activeText:"#FFFFFF",inactiveText:"#9D90AA",height:"82",barRadius:"28",buttonRadius:"12",iconSize:"24",labelSize:"9",showLabels:true,indicator:true};
+function readNavUi(data={}){Object.entries(navUiDefaults).forEach(([key,value])=>{const el=document.querySelector("#navUi"+key[0].toUpperCase()+key.slice(1));if(el){if(el.type==="checkbox")el.checked=data[key]??value;else el.value=data[key]??value;}});syncNavUiPreview();}
+function collectNavUi(){const out={};Object.keys(navUiDefaults).forEach(key=>{const el=document.querySelector("#navUi"+key[0].toUpperCase()+key.slice(1));out[key]=el.type==="checkbox"?el.checked:el.value;});return out;}
+function syncNavUiPreview(){const d=collectNavUi(),root=document.querySelector("#navUiPreview");if(!root)return;root.style.background=d.background;root.style.borderRadius=Number(d.barRadius)+"px";root.querySelectorAll(".nav-ui-preview-item").forEach((el,i)=>{const active=i===0;el.style.borderRadius=Number(d.buttonRadius)+"px";el.style.background=active?d.active+"44":"transparent";el.style.color=active?d.activeText:d.inactiveText;el.querySelector("b").style.color=active?d.activeIcon:d.inactiveIcon;el.querySelector("b").style.fontSize=Number(d.iconSize)+"px";el.querySelector("span").style.display=d.showLabels?"block":"none";el.querySelector("span").style.fontSize=Number(d.labelSize)+"px";el.querySelector("i").style.display=active&&d.indicator?"block":"none";});}
+document.querySelectorAll("#navUiForm input,#navUiForm select").forEach(el=>{el.addEventListener("input",syncNavUiPreview);el.addEventListener("change",syncNavUiPreview);});
+document.querySelector("#navUiReset").addEventListener("click",()=>readNavUi(navUiDefaults));
+document.querySelector("#navUiForm").addEventListener("submit",async event=>{event.preventDefault();const status=document.querySelector("#navUiStatus"),data=collectNavUi();status.textContent="در حال ذخیره...";try{await setDoc(settingsRef,{navUi:data,updatedAt:serverTimestamp()},{merge:true});status.textContent="طراحی نوار اصلی ذخیره شد.";}catch(error){status.textContent="ذخیره ناموفق بود؛ اتصال پنل را بررسی کن.";}});
+
 
 async function loadAdminUsers(){
  const status=document.querySelector("#usersStatus"),body=document.querySelector("#usersTableBody"),q=document.querySelector("#userSearch").value.trim();
