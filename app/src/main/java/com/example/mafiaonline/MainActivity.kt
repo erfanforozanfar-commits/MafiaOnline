@@ -552,7 +552,7 @@ fun MafiaApp() {
                 when (page) {
                     "خانه" -> HomePage(settings) { page = it }
                     "بازی" -> RoomsPage(session!!, context, settings)
-                    "چت" -> ChatPage()
+                    "چت" -> ChatPage(session!!)
                     "فروشگاه" -> ShopPage()
                     "پروفایل" -> ProfilePage(session!!, context) {
                         clearSession(context)
@@ -1330,12 +1330,244 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
 }
 
 
+data class ChatUser(val uid: String, val nickname: String)
+data class ChatConversation(val id: String, val memberIds: List<String>, val title: String, val lastMessage: String, val lastMessageAt: String)
+data class ChatMessage(val id: String, val senderUid: String, val text: String, val createdAt: String)
+
+private fun chatValue(fields: JSONObject, key: String): String =
+    fields.optJSONObject(key)?.optString("stringValue", "") ?: ""
+private fun chatString(value: String) = JSONObject().put("stringValue", value)
+private fun chatTime(value: String) = JSONObject().put("timestampValue", value)
+
+private fun chatCall(method: String, path: String, token: String, body: JSONObject? = null): String {
+    val mask = if (method == "PATCH" && body?.optJSONObject("fields") != null)
+        body.optJSONObject("fields")!!.keys().asSequence().joinToString("&") {
+            "updateMask.fieldPaths=" + java.net.URLEncoder.encode(it, "UTF-8")
+        } + "&" else ""
+    val url = URL("https://firestore.googleapis.com/v1/projects/mafia-online-2b4d6/databases/(default)/documents/" + path + "?" + mask + "key=" + FIREBASE_API_KEY)
+    val c = (url.openConnection() as HttpURLConnection).apply {
+        requestMethod = method; connectTimeout = 15000; readTimeout = 15000
+        setRequestProperty("Authorization", "Bearer " + token)
+        setRequestProperty("Content-Type", "application/json")
+        if (body != null) doOutput = true
+    }
+    return try {
+        if (body != null) c.outputStream.bufferedWriter().use { it.write(body.toString()) }
+        val stream = if (c.responseCode in 200..299) c.inputStream else c.errorStream
+        val result = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
+        if (c.responseCode !in 200..299) throw IllegalStateException("خطای پیام‌رسان: " + result)
+        result
+    } finally { c.disconnect() }
+}
+
+private fun fetchChatUsers(session: LoginSession): List<ChatUser> {
+    val docs = JSONObject(chatCall("GET", "publicProfiles?pageSize=100", session.idToken))
+        .optJSONArray("documents") ?: org.json.JSONArray()
+    return (0 until docs.length()).mapNotNull { i ->
+        val doc = docs.optJSONObject(i) ?: return@mapNotNull null
+        val uid = doc.optString("name").substringAfterLast("/")
+        val nickname = chatValue(doc.optJSONObject("fields") ?: JSONObject(), "nickname")
+        if (uid.isBlank() || uid == session.uid) null else ChatUser(uid, nickname.ifBlank { "کاربر مافیا" })
+    }
+}
+
+private fun fetchChatConversations(session: LoginSession): List<ChatConversation> {
+    val url = URL("https://firestore.googleapis.com/v1/projects/mafia-online-2b4d6/databases/(default)/documents:runQuery?key=" + FIREBASE_API_KEY)
+    val body = JSONObject().put("structuredQuery", JSONObject()
+        .put("from", org.json.JSONArray().put(JSONObject().put("collectionId", "conversations")))
+        .put("where", JSONObject().put("fieldFilter", JSONObject()
+            .put("field", JSONObject().put("fieldPath", "memberIds"))
+            .put("op", "ARRAY_CONTAINS")
+            .put("value", JSONObject().put("stringValue", session.uid))))
+        .put("limit", 50))
+    val c = (url.openConnection() as HttpURLConnection).apply {
+        requestMethod = "POST"; connectTimeout = 15000; readTimeout = 15000; doOutput = true
+        setRequestProperty("Authorization", "Bearer " + session.idToken)
+        setRequestProperty("Content-Type", "application/json")
+    }
+    val raw = try {
+        c.outputStream.bufferedWriter().use { it.write(body.toString()) }
+        val stream = if (c.responseCode in 200..299) c.inputStream else c.errorStream
+        val result = stream?.bufferedReader()?.use { it.readText() } ?: "[]"
+        if (c.responseCode !in 200..299) throw IllegalStateException("دریافت گفتگوها ناموفق بود: " + result)
+        result
+    } finally { c.disconnect() }
+    val rows = org.json.JSONArray(raw)
+    return (0 until rows.length()).mapNotNull { i ->
+        val doc = rows.optJSONObject(i)?.optJSONObject("document") ?: return@mapNotNull null
+        val fields = doc.optJSONObject("fields") ?: JSONObject()
+        val arr = fields.optJSONObject("memberIds")?.optJSONObject("arrayValue")?.optJSONArray("values")
+        val members = if (arr == null) emptyList() else (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("stringValue") }
+        val id = doc.optString("name").substringAfterLast("/")
+        if (id.isBlank()) null else ChatConversation(id, members, chatValue(fields, "title"),
+            chatValue(fields, "lastMessage"), fields.optJSONObject("lastMessageAt")?.optString("timestampValue", "") ?: "")
+    }.sortedByDescending { it.lastMessageAt }
+}
+
+private fun fetchChatMessages(session: LoginSession, id: String): List<ChatMessage> {
+    val docs = JSONObject(chatCall("GET", "conversations/" + id + "/messages?pageSize=100", session.idToken))
+        .optJSONArray("documents") ?: org.json.JSONArray()
+    return (0 until docs.length()).mapNotNull { i ->
+        val doc = docs.optJSONObject(i) ?: return@mapNotNull null
+        val fields = doc.optJSONObject("fields") ?: JSONObject()
+        ChatMessage(doc.optString("name").substringAfterLast("/"), chatValue(fields, "senderUid"),
+            chatValue(fields, "text"), fields.optJSONObject("createdAt")?.optString("timestampValue", "") ?: "")
+    }.sortedBy { it.createdAt }
+}
+
+private fun createChat(session: LoginSession, other: ChatUser): ChatConversation {
+    val found = fetchChatConversations(session).firstOrNull { it.memberIds.size == 2 && other.uid in it.memberIds }
+    if (found != null) return found
+    val id = "direct_" + java.util.UUID.randomUUID().toString().replace("-", "")
+    val now = java.time.Instant.now().toString()
+    val members = org.json.JSONArray().put(JSONObject().put("stringValue", session.uid)).put(JSONObject().put("stringValue", other.uid))
+    val fields = JSONObject().put("type", chatString("direct"))
+        .put("memberIds", JSONObject().put("arrayValue", JSONObject().put("values", members)))
+        .put("createdBy", chatString(session.uid)).put("createdAt", chatTime(now))
+        .put("title", chatString(other.nickname)).put("lastMessage", chatString(""))
+        .put("lastMessageAt", chatTime(now)).put("lastSenderUid", chatString(session.uid))
+    chatCall("PATCH", "conversations/" + id, session.idToken, JSONObject().put("fields", fields))
+    return ChatConversation(id, listOf(session.uid, other.uid), other.nickname, "", now)
+}
+
+private fun sendChat(session: LoginSession, conversation: ChatConversation, message: String) {
+    val clean = message.trim()
+    require(clean.isNotEmpty() && clean.length <= 4000) { "پیام باید بین ۱ تا ۴۰۰۰ نویسه باشد." }
+    val now = java.time.Instant.now().toString()
+    val id = java.util.UUID.randomUUID().toString().replace("-", "")
+    val fields = JSONObject().put("text", chatString(clean)).put("senderUid", chatString(session.uid)).put("createdAt", chatTime(now))
+    chatCall("PATCH", "conversations/" + conversation.id + "/messages/" + id, session.idToken, JSONObject().put("fields", fields))
+    val update = JSONObject().put("lastMessage", chatString(clean.take(2000)))
+        .put("lastMessageAt", chatTime(now)).put("lastSenderUid", chatString(session.uid))
+    chatCall("PATCH", "conversations/" + conversation.id, session.idToken, JSONObject().put("fields", update))
+}
+
 @Composable
-fun ChatPage() {
-    Header("پیام‌ها")
-    GameCard("Sara_Gamer", "سلام! خوبی؟")
-    GameCard("MafiaBoss", "بریم بازی؟")
-    GameCard("KingReza", "آنلاین هستم")
+fun ChatPage(session: LoginSession) {
+    val scope = rememberCoroutineScope()
+    var users by remember(session.uid) { mutableStateOf<List<ChatUser>>(emptyList()) }
+    var conversations by remember(session.uid) { mutableStateOf<List<ChatConversation>>(emptyList()) }
+    var messages by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
+    var active by remember { mutableStateOf<ChatConversation?>(null) }
+    var search by remember { mutableStateOf("") }
+    var draft by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    var showPeople by remember { mutableStateOf(false) }
+
+    LaunchedEffect(session.uid) {
+        busy = true
+        try {
+            val result = withContext(Dispatchers.IO) { Pair(fetchChatUsers(session), fetchChatConversations(session)) }
+            users = result.first; conversations = result.second
+        } catch (e: Exception) { error = e.message ?: "اتصال به پیام‌رسان برقرار نشد." }
+        busy = false
+    }
+    LaunchedEffect(active?.id) {
+        val selected = active ?: return@LaunchedEffect
+        while (true) {
+            try { messages = withContext(Dispatchers.IO) { fetchChatMessages(session, selected.id) }; error = "" }
+            catch (e: Exception) { error = e.message ?: "دریافت پیام‌ها ناموفق بود." }
+            kotlinx.coroutines.delay(4000)
+        }
+    }
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(if (active == null) "پیام‌رسان" else active!!.title.ifBlank { "گفتگو" },
+                    color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                if (active != null) Text("بازگشت", color = Neon, modifier = Modifier.clickable {
+                    active = null; messages = emptyList(); draft = ""; error = ""
+                }.padding(10.dp))
+                else Text("＋", color = Neon, fontSize = 27.sp, modifier = Modifier.clickable {
+                    showPeople = !showPeople; search = ""
+                }.padding(8.dp))
+            }
+            Spacer(Modifier.height(12.dp))
+            if (active == null) {
+                BasicTextField(search, { search = it },
+                    Modifier.fillMaxWidth().background(Color(0xFF1A1324), RoundedCornerShape(18.dp)).padding(15.dp),
+                    textStyle = TextStyle(color = White, fontSize = 14.sp), cursorBrush = SolidColor(Neon),
+                    decorationBox = { inner -> if (search.isEmpty()) Text("جست‌وجوی گفتگو یا کاربر...", color = White.copy(alpha = .45f)); inner() })
+                Spacer(Modifier.height(10.dp))
+                if (showPeople) {
+                    Text("شروع گفتگوی جدید", color = Neon, fontWeight = FontWeight.Bold)
+                    users.filter { it.nickname.contains(search, true) }.forEach { user ->
+                        Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable {
+                            busy = true; error = ""
+                            scope.launch {
+                                try {
+                                    val conversation = withContext(Dispatchers.IO) { createChat(session, user) }
+                                    active = conversation; showPeople = false
+                                    conversations = withContext(Dispatchers.IO) { fetchChatConversations(session) }
+                                } catch (e: Exception) { error = e.message ?: "ساخت گفتگو ناموفق بود." }
+                                busy = false
+                            }
+                        }, colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(18.dp)) {
+                            Text(user.nickname, color = White, modifier = Modifier.padding(16.dp))
+                        }
+                    }
+                    if (users.isEmpty() && !busy) Text("کاربری برای نمایش پیدا نشد.", color = White.copy(alpha = .6f))
+                } else {
+                    conversations.filter { c ->
+                        val title = c.title.ifBlank { users.firstOrNull { it.uid in c.memberIds && it.uid != session.uid }?.nickname ?: "گفتگوی خصوصی" }
+                        title.contains(search, true) || c.lastMessage.contains(search, true)
+                    }.forEach { conversation ->
+                        val title = conversation.title.ifBlank {
+                            users.firstOrNull { it.uid in conversation.memberIds && it.uid != session.uid }?.nickname ?: "گفتگوی خصوصی"
+                        }
+                        Card(Modifier.fillMaxWidth().padding(vertical = 5.dp).clickable { active = conversation },
+                            colors = CardDefaults.cardColors(containerColor = Color(0xCC1B1426)),
+                            shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = .35f))) {
+                            Column(Modifier.fillMaxWidth().padding(15.dp)) {
+                                Text(title, color = White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Spacer(Modifier.height(5.dp))
+                                Text(conversation.lastMessage.ifBlank { "گفتگو را شروع کنید" }, color = White.copy(alpha = .62f), fontSize = 13.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                    if (conversations.isEmpty() && !busy) Text("هنوز گفتگویی نداری؛ برای شروع روی ＋ بزن.", color = White.copy(alpha = .6f), modifier = Modifier.padding(18.dp))
+                }
+            } else {
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    messages.forEach { message ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement =
+                            if (message.senderUid == session.uid) Arrangement.Start else Arrangement.End) {
+                            Card(colors = CardDefaults.cardColors(containerColor =
+                                if (message.senderUid == session.uid) Color(0xFF49236B) else Color(0xFF211A2B)),
+                                shape = RoundedCornerShape(18.dp), modifier = Modifier.widthIn(max = 300.dp).padding(vertical = 4.dp)) {
+                                Text(message.text, color = White, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+                            }
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth().background(Color(0xFF1A1324), RoundedCornerShape(22.dp)).padding(8.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    BasicTextField(draft, { if (it.length <= 4000) draft = it },
+                        Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 9.dp),
+                        textStyle = TextStyle(color = White, fontSize = 14.sp), cursorBrush = SolidColor(Neon),
+                        decorationBox = { inner -> if (draft.isEmpty()) Text("پیام بنویس...", color = White.copy(alpha = .45f)); inner() })
+                    Text("➤", color = Neon, fontSize = 22.sp, modifier = Modifier.clickable {
+                        val selected = active; val outgoing = draft.trim()
+                        if (selected != null && outgoing.isNotEmpty() && !busy) {
+                            busy = true; error = ""; draft = ""
+                            scope.launch {
+                                try {
+                                    withContext(Dispatchers.IO) { sendChat(session, selected, outgoing) }
+                                    messages = withContext(Dispatchers.IO) { fetchChatMessages(session, selected.id) }
+                                    conversations = withContext(Dispatchers.IO) { fetchChatConversations(session) }
+                                } catch (e: Exception) { draft = outgoing; error = e.message ?: "ارسال پیام ناموفق بود." }
+                                busy = false
+                            }
+                        }
+                    }.padding(8.dp))
+                }
+            }
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = Neon)
+            if (error.isNotBlank()) Text(error.take(240), color = Color(0xFFFF8B9B), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+        }
+    }
 }
 
 @Composable
