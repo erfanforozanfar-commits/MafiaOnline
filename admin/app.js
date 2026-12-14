@@ -35,7 +35,12 @@ function setFormValues(data={}) {
  });
  renderNavOrder(data.navOrder||"home,game,chat,shop");
  syncDesignPreview();
- const ui=data.profileUi||{};
+ pageUiSettings=data.pageUi||{};
+ if(!Object.keys(pageUiSettings).length&&data.profileUi)pageUiSettings.profile=data.profileUi;
+ const ui=pageUiSettings[document.querySelector("#uiTargetPage").value]||{};
+ applyUiFormValues(ui);
+}
+function applyUiFormValues(ui={}){
  const uiDefaults={targetPage:"profile",pageTitle:"پروفایل بازیکن",primary:"#843BE8",accent:"#E7B85B",background:"#09070D",cardColor:"#191225",backgroundImage:"",cardRadius:"18",buttonStyle:"gradient",textScale:"1",layout:"cards",showHeader:true,showIdentity:true,showWallet:true,showLevel:true,showGallery:true,showShortcuts:true,showDetails:true,showPrivacy:true,editLabel:"ویرایش پروفایل",galleryLabel:"گالری من",privacyLabel:"تنظیمات و حریم خصوصی",shortcutOrder:"edit,gallery,privacy,wallet"};
  Object.entries(uiDefaults).forEach(([key,value])=>{const el=document.querySelector("#ui"+key[0].toUpperCase()+key.slice(1));if(!el)return;if(el.type==="checkbox")el.checked=ui[key]??value;else el.value=ui[key]??value;});
  syncUiPreview();
@@ -217,6 +222,7 @@ document.querySelector("#previewBannerImage").addEventListener("error",()=>{
 });
 
 
+let pageUiSettings={};
 function collectUiSettings(){
  const keys=["targetPage","pageTitle","primary","accent","background","cardColor","backgroundImage","cardRadius","buttonStyle","textScale","layout","showHeader","showIdentity","showWallet","showLevel","showGallery","showShortcuts","showDetails","showPrivacy","editLabel","galleryLabel","privacyLabel","shortcutOrder"];
  const data={};keys.forEach(key=>{const el=document.querySelector("#ui"+key[0].toUpperCase()+key.slice(1));if(el)data[key]=el.type==="checkbox"?el.checked:el.value.trim();});return data;
@@ -237,13 +243,19 @@ function syncUiPreview(){
  document.querySelector("#uiPreviewLevel").style.color=d.accent;
 }
 document.querySelectorAll("#uiStudioForm input,#uiStudioForm select").forEach(el=>{el.addEventListener("input",syncUiPreview);el.addEventListener("change",syncUiPreview);});
+document.querySelector("#uiTargetPage").addEventListener("change",()=>{
+ const current=collectUiSettings();pageUiSettings[current.targetPage]=current;
+ const next=pageUiSettings[document.querySelector("#uiTargetPage").value]||{};
+ applyUiFormValues(next);
+});
+
 document.querySelector("#uiResetPreview").addEventListener("click",()=>{document.querySelector("#uiStudioForm").reset();syncUiPreview();});
 document.querySelector("#uiStudioForm").addEventListener("submit",async event=>{
  event.preventDefault();const status=document.querySelector("#uiStudioStatus"),data=collectUiSettings();
  for(const key of ["primary","accent","background","cardColor"])if(!/^#[0-9a-fA-F]{6}$/.test(data[key])){status.textContent="کد رنگ "+key+" معتبر نیست.";return;}
  if(data.backgroundImage&&!/^https:\/\//i.test(data.backgroundImage)){status.textContent="آدرس پس‌زمینه باید با https شروع شود.";return;}
  status.textContent="در حال ذخیره تنظیمات رابط کاربری...";
- try{await setDoc(settingsRef,{profileUi:data,updatedAt:serverTimestamp()},{merge:true});status.textContent="تنظیمات رابط کاربری با موفقیت در Firebase ذخیره شد.";}
+ try{pageUiSettings[data.targetPage]=data;await setDoc(settingsRef,{pageUi:pageUiSettings,profileUi:data,updatedAt:serverTimestamp()},{merge:true});status.textContent="طراحی صفحه با موفقیت ذخیره شد.";}
  catch(error){status.textContent="ذخیره ناموفق بود: "+error.message;}
 });
 syncUiPreview();
