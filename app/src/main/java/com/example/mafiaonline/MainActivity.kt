@@ -1543,7 +1543,7 @@ private fun HomePage(settings: AppSettings, session: LoginSession, profile: Mafi
             ?: prefs.getString("firstName_${session.phone}", null)?.takeIf { it.isNotBlank() }
             ?: "بازیکن"
     }
-    val homeUid = session.uid.take(8).uppercase()
+    val homeUid = session.uid
     val gold = Color(0xFFE5BD70)
     val goldLight = Color(0xFFFFE3A0)
     val black = Color(0xFF080706)
@@ -1578,7 +1578,7 @@ private fun HomePage(settings: AppSettings, session: LoginSession, profile: Mafi
                     horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     Column(horizontalAlignment = androidx.compose.ui.Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(homeName, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text("#$homeUid", color = gold.copy(alpha = .82f), fontSize = 11.sp)
+                        Text("UID: $homeUid", color = gold.copy(alpha = .82f), fontSize = 10.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                     Box(Modifier.size(54.dp).background(Color(0xFF21180D), androidx.compose.foundation.shape.CircleShape)
                         .border(2.dp, gold, androidx.compose.foundation.shape.CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) {
