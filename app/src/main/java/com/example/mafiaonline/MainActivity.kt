@@ -770,7 +770,7 @@ fun MafiaApp() {
             Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = Color.Transparent,
-            bottomBar = {
+            bottomBar = if (page == "پروفایل") null else {
                 Surface(
                     modifier = Modifier.fillMaxWidth()
                         .navigationBarsPadding()
@@ -869,7 +869,8 @@ fun MafiaApp() {
             }
         ) { padding ->
             Column(
-                modifier = Modifier.fillMaxSize().background(Color.Transparent).padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)
+                modifier = Modifier.fillMaxSize().background(Color.Transparent).padding(padding)
+                    .then(if (page == "پروفایل") Modifier else Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             ) {
                 if (page == "خانه") {
                     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
@@ -936,7 +937,7 @@ fun MafiaApp() {
                             }
                         }
                     }
-                } else {
+                } else if (page != "پروفایل") {
                     Text(activePageUi.pageTitle.ifBlank { "MAFIA ONLINE" }, color = activePageUi.accentColor().copy(alpha = 0.9f),
                         fontSize = (11f * activePageUi.textScale).sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
@@ -965,7 +966,10 @@ fun MafiaApp() {
                         clearSession(context)
                         session = null
                     }
-                    "تنظیمات" -> UserSettingsPage(session!!) { page = "پروفایل" }
+                    "تنظیمات" -> UserSettingsPage(session!!, onBack = { page = "پروفایل" }, onLogout = {
+                        clearSession(context)
+                        session = null
+                    })
                     }
                 }
             }
@@ -3053,12 +3057,10 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             Row(
-                Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 12.dp, vertical = 7.dp),
+                Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 14.dp, vertical = 9.dp),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
             ) {
-                Surface(Modifier.size(34.dp).clickable { onSettings() }, shape = androidx.compose.foundation.shape.CircleShape, color = Color(0xFFE9E8ED)) {
-                    Box(contentAlignment = androidx.compose.ui.Alignment.Center) { Text("⚙", color = profileText, fontSize = 18.sp) }
-                }
+                Spacer(Modifier.size(34.dp))
                 Spacer(Modifier.weight(1f))
                 Text("پروفایل", color = profileText, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.weight(1f))
@@ -3154,19 +3156,6 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
                             ProfileInfoRow("وضعیت حساب", accountStatus)
                         }
                     }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("گالری عمومی", color = profileText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        Text(if (galleryBusy) "در حال بارگذاری..." else "＋ افزودن عکس",
-                            color = Purple, fontSize = 11.sp, modifier = Modifier.clickable(enabled = !galleryBusy) { galleryPicker.launch("image/*") })
-                    }
-                    if (galleryPhotos.isNotEmpty()) {
-                        Row(Modifier.fillMaxWidth().height(54.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            galleryPhotos.take(4).forEach { GalleryPhotoTile(it) }
-                        }
-                    } else {
-                        Text("هنوز عکسی در گالری ثبت نشده است.", color = profileMuted, fontSize = 10.sp)
-                    }
                 } else {
                     Surface(Modifier.fillMaxWidth().weight(1f), color = profileCard, shape = RoundedCornerShape(14.dp)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
@@ -3177,12 +3166,6 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
                                 color = profileMuted, fontSize = 10.sp, textAlign = TextAlign.Center)
                         }
                     }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text("تنظیمات و حریم خصوصی", color = profileMuted, fontSize = 10.sp,
-                        modifier = Modifier.clickable { onSettings() })
-                    Text("خروج از حساب", color = Color(0xFF9B3434), fontSize = 10.sp,
-                        modifier = Modifier.clickable { onLogout() })
                 }
                 if (profileMessage.isNotBlank()) Text(profileMessage, color = Purple, fontSize = 10.sp)
                 if (walletError.isNotBlank()) Text(walletError, color = Color(0xFF9B3434), fontSize = 9.sp)
@@ -3298,7 +3281,7 @@ private fun saveUserPrivacySettings(session: LoginSession, value: UserPrivacySet
 }
 
 @Composable
-private fun UserSettingsPage(session: LoginSession, onBack: () -> Unit) {
+private fun UserSettingsPage(session: LoginSession, onBack: () -> Unit, onLogout: () -> Unit) {
     var privacy by remember(session.uid) { mutableStateOf(UserPrivacySettings()) }
     var loading by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
@@ -3383,6 +3366,10 @@ private fun UserSettingsPage(session: LoginSession, onBack: () -> Unit) {
         if (message.isNotBlank()) Text(message, color = if (message.contains("ناموفق")) Color(0xFFFF8B9B) else Neon, fontSize = 12.sp)
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
             Text("بازگشت به پروفایل", color = White)
+        }
+        OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF8B9B))) {
+            Text("خروج از حساب")
         }
     }
 }
