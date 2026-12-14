@@ -954,7 +954,7 @@ fun MafiaApp() {
                         page = "اتاق صوتی"
                     }
                     "اتاق صوتی" -> selectedVoiceRoom?.let { room ->
-                        VoiceRoomPage(room, session = session!!, isHost = room.hostUid == session.uid) {
+                        VoiceRoomPage(room, session = session!!, isHost = room.hostUid == session!!.uid) {
                             selectedVoiceRoom = null
                             page = "بازی"
                         }
