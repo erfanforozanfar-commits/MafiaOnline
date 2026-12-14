@@ -2029,8 +2029,6 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
             ProfileInfoRow("تاریخ تولد", birthDate.ifBlank { "تکمیل نشده" })
             Divider(color = White.copy(alpha = 0.08f))
             ProfileInfoRow("شماره موبایل", "+$phone")
-            Divider(color = White.copy(alpha = 0.08f))
-            ProfileInfoRow("شناسه کاربر", session.uid)
             Spacer(Modifier.height(2.dp))
             Button(
                 onClick = { editProfile = true },
