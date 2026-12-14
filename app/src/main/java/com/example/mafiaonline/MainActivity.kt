@@ -583,7 +583,21 @@ fun MafiaApp() {
     var checkingSession by remember { mutableStateOf(true) }
     var page by remember { mutableStateOf("خانه") }
     var settings by remember { mutableStateOf(AppSettings()) }
-    var accent by remember { mutableStateOf(Neon) }\n    var updateAvailable by remember { mutableStateOf<String?>(null) }
+    var accent by remember { mutableStateOf(Neon) }
+    var updateAvailable by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        Thread {
+            val latest = try { fetchLatestAppVersion() } catch (_: Exception) { null }
+            val installed = try {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0"
+            } catch (_: Exception) { "0" }
+            if (latest != null && isNewerVersion(latest, installed)) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post { updateAvailable = latest }
+            }
+        }.start()
+    }
 
     LaunchedEffect(Unit) {
         Thread {
