@@ -121,7 +121,7 @@
             <p class="footnote">تصویر ابتدا فقط به‌صورت پیش‌نمایش نمایش داده می‌شود و خودکار در برنامه منتشر نمی‌شود.</p>
           </section>
 
-          <section class="page" id="page-users"><div class="page-heading"><div><p class="eyebrow">مدیریت حساب‌ها</p><h2>کاربران</h2><p class="muted">اطلاعات واقعی حساب‌های Firebase</p></div><button id="refreshUsersBtn" class="secondary" type="button">بروزرسانی</button></div><div class="panel users-toolbar"><label>جست‌وجوی کاربر<input id="userSearch" type="search" placeholder="نام، نام مستعار، موبایل یا شناسه"></label><span id="usersStatus" class="muted">برای دریافت اطلاعات وارد این بخش شو.</span></div><div class="panel table-panel"><div class="table-scroll"><table class="data-table"><thead><tr><th>نام</th><th>نام مستعار</th><th>موبایل</th><th>سکه</th><th>کد دعوت</th><th>شناسه</th><th>عملیات</th></tr></thead><tbody id="usersTableBody"><tr><td colspan="7">هنوز اطلاعاتی دریافت نشده است.</td></tr></tbody></table></div></div><p class="footnote">در این مرحله مشاهده و جست‌وجوی واقعی فعال است. ویرایش و مسدودسازی پس از ساخت عملیات امن فعال می‌شود.</p></section>
+          <section class="page" id="page-users"><div class="page-heading"><div><p class="eyebrow">مدیریت حساب‌ها</p><h2>کاربران</h2><p class="muted">اطلاعات واقعی حساب‌های Firebase</p></div><button id="refreshUsersBtn" class="secondary" type="button">بروزرسانی</button></div><div class="panel users-toolbar"><label>جست‌وجوی کاربر<input id="userSearch" type="search" placeholder="نام، نام مستعار، موبایل یا شناسه"></label><span id="usersStatus" class="muted">برای دریافت اطلاعات وارد این بخش شو.</span></div><div class="panel table-panel"><div class="table-scroll"><table class="data-table"><thead><tr><th>نام</th><th>نام مستعار</th><th>موبایل</th><th>سکه</th><th>کد دعوت</th><th>شناسه</th><th>عملیات</th></tr></thead><tbody id="usersTableBody"><tr><td colspan="7">هنوز اطلاعاتی دریافت نشده است.</td></tr></tbody></table></div></div><p class="footnote">در ستون «عملیات» می‌توان موجودی سکه هر کاربر را با ثبت دلیل و تأیید مدیر تغییر داد.</p></section>
           <section class="page" id="page-rooms"><div class="placeholder panel"><div class="placeholder-icon">♟</div><h2>اتاق‌ها و بازی</h2><p>مشاهده اتاق‌ها، وضعیت بازی‌ها و رسیدگی به مشکلات مسابقه.</p><span class="status-pill">در انتظار اتصال سرویس بازی</span></div></section>
           <section class="page" id="page-moderators"><div class="placeholder panel"><div class="placeholder-icon">♜</div><h2>مدیریت ناظران</h2><p>افزودن ناظر، تعیین سطح دسترسی و لغو دسترسی‌ها با مجوزهای محدود.</p><span class="status-pill">در انتظار طراحی نقش‌ها و مجوزها</span></div></section>
           <section class="page" id="page-economy"><div class="placeholder panel"><div class="placeholder-icon">◉</div><h2>سکه و VIP</h2><p>مدیریت موجودی، اشتراک VIP و ثبت امن تغییرات اعتبار کاربران.</p><span class="status-pill">در انتظار ساخت تراکنش امن</span></div></section>
@@ -143,6 +143,6 @@
       if (box) box.textContent = "خطای اتصال پنل: " + String(event.reason || "خطای ناشناخته");
     });
   </script>
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=coins-20261214-2"></script>
 </body>
 </html>
