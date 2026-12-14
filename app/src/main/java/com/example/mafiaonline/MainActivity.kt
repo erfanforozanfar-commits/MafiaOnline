@@ -469,7 +469,8 @@ fun MafiaApp() {
             bottomBar = {
                 Surface(
                     modifier = Modifier.fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
                         .border(1.dp, Color(0xFF30213F), RoundedCornerShape(22.dp)),
                     color = Color(0xF5100C16),
                     shape = RoundedCornerShape(22.dp),
