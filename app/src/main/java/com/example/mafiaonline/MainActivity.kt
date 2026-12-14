@@ -838,7 +838,7 @@ fun MafiaApp() {
                                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                             ) {
                                 Surface(
-                                    modifier = Modifier.size(42.dp).clickable { page = "پروفایل" },
+                                    modifier = Modifier.size(42.dp).offset(y = (-5).dp).clickable { page = "پروفایل" },
                                     shape = androidx.compose.foundation.shape.CircleShape,
                                     color = Color(0xAA2B1B3B),
                                     border = androidx.compose.foundation.BorderStroke(1.5.dp, Gold.copy(alpha = 0.9f)),
@@ -876,7 +876,7 @@ fun MafiaApp() {
                             }
                         }
                     }
-                } else {
+                } else if (page == "چت") {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -885,7 +885,7 @@ fun MafiaApp() {
                         Text(activePageUi.pageTitle.ifBlank { "MAFIA ONLINE" }, color = activePageUi.accentColor().copy(alpha = 0.9f),
                             fontSize = (11f * activePageUi.textScale).sp, fontWeight = FontWeight.Bold)
                         Surface(
-                            modifier = Modifier.size(46.dp).clickable { page = "پروفایل" },
+                            modifier = Modifier.size(46.dp).offset(y = (-5).dp).clickable { page = "پروفایل" },
                             shape = androidx.compose.foundation.shape.CircleShape,
                             color = Color(0xAA8B45C5),
                             border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.8f)),
@@ -900,6 +900,10 @@ fun MafiaApp() {
                             }
                         }
                     }
+                } else {
+                    Text(activePageUi.pageTitle.ifBlank { "MAFIA ONLINE" }, color = activePageUi.accentColor().copy(alpha = 0.9f),
+                        fontSize = (11f * activePageUi.textScale).sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
                 }
                 when (page) {
                     "خانه" -> HomePage(settings, session!!) { page = it }
