@@ -1421,12 +1421,12 @@ private fun PremiumHomeIcon(color: Color) {
     }
 }
 
-private val LobbyBackground = Color(0xFF07131D)
-private val LobbyPanel = Color(0xFF102634)
-private val LobbyPanelAlt = Color(0xFF163747)
-private val LobbyTeal = Color(0xFF20D5D0)
-private val LobbyBlue = Color(0xFF138DB5)
-private val LobbySilver = Color(0xFFD4E0E8)
+private val LobbyBackground = Color(0xFF080706)
+private val LobbyPanel = Color(0xE8171412)
+private val LobbyPanelAlt = Color(0xFF30231A)
+private val LobbyTeal = Color(0xFFD8AE58)
+private val LobbyBlue = Color(0xFF6D1B20)
+private val LobbySilver = Color(0xFFF0E6D8)
 
 @Composable
 private fun LobbyActionTile(title: String, subtitle: String, symbol: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
@@ -1532,7 +1532,7 @@ fun HomePage(settings: AppSettings, session: LoginSession, avatar: androidx.comp
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val leftRailWidth = if (maxWidth < 350.dp) 70.dp else 82.dp
                 val rightRailWidth = if (maxWidth < 350.dp) 74.dp else 86.dp
-                val heroHeight = if (maxWidth < 350.dp) 300.dp else 340.dp
+                val heroHeight = if (maxWidth < 350.dp) 390.dp else 455.dp
                 Row(Modifier.fillMaxWidth().height(heroHeight), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 Column(Modifier.width(leftRailWidth), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     sideButton("تنظیمات", "⚙", "تنظیمات", Color(0xFF64B9E8))
@@ -1542,18 +1542,23 @@ fun HomePage(settings: AppSettings, session: LoginSession, avatar: androidx.comp
                 }
                 Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(22.dp))
                     .background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(Color(0xFF132B3A), Color(0xFF07131D), Color(0xFF0B1924)))),
+                        listOf(Color(0xFF241711), Color(0xFF080706), Color(0xFF130D0B)))),
                     contentAlignment = androidx.compose.ui.Alignment.Center) {
-                    Box(Modifier.fillMaxWidth(0.82f).fillMaxHeight(0.83f).align(androidx.compose.ui.Alignment.Center)
-                        .clip(RoundedCornerShape(100.dp)).background(LobbyTeal.copy(alpha = 0.045f)))
+                    Box(Modifier.fillMaxWidth(0.88f).fillMaxHeight(0.88f).align(androidx.compose.ui.Alignment.Center)
+                        .clip(RoundedCornerShape(150.dp))
+                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(Color(0xFF5A301B).copy(alpha = 0.25f), Color(0xFF120B08).copy(alpha = 0.2f), Color(0xFF000000).copy(alpha = 0.6f))))
+                        .border(1.dp, Color(0xFFD6A94E).copy(alpha = 0.25f), RoundedCornerShape(150.dp)))
                     Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center) {
-                        Text("♛", color = Color(0xFFD4B36A), fontSize = 55.sp)
-                        Text("🎭", fontSize = 72.sp)
-                        Text("MAFIA", color = LobbyTeal, fontSize = 16.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
-                        Text("شبِ رازها", color = LobbySilver.copy(alpha = 0.78f), fontSize = 11.sp)
+                        Text("♛", color = Color(0xFFE5BD69), fontSize = 58.sp)
+                        Text("🎭", fontSize = 82.sp)
+                        Text("THE MAFIA", color = Color(0xFFE6C47A), fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                        Text("شبِ رازها • شهرِ سایه‌ها", color = LobbySilver.copy(alpha = 0.88f), fontSize = 12.sp)
+                        Spacer(Modifier.height(18.dp))
+                        Text("♠     ◆     ♣", color = Color(0xFFB88C48), fontSize = 20.sp)
                     }
-                    Text("M A F I A   O N L I N E", color = LobbyTeal.copy(alpha = 0.58f), fontSize = 8.sp,
+                    Text("M A F I A   O N L I N E", color = Color(0xFFE0B75D).copy(alpha = 0.72f), fontSize = 8.sp,
                         modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = 10.dp))
                 }
                 Column(Modifier.width(rightRailWidth), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1565,14 +1570,14 @@ fun HomePage(settings: AppSettings, session: LoginSession, avatar: androidx.comp
                 }
             }
             Card(onClick = { onNavigate("انتخاب بازی") }, modifier = Modifier.fillMaxWidth().height(72.dp),
-                shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF092C43)),
-                border = androidx.compose.foundation.BorderStroke(2.dp, LobbyTeal),
+                shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF351014)),
+                border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFFE2B75F)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 9.dp)) {
                 Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(
-                    listOf(Color(0xFF123C56), Color(0xFF0C2334), Color(0xFF123C56)))),
+                    listOf(Color(0xFF7B2024), Color(0xFF300D11), Color(0xFF7B2024)))),
                     contentAlignment = androidx.compose.ui.Alignment.Center) {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text("✦", color = Color(0xFFE4BD66), fontSize = 20.sp)
+                        Text("♛", color = Color(0xFFFFD978), fontSize = 22.sp)
                         Text("شروع بازی", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
                         Text("❯", color = LobbyTeal, fontSize = 23.sp, fontWeight = FontWeight.Black)
                     }
