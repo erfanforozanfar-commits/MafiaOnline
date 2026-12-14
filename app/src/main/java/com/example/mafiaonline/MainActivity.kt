@@ -2784,135 +2784,23 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
         }
         val shownAvatar = avatar ?: cloudAvatar
 
-        // Premium gaming identity card
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
-            color = Color(0xFF171020),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = 0.55f)),
-            shadowElevation = 12.dp
-        ) {
-            Box(
-                modifier = Modifier
-                    .background(
-                        brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                            colors = listOf(Color(0xFF392052), Color(0xFF171020), Color(0xFF10101C))
-                        )
-                    )
-                    .padding(18.dp)
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Box {
-                            if (shownAvatar != null) {
-                                Image(
-                                    bitmap = shownAvatar,
-                                    contentDescription = "تصویر پروفایل",
-                                    modifier = Modifier
-                                        .size(92.dp)
-                                        .clip(androidx.compose.foundation.shape.CircleShape)
-                                        .border(3.dp, Gold, androidx.compose.foundation.shape.CircleShape),
-                                    contentScale = ContentScale.Crop
-                                )
-                            } else {
-                                Box(
-                                    modifier = Modifier
-                                        .size(92.dp)
-                                        .background(Color(0xFF2C1D3D), androidx.compose.foundation.shape.CircleShape)
-                                        .border(3.dp, Gold, androidx.compose.foundation.shape.CircleShape),
-                                    contentAlignment = androidx.compose.ui.Alignment.Center
-                                ) { Text("♟", color = Gold, fontSize = 42.sp) }
-                            }
-                            Surface(
-                                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomEnd),
-                                shape = androidx.compose.foundation.shape.CircleShape,
-                                color = Color(0xFF42C982),
-                                border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFF171020))
-                            ) { Box(Modifier.size(15.dp)) }
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(
-                                nickname.ifBlank { "بازیکن مافیا" },
-                                color = White,
-                                fontSize = 21.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                maxLines = 1
-                            )
-                            Text(
-                                "@${usernameForUid(session.uid)}",
-                                color = Neon,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Surface(
-                                shape = RoundedCornerShape(50.dp),
-                                color = Gold.copy(alpha = 0.14f),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = 0.5f))
-                            ) {
-                                Text(
-                                    "♛  بازیکن سطح ۱",
-                                    color = Gold,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
-                        }
-                    }
-                    Text(
-                        "نقش موردعلاقه: $favoriteRole",
-                        color = Neon.copy(alpha = 0.92f),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(9.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f).background(Color.White.copy(alpha = 0.07f), RoundedCornerShape(15.dp)).padding(11.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text("موجودی کیف پول", color = White.copy(alpha = 0.65f), fontSize = 10.sp)
-                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                CoinMark(20.dp)
-                                Text("$walletBalance", color = Gold, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
-                            }
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f).background(Color.White.copy(alpha = 0.07f), RoundedCornerShape(15.dp)).padding(11.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text("شناسه بازیکن", color = White.copy(alpha = 0.65f), fontSize = 10.sp)
-                            Text(session.uid.take(10).uppercase(), color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MafiaAnimatedButton(
-                            onClick = { photoPicker.launch(arrayOf("image/*")) },
-                            enabled = !uploadingPhoto,
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(13.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Purple)
-                        ) {
-                            if (uploadingPhoto) CircularProgressIndicator(Modifier.size(16.dp), color = White, strokeWidth = 2.dp)
-                            else Text("تغییر عکس", fontSize = 12.sp)
-                        }
-                        OutlinedButton(
-                            onClick = { editProfile = true },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(13.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = 0.75f)),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold)
-                        ) { Text("ویرایش پروفایل", fontSize = 12.sp) }
-                    }
-                }
-            }
-        }
+        MafiaPlayerIdentityEngine(
+            avatar = shownAvatar,
+            firstName = firstName,
+            lastName = lastName,
+            nickname = nickname,
+            username = usernameForUid(session.uid),
+            uid = session.uid,
+            bio = bio,
+            favoriteRole = favoriteRole,
+            completionPercent = MafiaUserProfileEngine.completionPercent(
+                firstName, lastName, nickname, birthDate, bio,
+                !photoUri.isNullOrBlank() || !avatarUrl.isNullOrBlank()
+            ),
+            uploadingPhoto = uploadingPhoto,
+            onChangePhoto = { photoPicker.launch(arrayOf("image/*")) },
+            onEditProfile = { editProfile = true }
+        )
         val profileCompletion = MafiaUserProfileEngine.completionPercent(
             firstName, lastName, nickname, birthDate, bio,
             !photoUri.isNullOrBlank() || !avatarUrl.isNullOrBlank()
