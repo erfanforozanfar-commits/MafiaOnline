@@ -125,12 +125,55 @@ function renderNavOrder(value){
  });
 }
 
+
+async function storeRequest(path,method="GET",body=null){
+ const token=await currentUser.getIdToken();
+ const response=await fetch("https://mafia-online-ai.erfanforozanfar.workers.dev"+path,{method,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
+ const data=await response.json();if(!response.ok)throw new Error(data.error||"درخواست فروشگاه ناموفق بود.");return data;
+}
+function resetStoreForm(){
+ document.querySelector("#storeProductForm").reset();document.querySelector("#storeProductId").value="";
+ document.querySelector("#storeProductIcon").value="🎁";document.querySelector("#storeProductActive").checked=true;
+ document.querySelector("#storeEditorTitle").textContent="افزودن محصول جدید";document.querySelector("#saveStoreProductBtn").textContent="ذخیره محصول";
+}
+function editStoreProduct(p){
+ document.querySelector("#storeProductId").value=p.id;document.querySelector("#storeProductName").value=p.name;
+ document.querySelector("#storeProductCategory").value=p.category;document.querySelector("#storeProductPrice").value=p.priceCoins;
+ document.querySelector("#storeProductIcon").value=p.icon;document.querySelector("#storeProductDescription").value=p.description;
+ document.querySelector("#storeProductImage").value=p.imageUrl;document.querySelector("#storeProductActive").checked=p.active;
+ document.querySelector("#storeEditorTitle").textContent="ویرایش محصول";document.querySelector("#saveStoreProductBtn").textContent="ذخیره تغییرات";
+ document.querySelector("#page-store").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function loadStoreAdmin(){
+ const status=document.querySelector("#storeProductStatus"),productsBody=document.querySelector("#storeProductsBody"),purchasesBody=document.querySelector("#storePurchasesBody");
+ status.textContent="در حال دریافت اطلاعات فروشگاه...";
+ try{
+  const [pd,od]=await Promise.all([storeRequest("/admin/store/products"),storeRequest("/admin/store/purchases")]);
+  productsBody.replaceChildren();
+  if(!pd.products.length)productsBody.innerHTML='<tr><td colspan="5">هنوز محصولی ثبت نشده است.</td></tr>';
+  pd.products.forEach(p=>{
+   const tr=document.createElement("tr");
+   [p.icon+" "+p.name,p.category,String(p.priceCoins)+" سکه",p.active?"فعال":"غیرفعال"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});
+   const td=document.createElement("td"),edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="ویرایش";edit.addEventListener("click",()=>editStoreProduct(p));td.appendChild(edit);
+   if(p.active){const off=document.createElement("button");off.type="button";off.className="user-coin-btn";off.textContent="غیرفعال";off.addEventListener("click",async()=>{if(!confirm("این محصول از فروشگاه پنهان شود؟"))return;try{await storeRequest("/admin/store/products/"+encodeURIComponent(p.id),"DELETE");await loadStoreAdmin();}catch(e){status.textContent="خطا: "+e.message;}});td.appendChild(off);}
+   tr.appendChild(td);productsBody.appendChild(tr);
+  });
+  purchasesBody.replaceChildren();
+  if(!od.purchases.length)purchasesBody.innerHTML='<tr><td colspan="5">هنوز خریدی ثبت نشده است.</td></tr>';
+  od.purchases.forEach(p=>{const tr=document.createElement("tr");[p.productName,p.uid,String(p.priceCoins)+" سکه",p.createdAt?new Date(p.createdAt).toLocaleString("fa-IR"):"—",p.status==="completed"?"موفق":"—"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});purchasesBody.appendChild(tr);});
+  status.textContent="محصولات و سوابق خرید بروزرسانی شدند.";
+ }catch(e){status.textContent="خطا در دریافت فروشگاه: "+e.message;}
+}
+
 function openPage(name){
  document.querySelectorAll(".page").forEach(page=>page.classList.toggle("active",page.id==="page-"+name));
  document.querySelectorAll(".nav-item").forEach(button=>button.classList.toggle("active",button.dataset.page===name));
 }
-document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{openPage(button.dataset.page);if(button.dataset.page==="users")loadAdminUsers();}));
+document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{openPage(button.dataset.page);if(button.dataset.page==="users")loadAdminUsers();if(button.dataset.page==="store")loadStoreAdmin();}));
 document.querySelector("#refreshUsersBtn").addEventListener("click",loadAdminUsers);
+ document.querySelector("#refreshStoreBtn").addEventListener("click",loadStoreAdmin);
+ document.querySelector("#cancelStoreEditBtn").addEventListener("click",resetStoreForm);
+ document.querySelector("#storeProductForm").addEventListener("submit",async event=>{event.preventDefault();const status=document.querySelector("#storeProductStatus"),id=document.querySelector("#storeProductId").value;const priceCoins=Number(document.querySelector("#storeProductPrice").value);if(!Number.isSafeInteger(priceCoins)||priceCoins<1){status.textContent="قیمت سکه معتبر نیست.";return;}const body={name:document.querySelector("#storeProductName").value.trim(),category:document.querySelector("#storeProductCategory").value,priceCoins,icon:document.querySelector("#storeProductIcon").value.trim()||"🎁",description:document.querySelector("#storeProductDescription").value.trim(),imageUrl:document.querySelector("#storeProductImage").value.trim(),active:document.querySelector("#storeProductActive").checked};status.textContent="در حال ذخیره محصول...";try{await storeRequest(id?"/admin/store/products/"+encodeURIComponent(id):"/admin/store/products",id?"PATCH":"POST",body);status.textContent="محصول با موفقیت ذخیره شد.";resetStoreForm();await loadStoreAdmin();}catch(e){status.textContent="ذخیره ناموفق بود: "+e.message;}});
 let usersSearchTimer;
 document.querySelector("#userSearch").addEventListener("input",()=>{clearTimeout(usersSearchTimer);usersSearchTimer=setTimeout(loadAdminUsers,350);});
 document.querySelectorAll("[data-goto]").forEach(button=>button.addEventListener("click",()=>openPage(button.dataset.goto)));
