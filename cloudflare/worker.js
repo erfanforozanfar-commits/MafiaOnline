@@ -312,13 +312,112 @@ async function adminUsersApi(request,env,origin,url){
  return response({users:filtered,total:users.length,filtered:filtered.length},200,origin);
 }
 
+
+async function verifiedUid(request) {
+  const h=request.headers.get("Authorization")||"", token=h.startsWith("Bearer ")?h.slice(7):"";
+  if(!token) throw Object.assign(new Error("ورود کاربر لازم است."),{status:401});
+  const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+FIREBASE_API_KEY,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({idToken:token})});
+  if(!r.ok) throw Object.assign(new Error("نشست کاربر معتبر نیست؛ دوباره وارد شوید."),{status:401});
+  const d=await r.json(),uid=d.users?.[0]?.localId;
+  if(!uid) throw Object.assign(new Error("حساب کاربری پیدا نشد."),{status:401});
+  return uid;
+}
+function storeProductJson(doc){
+ const f=doc.fields||{};
+ return {id:doc.name.split("/").pop(),name:f.name?.stringValue||"",description:f.description?.stringValue||"",
+  category:f.category?.stringValue||"other",icon:f.icon?.stringValue||"🎁",
+  priceCoins:Number(f.priceCoins?.integerValue||0),active:f.active?.booleanValue??true,
+  imageUrl:f.imageUrl?.stringValue||""};
+}
+function storeProductFields(input){
+ const name=typeof input.name==="string"?input.name.trim().slice(0,60):"";
+ const description=typeof input.description==="string"?input.description.trim().slice(0,240):"";
+ const category=["avatar","frame","sticker","vip","other"].includes(input.category)?input.category:"other";
+ const icon=typeof input.icon==="string"?input.icon.trim().slice(0,8):"🎁";
+ const priceCoins=Number(input.priceCoins);
+ const active=input.active!==false;
+ const imageUrl=typeof input.imageUrl==="string"?input.imageUrl.trim().slice(0,500):"";
+ if(!name||!Number.isSafeInteger(priceCoins)||priceCoins<1||priceCoins>10000000)throw Object.assign(new Error("نام محصول و قیمت معتبر (۱ تا ۱۰٬۰۰۰٬۰۰۰ سکه) الزامی است."),{status:400});
+ if(imageUrl&&!/^https:\/\/.+/i.test(imageUrl))throw Object.assign(new Error("آدرس تصویر باید با https شروع شود."),{status:400});
+ return {name:{stringValue:name},description:{stringValue:description},category:{stringValue:category},icon:{stringValue:icon||"🎁"},
+  priceCoins:{integerValue:String(priceCoins)},active:{booleanValue:active},imageUrl:{stringValue:imageUrl}};
+}
+async function storeApi(request,env,origin,url){
+ const uid=await verifiedUid(request),token=await googleAccessToken(env);
+ const base="https://firestore.googleapis.com/v1/projects/"+FIREBASE_PROJECT_ID+"/databases/(default)/documents";
+ if(url.pathname==="/store/catalog"&&request.method==="GET"){
+  const r=await fetch(base+"/storeProducts?pageSize=100",{headers:{authorization:"Bearer "+token}});
+  const d=await r.json();if(!r.ok)throw new Error(d.error?.message||"دریافت فروشگاه ناموفق بود.");
+  const products=(d.documents||[]).map(storeProductJson).filter(p=>p.active).sort((a,b)=>a.priceCoins-b.priceCoins);
+  return response({success:true,products},200,origin);
+ }
+ if(url.pathname.startsWith("/store/purchase/")&&request.method==="POST"){
+  const id=url.pathname.split("/").pop();
+  if(!/^[A-Za-z0-9_-]{1,80}$/.test(id))throw Object.assign(new Error("شناسه محصول معتبر نیست."),{status:400});
+  const [product,user]=await Promise.all([adminFirestoreGet(token,"storeProducts/"+id),adminFirestoreGet(token,"users/"+uid)]);
+  if(!product||product.fields?.active?.booleanValue!==true)throw Object.assign(new Error("این محصول دیگر در دسترس نیست."),{status:404});
+  if(!user)throw Object.assign(new Error("پروفایل کاربر پیدا نشد."),{status:404});
+  const p=storeProductJson(product),balance=Number(user.fields?.coins?.integerValue||0);
+  if(!Number.isSafeInteger(p.priceCoins)||p.priceCoins<1)throw Object.assign(new Error("قیمت محصول معتبر نیست."),{status:409});
+  if(balance<p.priceCoins)throw Object.assign(new Error("موجودی سکه شما برای خرید این محصول کافی نیست."),{status:409});
+  const next=balance-p.priceCoins,purchaseId=crypto.randomUUID().replace(/-/g,""),now=new Date().toISOString();
+  const commit=await fetch(base+":commit",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({writes:[
+   {update:{name:base+"/users/"+uid,fields:{coins:{integerValue:String(next)}}},updateMask:{fieldPaths:["coins"]},currentDocument:{updateTime:user.updateTime}},
+   {update:{name:base+"/storePurchases/"+purchaseId,fields:{purchaseId:{stringValue:purchaseId},uid:{stringValue:uid},productId:{stringValue:id},productName:{stringValue:p.name},priceCoins:{integerValue:String(p.priceCoins)},createdAt:{timestampValue:now},status:{stringValue:"completed"}}},currentDocument:{exists:false}}
+  ]})});
+  const result=await commit.json();
+  if(!commit.ok)throw Object.assign(new Error(result.error?.message||"خرید ثبت نشد؛ موجودی را تازه کنید و دوباره تلاش کنید."),{status:commit.status===409?409:500});
+  return response({success:true,purchaseId,coins:next,product:p},200,origin);
+ }
+ if(url.pathname==="/store/my-purchases"&&request.method==="GET"){
+  const r=await fetch(base+"/storePurchases?pageSize=100",{headers:{authorization:"Bearer "+token}});
+  const d=await r.json();if(!r.ok)throw new Error(d.error?.message||"دریافت سوابق خرید ناموفق بود.");
+  const purchases=(d.documents||[]).map(doc=>{const f=doc.fields||{};return {id:doc.name.split("/").pop(),uid:f.uid?.stringValue||"",productName:f.productName?.stringValue||"",priceCoins:Number(f.priceCoins?.integerValue||0),createdAt:f.createdAt?.timestampValue||"",status:f.status?.stringValue||""};}).filter(p=>p.uid===uid).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+  return response({success:true,purchases},200,origin);
+ }
+ throw Object.assign(new Error("مسیر فروشگاه پیدا نشد."),{status:404});
+}
+async function adminStoreApi(request,env,origin,url){
+ await adminAuthenticatedUid(request);
+ const token=await googleAccessToken(env),base="https://firestore.googleapis.com/v1/projects/"+FIREBASE_PROJECT_ID+"/databases/(default)/documents";
+ const parts=url.pathname.split("/").filter(Boolean);
+ if(parts.length===2&&parts[1]==="products"&&request.method==="GET"){
+  const r=await fetch(base+"/storeProducts?pageSize=100",{headers:{authorization:"Bearer "+token}});
+  const d=await r.json();if(!r.ok)throw new Error(d.error?.message||"دریافت محصولات ناموفق بود.");
+  return response({products:(d.documents||[]).map(storeProductJson)},200,origin);
+ }
+ if(parts.length===2&&parts[1]==="products"&&request.method==="POST"){
+  const input=await request.json(),fields=storeProductFields(input),id=crypto.randomUUID().replace(/-/g,"").slice(0,20);
+  fields.createdAt={timestampValue:new Date().toISOString()};
+  const r=await fetch(base+"/storeProducts?documentId="+id,{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields})});
+  const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error?.message||"ساخت محصول ناموفق بود."),{status:400});
+  return response({success:true,product:storeProductJson(d)},201,origin);
+ }
+ if(parts.length===3&&parts[1]==="products"&&["PATCH","DELETE"].includes(request.method)){
+  const id=parts[2];if(!/^[A-Za-z0-9_-]{1,80}$/.test(id))throw Object.assign(new Error("شناسه محصول معتبر نیست."),{status:400});
+  const current=await adminFirestoreGet(token,"storeProducts/"+id);if(!current)throw Object.assign(new Error("محصول پیدا نشد."),{status:404});
+  const fields=request.method==="DELETE"?{active:{booleanValue:false}}:storeProductFields(await request.json());
+  const fieldPaths=Object.keys(fields);
+  const r=await fetch(base+"/storeProducts/"+id+"?"+fieldPaths.map(k=>"updateMask.fieldPaths="+encodeURIComponent(k)).join("&"),{method:"PATCH",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields})});
+  const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error?.message||"ذخیره محصول ناموفق بود."),{status:400});
+  return response({success:true,product:storeProductJson(d)},200,origin);
+ }
+ if(parts.length===2&&parts[1]==="purchases"&&request.method==="GET"){
+  const r=await fetch(base+"/storePurchases?pageSize=100",{headers:{authorization:"Bearer "+token}});
+  const d=await r.json();if(!r.ok)throw new Error(d.error?.message||"دریافت خریدها ناموفق بود.");
+  const purchases=(d.documents||[]).map(doc=>{const f=doc.fields||{};return {id:doc.name.split("/").pop(),uid:f.uid?.stringValue||"",productName:f.productName?.stringValue||"",priceCoins:Number(f.priceCoins?.integerValue||0),createdAt:f.createdAt?.timestampValue||"",status:f.status?.stringValue||""};}).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+  return response({purchases},200,origin);
+ }
+ throw Object.assign(new Error("مسیر مدیریت فروشگاه پیدا نشد."),{status:404});
+}
+
 function response(body, status, origin) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": origin || ALLOWED_ORIGIN,
-      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
       "access-control-allow-headers": "Authorization, Content-Type",
       "vary": "Origin",
       "cache-control": "no-store"
@@ -338,7 +437,7 @@ export default {
         status: 204,
         headers: {
           "access-control-allow-origin": ALLOWED_ORIGIN,
-          "access-control-allow-methods": "GET, POST, OPTIONS",
+          "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
           "access-control-allow-headers": "Authorization, Content-Type",
           "access-control-max-age": "86400",
           "vary": "Origin"
@@ -348,6 +447,8 @@ export default {
 
     const url = new URL(request.url);
     if (url.pathname === "/admin/users" || url.pathname.startsWith("/admin/users/")) { try { return await adminUsersApi(request, env, ALLOWED_ORIGIN, url); } catch (error) { return response({ error: error.message || "خطای مدیریت کاربران." }, error.status || 500, ALLOWED_ORIGIN); } }
+    if (url.pathname.startsWith("/admin/store/")) { try { return await adminStoreApi(request, env, ALLOWED_ORIGIN, url); } catch (error) { return response({ error: error.message || "خطای مدیریت فروشگاه." }, error.status || 500, ALLOWED_ORIGIN); } }
+    if (url.pathname.startsWith("/store/")) { try { return await storeApi(request, env, ALLOWED_ORIGIN, url); } catch (error) { return response({ error: error.message || "خطای فروشگاه." }, error.status || 500, ALLOWED_ORIGIN); } }
     if (url.pathname === "/referral/redeem" && request.method === "POST") {
       try { return await redeemReferral(request, env, ALLOWED_ORIGIN); }
       catch (error) { return response({ error: error.message || "خطا در ثبت دعوت." }, 500, ALLOWED_ORIGIN); }
