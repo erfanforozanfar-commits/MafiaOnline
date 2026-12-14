@@ -93,10 +93,10 @@ private fun CoinMark(size: androidx.compose.ui.unit.Dp = 24.dp) {
 
 data class UiPageSettings(
     val pageTitle: String = "",
-    val primary: String = "#843BE8",
-    val accent: String = "#E7B85B",
-    val background: String = "#09070D",
-    val cardColor: String = "#191225",
+    val primary: String = "#7C3AED",
+    val accent: String = "#A78BFA",
+    val background: String = "#F7F5FC",
+    val cardColor: String = "#FFFFFF",
     val cardRadius: Int = 18,
     val buttonStyle: String = "gradient",
     val textScale: Float = 1f,
@@ -109,9 +109,9 @@ data class UiPageSettings(
 }
 
 data class NavUiSettings(
-    val background: String = "#100B18", val active: String = "#76509A",
-    val activeIcon: String = "#E7B85B", val inactiveIcon: String = "#B5A5C5",
-    val activeText: String = "#FFFFFF", val inactiveText: String = "#9D90AA",
+    val background: String = "#FFFFFF", val active: String = "#EEE7FF",
+    val activeIcon: String = "#6D28D9", val inactiveIcon: String = "#8B8497",
+    val activeText: String = "#5B21B6", val inactiveText: String = "#777180",
     val height: Int = 82, val barRadius: Int = 28, val buttonRadius: Int = 12,
     val iconSize: Int = 24, val labelSize: Int = 9,
     val showLabels: Boolean = true, val indicator: Boolean = true
@@ -121,7 +121,7 @@ data class NavUiSettings(
 
 data class AppSettings(
     val appName: String = "Mafia Online",
-    val primaryColor: String = "#843BE8",
+    val primaryColor: String = "#7C3AED",
     val announcement: String = "به دنیای مافیا خوش آمدی!",
     val showShop: Boolean = true,
     val showChat: Boolean = true,
@@ -198,9 +198,9 @@ private fun fetchAppSettings(): AppSettings {
         val navFields = fields.optJSONObject("navUi")?.optJSONObject("mapValue")?.optJSONObject("fields") ?: JSONObject()
         fun navString(key: String, fallback: String) = readString(navFields, key, fallback)
         val navUi = NavUiSettings(
-            background = navString("background", "#100B18"), active = navString("active", "#76509A"),
-            activeIcon = navString("activeIcon", "#E7B85B"), inactiveIcon = navString("inactiveIcon", "#B5A5C5"),
-            activeText = navString("activeText", "#FFFFFF"), inactiveText = navString("inactiveText", "#9D90AA"),
+            background = navString("background", "#FFFFFF"), active = navString("active", "#EEE7FF"),
+            activeIcon = navString("activeIcon", "#6D28D9"), inactiveIcon = navString("inactiveIcon", "#8B8497"),
+            activeText = navString("activeText", "#5B21B6"), inactiveText = navString("inactiveText", "#777180"),
             height = navString("height", "82").toIntOrNull()?.coerceIn(60, 110) ?: 82,
             barRadius = navString("barRadius", "28").toIntOrNull()?.coerceIn(8, 40) ?: 28,
             buttonRadius = navString("buttonRadius", "12").toIntOrNull()?.coerceIn(4, 30) ?: 12,
@@ -210,7 +210,7 @@ private fun fetchAppSettings(): AppSettings {
         )
         AppSettings(
             appName = readString(fields, "appName", "Mafia Online"),
-            primaryColor = readString(fields, "primaryColor", "#843BE8"),
+            primaryColor = readString(fields, "primaryColor", "#7C3AED"),
             announcement = readString(fields, "announcement", "به دنیای مافیا خوش آمدی!"),
             showShop = readBoolean(fields, "showShop", true),
             showChat = readBoolean(fields, "showChat", true),
@@ -777,7 +777,7 @@ fun MafiaApp() {
                         .navigationBarsPadding()
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                         .border(1.dp, navUi.color(navUi.active, Color(0xFF654487)).copy(alpha = 0.72f), RoundedCornerShape(navUi.barRadius.dp)),
-                    color = navUi.color(navUi.background, Color(0xF5100B18)),
+                    color = navUi.color(navUi.background, Color(0xFFFFFFFF)),
                     shape = RoundedCornerShape(navUi.barRadius.dp),
                     shadowElevation = 22.dp
                 ) {
@@ -818,7 +818,7 @@ fun MafiaApp() {
                                         .clip(RoundedCornerShape(if (selected) 13.dp else 11.dp))
                                         .background(
                                             if (selected) androidx.compose.ui.graphics.Brush.verticalGradient(
-                                                listOf(navUi.color(navUi.active, Color(0xFF76509A)), navUi.color(navUi.active, Color(0xFF4A2A68)))
+                                                listOf(navUi.color(navUi.active, Color(0xFFF1EAFF)), navUi.color(navUi.active, Color(0xFFE7DCFF)))
                                             ) else androidx.compose.ui.graphics.Brush.verticalGradient(
                                                 listOf(Color.Transparent, Color.Transparent)
                                             )
@@ -2952,22 +2952,27 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
             }
             Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
                 Box(Modifier.size(132.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                    Box(Modifier.fillMaxSize().border(3.dp, Neon, androidx.compose.foundation.shape.CircleShape).padding(6.dp)
-                        .clip(androidx.compose.foundation.shape.CircleShape).background(SurfaceDark),
+                    Box(Modifier.fillMaxSize().border(3.dp, Color(0xFF8B5CF6), androidx.compose.foundation.shape.CircleShape).padding(6.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFFF0EAFE)),
                         contentAlignment = androidx.compose.ui.Alignment.Center) {
                         if (shownAvatar != null) Image(shownAvatar, contentDescription = "آواتار پروفایل",
                             modifier = Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.CircleShape),
                             contentScale = ContentScale.Crop)
-                        else Text("♟", color = Gold, fontSize = 48.sp)
+                        else Text("♟", color = Color(0xFF7C3AED), fontSize = 48.sp)
+                    }
+                    Surface(Modifier.align(androidx.compose.ui.Alignment.BottomEnd).offset(x = 2.dp, y = 2.dp)
+                        .size(42.dp).clickable(enabled = !uploadingPhoto) { photoPicker.launch(arrayOf("image/*")) },
+                        shape = androidx.compose.foundation.shape.CircleShape, color = Color(0xFF7C3AED),
+                        border = androidx.compose.foundation.BorderStroke(3.dp, Color.White), shadowElevation = 4.dp) {
+                        Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            if (uploadingPhoto) CircularProgressIndicator(Modifier.size(19.dp), color = Color.White, strokeWidth = 2.dp)
+                            else Text("📷", fontSize = 18.sp)
+                        }
                     }
                 }
             }
-            Text("آواتار تو", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
-            MafiaAnimatedButton(onClick = { photoPicker.launch(arrayOf("image/*")) }, enabled = !uploadingPhoto,
-                modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Purple),
-                shape = RoundedCornerShape(14.dp)) {
-                Text(if (uploadingPhoto) "در حال بارگذاری..." else "انتخاب عکس از گالری")
-            }
+            Text("برای تغییر عکس، دکمه دوربین را لمس کن.", color = Color(0xFF777180),
+                fontSize = 11.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             Text("شناسه کاربری: ${session.uid.take(12).uppercase()}", color = White.copy(alpha = .65f),
                 modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End, fontSize = 12.sp)
             ProfileEditField("نام نمایشی", nickname, { nickname = it }, "نام مستعار")
@@ -3062,12 +3067,20 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
                 Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 14.dp, vertical = 9.dp),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
             ) {
-                Spacer(Modifier.size(34.dp))
+                Surface(Modifier.size(36.dp).clickable { onSettings() },
+                    shape = androidx.compose.foundation.shape.CircleShape, color = Color(0xFFF0EAFE)) {
+                    Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Text("⚙", color = Color(0xFF6D28D9), fontSize = 19.sp)
+                    }
+                }
                 Spacer(Modifier.weight(1f))
                 Text("پروفایل", color = profileText, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.weight(1f))
-                Surface(Modifier.size(34.dp).clickable { editProfile = true }, shape = androidx.compose.foundation.shape.CircleShape, color = Color(0xFFE9E8ED)) {
-                    Box(contentAlignment = androidx.compose.ui.Alignment.Center) { Text("✎", color = profileText, fontSize = 18.sp) }
+                Surface(Modifier.size(36.dp).clickable { editProfile = true },
+                    shape = androidx.compose.foundation.shape.CircleShape, color = Color(0xFFF0EAFE)) {
+                    Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Text("✎", color = Color(0xFF6D28D9), fontSize = 18.sp)
+                    }
                 }
             }
             Box(Modifier.fillMaxWidth().height(88.dp)) {
@@ -3101,12 +3114,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text("ویرایش پروفایل", color = profileText, fontSize = 11.sp,
-                        modifier = Modifier.clickable { editProfile = true }.padding(4.dp))
-                    Text("مخاطبان", color = profileText, fontSize = 11.sp,
-                        modifier = Modifier.clickable { onSettings() }.padding(4.dp))
-                }
+
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(displayName, color = profileText, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
                     Surface(color = Color(0xFFE5F9E9), shape = RoundedCornerShape(7.dp)) {
