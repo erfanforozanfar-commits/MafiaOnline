@@ -1510,7 +1510,8 @@ fun HomePage(settings: AppSettings, session: LoginSession, avatar: androidx.comp
                             Text(coins.toString(), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black)
                         }
                     }
-                }                Card(onClick = { onNavigate("پروفایل") }, modifier = Modifier.weight(1.35f).fillMaxHeight(),
+                }
+                Card(onClick = { onNavigate("پروفایل") }, modifier = Modifier.weight(1.35f).fillMaxHeight(),
                     shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE8171412)),
                     border = androidx.compose.foundation.BorderStroke(1.2.dp, Color(0xFFD8B56A).copy(alpha = 0.85f))) {
                     Row(Modifier.fillMaxSize().padding(7.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
