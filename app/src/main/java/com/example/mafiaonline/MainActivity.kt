@@ -2065,7 +2065,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                         MafiaAnimatedButton(
                             onClick = {
                                 performRoomAction(
-                                    "/rooms/\u0024{room.id}?action=start",
+                                    "/rooms/${room.id}?action=start",
                                     successMessage = "بازی شروع شد؛ نقش مخفی تو آماده است.",
                                     onSuccess = { onOpenVoiceRoom(room) }
                                 )
