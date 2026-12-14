@@ -2132,7 +2132,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Purple)
                 ) {
-                    Text(if (settings.allowRoomCreation) "＋  ساخت اتاق جدید" else "ساخت اتاق غیرفعال است", color = Color(0xFF302442), fontWeight = FontWeight.Bold)
+                    Text(if (settings.allowRoomCreation) "＋  ساخت اتاق جدید" else "ساخت اتاق غیرفعال است", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -2146,7 +2146,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
             }
         }
 
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Neon, trackColor = White.copy(alpha = 0.10f))
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Neon, trackColor = Color(0xFF302442).copy(alpha = 0.10f))
         if (error.isNotBlank()) {
             Text(error, color = Color(0xFFFF8585), fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
         }
@@ -2163,7 +2163,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                 Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                     Text("♟", fontSize = 34.sp)
                     Spacer(Modifier.height(8.dp))
-                    Text("هنوز اتاق فعالی وجود ندارد", color = White, fontWeight = FontWeight.Bold)
+                    Text("هنوز اتاق فعالی وجود ندارد", color = Color(0xFF302442), fontWeight = FontWeight.Bold)
                     Text("اولین اتاق را بساز و دوستانت را دعوت کن.", color = Color(0xFF625873), fontSize = 11.sp)
                 }
             }
@@ -2186,7 +2186,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(room.name, color = Color(0xFF302442), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                            Text("سازنده: ${room.hostNickname}", color = White.copy(alpha = 0.62f), fontSize = 11.sp)
+                            Text("سازنده: ${room.hostNickname}", color = Color(0xFF302442).copy(alpha = 0.62f), fontSize = 11.sp)
                         }
                         Surface(color = Neon.copy(alpha = 0.12f), shape = RoundedCornerShape(50.dp)) {
                             Text(if (isMember) "عضو هستی" else "عمومی", color = Neon, fontSize = 10.sp,
@@ -2203,7 +2203,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                     LinearProgressIndicator(
                         progress = room.playerCount.toFloat() / room.capacity.coerceAtLeast(1).toFloat(),
                         modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(10.dp)),
-                        color = Neon, trackColor = White.copy(alpha = 0.10f)
+                        color = Neon, trackColor = Color(0xFF302442).copy(alpha = 0.10f)
                     )
                     Spacer(Modifier.height(12.dp))
                     if (isMember && isHost && room.status == "waiting") {
@@ -2223,7 +2223,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                         ) {
                             Text(
                                 if (room.playerCount < 4) "برای شروع حداقل ۴ بازیکن لازم است" else "شروع بازی مافیا",
-                                color = White, fontWeight = FontWeight.Bold, fontSize = 12.sp
+                                color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp
                             )
                         }
                     }
@@ -2235,7 +2235,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                             shape = RoundedCornerShape(13.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Purple)
                         ) {
-                            Text("ورود به بازی در حال اجرا", color = White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text("ورود به بازی در حال اجرا", color = Color(0xFF302442), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2253,7 +2253,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(13.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = Purple)
-                            ) { Text(when { !settings.allowRoomJoining -> "ورود غیرفعال"; room.playerCount >= room.capacity -> "ظرفیت تکمیل"; else -> "ورود به اتاق" }, color = White, fontSize = 12.sp) }
+                            ) { Text(when { !settings.allowRoomJoining -> "ورود غیرفعال"; room.playerCount >= room.capacity -> "ظرفیت تکمیل"; else -> "ورود به اتاق" }, color = Color(0xFF302442), fontSize = 12.sp) }
                         }
                         OutlinedButton(
                             onClick = { selectedRoom = room },
@@ -2264,7 +2264,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                 }
             }
         }
-        Text("فهرست اتاق‌ها هر ۵ ثانیه از سرور به‌روزرسانی می‌شود.", color = White.copy(alpha = 0.45f), fontSize = 10.sp,
+        Text("فهرست اتاق‌ها هر ۵ ثانیه از سرور به‌روزرسانی می‌شود.", color = Color(0xFF302442).copy(alpha = 0.45f), fontSize = 10.sp,
             modifier = Modifier.padding(top = 12.dp))
     }
 
@@ -2272,7 +2272,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
         AlertDialog(
             onDismissRequest = { if (!busy) showCreateDialog = false },
             containerColor = Color(0xFFF0EAFE),
-            title = { Text("ساخت اتاق آنلاین", color = White, fontWeight = FontWeight.Bold) },
+            title = { Text("ساخت اتاق آنلاین", color = Color(0xFF302442), fontWeight = FontWeight.Bold) },
             text = {
                 Column {
                     OutlinedTextField(
@@ -2310,7 +2310,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                 ) { Text(if (busy) "در حال ساخت..." else "ساخت اتاق") }
             },
             dismissButton = {
-                TextButton(onClick = { showCreateDialog = false }, enabled = !busy) { Text("انصراف", color = White) }
+                TextButton(onClick = { showCreateDialog = false }, enabled = !busy) { Text("انصراف", color = Color(0xFF302442)) }
             }
         )
     }
@@ -2319,10 +2319,10 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
         AlertDialog(
             onDismissRequest = { selectedRoom = null },
             containerColor = Color(0xFFF0EAFE),
-            title = { Text(room.name, color = White, fontWeight = FontWeight.Bold) },
+            title = { Text(room.name, color = Color(0xFF302442), fontWeight = FontWeight.Bold) },
             text = {
                 Text("کد دعوت اتاق: ${room.id}\nسازنده: ${room.hostNickname}\nبازیکنان: ${room.playerCount} از ${room.capacity}\n\nکد اتاق را برای دوستانت بفرست تا بتوانند آن را در فهرست اتاق‌ها پیدا کنند.",
-                    color = White.copy(alpha = 0.78f), lineHeight = 22.sp)
+                    color = Color(0xFF302442).copy(alpha = 0.78f), lineHeight = 22.sp)
             },
             confirmButton = {
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -2339,7 +2339,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                 }
             },
             dismissButton = {
-                TextButton(onClick = { selectedRoom = null }) { Text("بستن", color = White) }
+                TextButton(onClick = { selectedRoom = null }) { Text("بستن", color = Color(0xFF302442)) }
             }
         )
     }
@@ -2550,7 +2550,7 @@ fun ChatPage(session: LoginSession) {
                             }
                         }
                     }
-                    if (conversations.isEmpty() && !busy) Text("هنوز گفتگویی نداری؛ برای شروع روی ＋ بزن.", color = White.copy(alpha = .6f), modifier = Modifier.padding(18.dp))
+                    if (conversations.isEmpty() && !busy) Text("هنوز گفتگویی نداری؛ برای شروع روی ＋ بزن.", color = Color(0xFF302442).copy(alpha = .6f), modifier = Modifier.padding(18.dp))
                 }
             } else {
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
@@ -2569,8 +2569,8 @@ fun ChatPage(session: LoginSession) {
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     BasicTextField(draft, { if (it.length <= 4000) draft = it },
                         Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 9.dp),
-                        textStyle = TextStyle(color = White, fontSize = 14.sp), cursorBrush = SolidColor(Neon),
-                        decorationBox = { inner -> if (draft.isEmpty()) Text("پیام بنویس...", color = White.copy(alpha = .45f)); inner() })
+                        textStyle = TextStyle(color = Color(0xFF302442), fontSize = 14.sp), cursorBrush = SolidColor(Neon),
+                        decorationBox = { inner -> if (draft.isEmpty()) Text("پیام بنویس...", color = Color(0xFF302442).copy(alpha = .45f)); inner() })
                     Text("➤", color = Neon, fontSize = 22.sp, modifier = Modifier.clickable {
                         val selected = active; val outgoing = draft.trim()
                         if (selected != null && outgoing.isNotEmpty() && !busy) {
@@ -2757,7 +2757,7 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Column {
-                    Text("موجودی کیف پول", color = White.copy(alpha = .7f), fontSize = 12.sp)
+                    Text("موجودی کیف پول", color = Color(0xFF302442).copy(alpha = .7f), fontSize = 12.sp)
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { CoinMark(30.dp); Text("$balance سکه", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
                 }
                 Text("🪙", fontSize = 30.sp)
@@ -2777,8 +2777,8 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text(product.icon, fontSize = 32.sp)
                     Column(Modifier.weight(1f)) {
-                        Text(product.name, color = White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        if (product.description.isNotBlank()) Text(product.description, color = White.copy(alpha = .65f), fontSize = 12.sp)
+                        Text(product.name, color = Color(0xFF302442), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        if (product.description.isNotBlank()) Text(product.description, color = Color(0xFF302442).copy(alpha = .65f), fontSize = 12.sp)
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { CoinMark(18.dp); Text("${product.priceCoins} سکه", color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
                     }
                     MafiaAnimatedButton(onClick = { confirmProduct = product },
@@ -2796,7 +2796,7 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
         }
         if (message.isNotBlank()) Text(message,
             color = if (message.contains("موفقیت")) Color(0xFF82D9A2) else Color(0xFFFF8B9B), fontSize = 12.sp)
-        Text("سوابق خرید من", color = White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Text("سوابق خرید من", color = Color(0xFF302442), fontWeight = FontWeight.Bold, fontSize = 17.sp)
         if (purchases.isEmpty()) Text("هنوز خریدی ثبت نشده است.", color = Color(0xFF625873), fontSize = 12.sp)
         else purchases.take(20).forEach { purchase ->
             Row(Modifier.fillMaxWidth().background(SurfaceDark, RoundedCornerShape(12.dp)).padding(12.dp),
@@ -2972,7 +2972,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("ویرایش پروفایل", color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold,
+                Text("ویرایش پروفایل", color = Color(0xFF302442), fontSize = 23.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
                 Surface(
                     modifier = Modifier.size(44.dp).clickable(enabled = !savingProfile) { editProfile = false },
@@ -3003,7 +3003,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
             }
             Text("برای تغییر عکس، دکمه دوربین را لمس کن.", color = Color(0xFF625873),
                 fontSize = 11.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-            Text("شناسه کاربری: ${session.uid.take(12).uppercase()}", color = White.copy(alpha = .65f),
+            Text("شناسه کاربری: ${session.uid.take(12).uppercase()}", color = Color(0xFF302442).copy(alpha = .65f),
                 modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End, fontSize = 12.sp)
             ProfileEditField("نام نمایشی", nickname, { nickname = it }, "نام مستعار")
             ProfileEditField("نام", firstName, { firstName = it }, "نام")
@@ -3017,14 +3017,14 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
                         modifier = Modifier.weight(1f).height(52.dp).clickable { gender = option },
                         color = if (selected) Purple else Color(0xFFFFFFFF),
                         shape = RoundedCornerShape(12.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) Neon else White.copy(alpha = .24f))
+                        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) Neon else Color(0xFF302442).copy(alpha = .24f))
                     ) { Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        Text(option, color = if (selected) White else White.copy(alpha = .7f), fontWeight = FontWeight.Bold)
+                        Text(option, color = if (selected) Color(0xFF302442) else Color(0xFF302442).copy(alpha = .7f), fontWeight = FontWeight.Bold)
                     } }
                 }
             }
             ProfileEditField("بیوگرافی", bio, { bio = MafiaUserProfileEngine.sanitizeBio(it) }, "معرفی کوتاه (حداکثر ۱۲۰ نویسه)")
-            Text("${bio.length}/120", color = White.copy(alpha = .5f), fontSize = 10.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+            Text("${bio.length}/120", color = Color(0xFF302442).copy(alpha = .5f), fontSize = 10.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
             Box {
                 OutlinedButton(onClick = { roleMenuExpanded = true }, modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Neon)) {
@@ -3039,7 +3039,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
             Text("شماره موبایل", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
             Surface(Modifier.fillMaxWidth(), color = SurfaceDark, shape = RoundedCornerShape(14.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = .35f))) {
-                Text(maskedPhone, color = White.copy(alpha = .65f), modifier = Modifier.padding(17.dp), textAlign = TextAlign.End)
+                Text(maskedPhone, color = Color(0xFF302442).copy(alpha = .65f), modifier = Modifier.padding(17.dp), textAlign = TextAlign.End)
             }
             MafiaAnimatedButton(
                 enabled = !savingProfile && firstName.isNotBlank() && lastName.isNotBlank() && nickname.isNotBlank(),
@@ -3081,7 +3081,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = Purple),
                 shape = RoundedCornerShape(15.dp)
-            ) { Text(if (savingProfile) "در حال ذخیره..." else "ذخیره", color = White, fontSize = 18.sp) }
+            ) { Text(if (savingProfile) "در حال ذخیره..." else "ذخیره", color = Color(0xFF302442), fontSize = 18.sp) }
             if (profileMessage.isNotBlank()) Text(profileMessage, color = Neon, fontSize = 12.sp)
         }
     } else {
