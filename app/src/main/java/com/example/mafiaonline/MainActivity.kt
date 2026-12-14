@@ -1544,6 +1544,22 @@ private fun HomePage(settings: AppSettings, session: LoginSession, profile: Mafi
             ?: "بازیکن"
     }
     val homeUid = session.uid
+    var homeAvatar by remember(session.uid) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    val homeAvatarUrl = remember(session.uid) { prefs.getString("avatarUrl_${session.phone}", null) }
+    val homePhotoUri = remember(session.uid) { prefs.getString("photoUri_${session.phone}", null) }
+    LaunchedEffect(homeAvatarUrl, homePhotoUri) {
+        homeAvatar = withContext(Dispatchers.IO) {
+            try {
+                when {
+                    !homePhotoUri.isNullOrBlank() -> context.contentResolver.openInputStream(Uri.parse(homePhotoUri))?.use {
+                        android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap()
+                    }
+                    !homeAvatarUrl.isNullOrBlank() -> android.graphics.BitmapFactory.decodeStream(URL(homeAvatarUrl).openStream())?.asImageBitmap()
+                    else -> null
+                }
+            } catch (_: Exception) { null }
+        }
+    }
     val gold = Color(0xFFE5BD70)
     val goldLight = Color(0xFFFFE3A0)
     val black = Color(0xFF080706)
@@ -1553,17 +1569,29 @@ private fun HomePage(settings: AppSettings, session: LoginSession, profile: Mafi
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // In RTL layout, the first child is placed on the right: profile first, wallet and alerts second.
+            // RTL: profile and nickname occupy the top-right; store and notifications stay opposite.
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Row(Modifier.clickable { onNavigate("پروفایل") }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                Row(Modifier.clickable { onNavigate("پروفایل") }.padding(vertical = 3.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Box(Modifier.size(54.dp).background(Color(0xFF21180D), androidx.compose.foundation.shape.CircleShape)
-                        .border(2.dp, gold, androidx.compose.foundation.shape.CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        Text(homeName.take(1), color = goldLight, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    Box(
+                        Modifier.size(54.dp).background(Color(0xFF21180D), androidx.compose.foundation.shape.CircleShape)
+                            .border(2.dp, gold, androidx.compose.foundation.shape.CircleShape).padding(2.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape),
+                        contentAlignment = androidx.compose.ui.Alignment.Center
+                    ) {
+                        if (homeAvatar != null) {
+                            Image(homeAvatar!!, contentDescription = "پروفایل کاربر",
+                                modifier = Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.CircleShape),
+                                contentScale = ContentScale.Crop)
+                        } else {
+                            Text("👤", color = goldLight, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                     Column(horizontalAlignment = androidx.compose.ui.Alignment.Start, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(homeName, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text("UID: $homeUid", color = gold.copy(alpha = .82f), fontSize = 10.sp, maxLines = 1,
+                        Text(homeName, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text("UID: $homeUid", color = gold.copy(alpha = .82f), fontSize = 9.sp, maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                 }
