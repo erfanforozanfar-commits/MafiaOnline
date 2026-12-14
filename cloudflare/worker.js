@@ -381,20 +381,20 @@ async function adminStoreApi(request,env,origin,url){
  await adminAuthenticatedUid(request);
  const token=await googleAccessToken(env),base="https://firestore.googleapis.com/v1/projects/"+FIREBASE_PROJECT_ID+"/databases/(default)/documents";
  const parts=url.pathname.split("/").filter(Boolean);
- if(parts.length===2&&parts[1]==="products"&&request.method==="GET"){
+ if(parts.length===3&&parts[2]==="products"&&request.method==="GET"){
   const r=await fetch(base+"/storeProducts?pageSize=100",{headers:{authorization:"Bearer "+token}});
   const d=await r.json();if(!r.ok)throw new Error(d.error?.message||"دریافت محصولات ناموفق بود.");
   return response({products:(d.documents||[]).map(storeProductJson)},200,origin);
  }
- if(parts.length===2&&parts[1]==="products"&&request.method==="POST"){
+ if(parts.length===3&&parts[2]==="products"&&request.method==="POST"){
   const input=await request.json(),fields=storeProductFields(input),id=crypto.randomUUID().replace(/-/g,"").slice(0,20);
   fields.createdAt={timestampValue:new Date().toISOString()};
   const r=await fetch(base+"/storeProducts?documentId="+id,{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields})});
   const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error?.message||"ساخت محصول ناموفق بود."),{status:400});
   return response({success:true,product:storeProductJson(d)},201,origin);
  }
- if(parts.length===3&&parts[1]==="products"&&["PATCH","DELETE"].includes(request.method)){
-  const id=parts[2];if(!/^[A-Za-z0-9_-]{1,80}$/.test(id))throw Object.assign(new Error("شناسه محصول معتبر نیست."),{status:400});
+ if(parts.length===4&&parts[2]==="products"&&["PATCH","DELETE"].includes(request.method)){
+  const id=parts[3];if(!/^[A-Za-z0-9_-]{1,80}$/.test(id))throw Object.assign(new Error("شناسه محصول معتبر نیست."),{status:400});
   const current=await adminFirestoreGet(token,"storeProducts/"+id);if(!current)throw Object.assign(new Error("محصول پیدا نشد."),{status:404});
   const fields=request.method==="DELETE"?{active:{booleanValue:false}}:storeProductFields(await request.json());
   const fieldPaths=Object.keys(fields);
@@ -402,7 +402,7 @@ async function adminStoreApi(request,env,origin,url){
   const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error?.message||"ذخیره محصول ناموفق بود."),{status:400});
   return response({success:true,product:storeProductJson(d)},200,origin);
  }
- if(parts.length===2&&parts[1]==="purchases"&&request.method==="GET"){
+ if(parts.length===3&&parts[2]==="purchases"&&request.method==="GET"){
   const r=await fetch(base+"/storePurchases?pageSize=100",{headers:{authorization:"Bearer "+token}});
   const d=await r.json();if(!r.ok)throw new Error(d.error?.message||"دریافت خریدها ناموفق بود.");
   const purchases=(d.documents||[]).map(doc=>{const f=doc.fields||{};return {id:doc.name.split("/").pop(),uid:f.uid?.stringValue||"",productName:f.productName?.stringValue||"",priceCoins:Number(f.priceCoins?.integerValue||0),createdAt:f.createdAt?.timestampValue||"",status:f.status?.stringValue||""};}).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
