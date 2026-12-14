@@ -1538,7 +1538,7 @@ private fun LobbyActionTile(title: String, subtitle: String, symbol: String, mod
 private fun HomePage(settings: AppSettings, session: LoginSession, profile: MafiaPerformanceProfile, onNavigate: (String) -> Unit) {
     var announcements by remember(session.uid) { mutableStateOf<List<PublicAnnouncement>>(emptyList()) }
     val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember(session.uid) { context.getSharedPreferences("mafia_online", android.content.Context.MODE_PRIVATE) }
+    val prefs = remember(session.uid) { context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE) }
     val homeName = remember(session.uid) {
         prefs.getString("nickname_${session.phone}", null)
             ?: prefs.getString("firstName_${session.phone}", null)
