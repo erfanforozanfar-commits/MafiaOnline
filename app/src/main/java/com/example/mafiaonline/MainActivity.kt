@@ -2939,6 +2939,13 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
                     color = White.copy(alpha = 0.62f), fontSize = 10.sp)
             }
         }
+        MafiaProfileVisualSuite(
+            avatar = shownAvatar,
+            nickname = nickname,
+            uid = session.uid,
+            favoriteRole = favoriteRole,
+            completionPercent = profileCompletion
+        )
         if (photoError.isNotBlank()) {
             Text(photoError, color = Color(0xFFFF7777), fontSize = 12.sp)
         }
