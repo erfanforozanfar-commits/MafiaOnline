@@ -50,6 +50,38 @@ private val Neon = Color(0xFFBD85FF)
 private val Gold = Color(0xFFE7B85B)
 private val White = Color(0xFFF1EAF8)
 
+@Composable
+private fun CoinMark(size: androidx.compose.ui.unit.Dp = 24.dp) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .background(
+                brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color(0xFFFFF2B5), Color(0xFFE7B85B), Color(0xFF9A5A16))
+                ),
+                shape = androidx.compose.foundation.shape.CircleShape
+            )
+            .border(1.dp, Color(0xFFFFE8A3), androidx.compose.foundation.shape.CircleShape)
+            .padding(size * 0.13f)
+            .background(
+                brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color(0xFFFFD978), Color(0xFFB87924))
+                ),
+                shape = androidx.compose.foundation.shape.CircleShape
+            )
+            .border(1.dp, Color(0xFF8A4F12), androidx.compose.foundation.shape.CircleShape),
+        contentAlignment = androidx.compose.ui.Alignment.Center
+    ) {
+        Text(
+            "♠",
+            color = Color(0xFF704313),
+            fontSize = (size.value * 0.48f).sp,
+            fontWeight = FontWeight.Black,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
 data class AppSettings(
     val appName: String = "Mafia Online",
     val primaryColor: String = "#843BE8",
@@ -1704,7 +1736,7 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Column {
                     Text("موجودی کیف پول", color = White.copy(alpha = .7f), fontSize = 12.sp)
-                    Text("$balance سکه", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { CoinMark(30.dp); Text("$balance سکه", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
                 }
                 Text("🪙", fontSize = 30.sp)
             }
@@ -1725,7 +1757,7 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
                     Column(Modifier.weight(1f)) {
                         Text(product.name, color = White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         if (product.description.isNotBlank()) Text(product.description, color = White.copy(alpha = .65f), fontSize = 12.sp)
-                        Text("${product.priceCoins} سکه", color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { CoinMark(18.dp); Text("${product.priceCoins} سکه", color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
                     }
                     Button(onClick = { confirmProduct = product },
                         enabled = buyingId.isBlank() && !loading && product.id !in ownedProductIds,
@@ -1751,7 +1783,7 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
                     Text(purchase.productName, color = White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Text(purchase.createdAt.take(10), color = White.copy(alpha = .5f), fontSize = 10.sp)
                 }
-                Text("${purchase.priceCoins} سکه", color = Gold, fontSize = 12.sp)
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { CoinMark(16.dp); Text("${purchase.priceCoins} سکه", color = Gold, fontSize = 12.sp) }
             }
         }
     }
@@ -2021,7 +2053,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onLogou
         ) {
             Column(Modifier.weight(1f)) {
                 Text("کیف پول سکه", color = White.copy(alpha = 0.72f), fontSize = 12.sp)
-                Text("$walletBalance سکه", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { CoinMark(30.dp); Text("$walletBalance سکه", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
                 if (walletError.isNotBlank()) Text(walletError, color = Color(0xFFFF8B9B), fontSize = 10.sp)
             }
             Text(
