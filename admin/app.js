@@ -443,7 +443,10 @@ function designerLoadPublished(data={}){
  Object.keys(designerPageNames).forEach(key=>{
   const saved=pages[key]?.designerSections;
   designerData[key]=Array.isArray(saved)?saved.map(x=>({...x})):designerDefaults[key].map(([id,title,icon,color,size])=>({id,type:"card",title,icon,color,size:Number(size),visible:true,...(id==="profile"?{position:"top"}:{})}));
-  if(key==="home"&&!designerData[key].some(x=>x.id==="profile"))designerData[key].splice(1,0,{id:"profile",type:"card",title:"پروفایل کاربر",icon:"👤",color:"#E7B85B",size:100,visible:false,position:"top"});
+  if(key==="home"){
+   if(!designerData[key].some(x=>x.id==="profile"))designerData[key].splice(1,0,{id:"profile",type:"card",title:"پروفایل کاربر",icon:"👤",color:"#E7B85B",size:100,visible:false,position:"top"});
+   const profile=designerData[key].find(x=>x.id==="profile");profile.visible=data.homeLayout?.showProfile??false;profile.position=data.homeLayout?.profilePosition||profile.position||"top";
+  }
  });
  designerSelected=designerCurrent().length?0:-1;designerRender();designerLoadSelected();
 }
