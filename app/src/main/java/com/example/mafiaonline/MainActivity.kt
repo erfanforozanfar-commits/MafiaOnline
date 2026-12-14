@@ -418,6 +418,7 @@ fun MafiaApp() {
         add("بازی")
         if (settings.showChat) add("چت")
         if (settings.showShop) add("فروشگاه")
+        add("پروفایل")
     }
 
     if (page == "چت" && !settings.showChat) page = "خانه"
@@ -444,11 +445,12 @@ fun MafiaApp() {
                             val icon = when (item) {
                                 "خانه" -> "⌂"
                                 "بازی" -> "♟"
-                                "چت" -> "◉"
-                                else -> "◇"
+                                "چت" -> "✉"
+                                "فروشگاه" -> "◇"
+                                else -> "👤"
                             }
                             Column(
-                                modifier = Modifier.width(62.dp).fillMaxHeight()
+                                modifier = Modifier.width(58.dp).fillMaxHeight()
                                     .clickable { page = item },
                                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
@@ -1464,16 +1466,66 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onLogou
         if (photoError.isNotBlank()) Text(photoError, color = Color(0xFFFF7777), fontSize = 12.sp)
     }
     Spacer(Modifier.height(18.dp))
-    Text("گالری عمومی کاربران", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-    Text("عکس‌های این بخش برای سایر کاربران واردشده قابل مشاهده است.", color = White, fontSize = 12.sp)
-    Button(onClick = { galleryPicker.launch("image/*") }, enabled = !galleryBusy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
-        if (galleryBusy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = White, strokeWidth = 2.dp)
-        else Text("افزودن عکس به گالری شخصی")
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("گالری عمومی کاربران", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("عکس‌های این بخش برای سایر کاربران قابل مشاهده است.", color = White.copy(alpha = 0.68f), fontSize = 11.sp)
+        }
+        Surface(
+            modifier = Modifier.size(46.dp).clickable(enabled = !galleryBusy) { galleryPicker.launch("image/*") },
+            shape = androidx.compose.foundation.shape.CircleShape,
+            color = Purple,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Neon),
+            shadowElevation = 8.dp
+        ) {
+            Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                if (galleryBusy) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = White, strokeWidth = 2.dp)
+                else Text("+", color = White, fontSize = 32.sp, fontWeight = FontWeight.Light)
+            }
+        }
     }
     if (galleryStatus.isNotBlank()) Text(galleryStatus, color = Neon, fontSize = 12.sp)
-    galleryPhotos.forEach { GalleryPhotoTile(it) }
+    if (galleryPhotos.isEmpty()) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            color = SurfaceDark,
+            shape = RoundedCornerShape(18.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = 0.25f))
+        ) {
+            Text("هنوز عکسی در گالری عمومی ثبت نشده است.", color = White.copy(alpha = 0.6f),
+                modifier = Modifier.padding(18.dp), textAlign = TextAlign.Center, fontSize = 12.sp)
+        }
+    } else {
+        galleryPhotos.forEach { GalleryPhotoTile(it) }
+    }
     Spacer(Modifier.height(18.dp))
-    Text("پروفایل کاربری", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 12.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = Color(0xFF211431),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.38f))
+    ) {
+        Column(Modifier.fillMaxWidth().padding(18.dp)) {
+            Text(nickname.ifBlank { "بازیکن Mafia Online" }, color = White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+            Spacer(Modifier.height(5.dp))
+            Text((firstName + " " + lastName).trim().ifBlank { "نام و نام خانوادگی تکمیل نشده" }, color = Neon, fontSize = 13.sp)
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Text("موجودی", color = White.copy(alpha = 0.58f), fontSize = 11.sp)
+                    Text(prefs.getInt("coins_" + phone, 0).toString() + " سکه", color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
+                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                    Text("سطح بازیکن", color = White.copy(alpha = 0.58f), fontSize = 11.sp)
+                    Text("سطح ۱", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+    Text("اطلاعات حساب کاربری", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     Surface(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         shape = RoundedCornerShape(22.dp),
