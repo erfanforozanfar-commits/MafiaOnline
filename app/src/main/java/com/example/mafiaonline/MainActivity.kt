@@ -941,7 +941,7 @@ fun MafiaApp() {
                         fontSize = (11f * activePageUi.textScale).sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
                 }
-                MafiaPageTransition(page) { targetPage ->
+                MafiaPageTransition(page, modifier = Modifier.weight(1f).fillMaxWidth()) { targetPage ->
                     when (targetPage) {
                     "خانه" -> HomePage(settings, session!!, performanceProfile) { page = it }
                     "اعلان‌ها" -> AnnouncementsPage(session!!)
@@ -2774,11 +2774,12 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
         }
     }
 
-    Header("پروفایل بازیکن")
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
+    Column(Modifier.fillMaxSize()) {
+        Header("پروفایل بازیکن")
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
         val avatar = remember(photoUri) {
             try {
                 photoUri?.let { uri ->
@@ -2958,6 +2959,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
     Spacer(Modifier.height(16.dp))
     MafiaAnimatedButton(onClick = onLogout, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B3030))) {
         Text("خروج از حساب")
+    }
     }
 
     if (editProfile) {
