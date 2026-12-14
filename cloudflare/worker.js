@@ -261,9 +261,32 @@ function adminField(v){
 }
 async function adminUsersApi(request,env,origin,url){
  await adminAuthenticatedUid(request);
- if(request.method!=="GET")throw Object.assign(new Error("روش درخواست پشتیبانی نمی‌شود."),{status:405});
  const token=await googleAccessToken(env);
- const endpoint="https://firestore.googleapis.com/v1/projects/"+FIREBASE_PROJECT_ID+"/databases/(default)/documents/users?pageSize=100";
+ const base="https://firestore.googleapis.com/v1/projects/"+FIREBASE_PROJECT_ID+"/databases/(default)/documents";
+ const coinMatch=url.pathname.match(/^\\/admin\\/users\\/([A-Za-z0-9_-]+)\\/coins$/);
+ if(coinMatch){
+  if(request.method!=="POST")throw Object.assign(new Error("روش درخواست پشتیبانی نمی‌شود."),{status:405});
+  const uid=coinMatch[1];
+  if(uid===ADMIN_UID)throw Object.assign(new Error("تغییر موجودی حساب مدیر مجاز نیست."),{status:400});
+  let input;try{input=await request.json();}catch{throw Object.assign(new Error("درخواست نامعتبر است."),{status:400});}
+  const delta=Number(input.delta),reason=typeof input.reason==="string"?input.reason.trim().slice(0,160):"";
+  if(!Number.isSafeInteger(delta)||delta===0||Math.abs(delta)>100000||!reason)throw Object.assign(new Error("مقدار سکه باید عدد صحیح بین ۱ تا ۱۰۰٬۰۰۰ و دلیل تغییر الزامی باشد."),{status:400});
+  const user=await adminFirestoreGet(token,"users/"+uid);
+  if(!user)throw Object.assign(new Error("کاربر پیدا نشد."),{status:404});
+  const current=Number(user.fields?.coins?.integerValue||0),next=current+delta;
+  if(next<0)throw Object.assign(new Error("موجودی کاربر نمی‌تواند منفی شود."),{status:409});
+  const auditId=crypto.randomUUID().replace(/-/g,"");
+  const now=new Date().toISOString();
+  const write=await fetch(base+":commit",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({writes:[
+   {update:{name:base+"/users/"+uid,fields:{coins:{integerValue:String(next)}}},updateMask:{fieldPaths:["coins"]},currentDocument:{updateTime:user.updateTime}},
+   {update:{name:base+"/adminAudit/"+auditId,fields:{action:{stringValue:"coin_adjustment"},targetUid:{stringValue:uid},delta:{integerValue:String(delta)},balanceBefore:{integerValue:String(current)},balanceAfter:{integerValue:String(next)},reason:{stringValue:reason},adminUid:{stringValue:ADMIN_UID},createdAt:{timestampValue:now}}},currentDocument:{exists:false}}
+  ]})});
+  const result=await write.json();
+  if(!write.ok)throw Object.assign(new Error(result.error?.message||"ثبت تغییر سکه ناموفق بود؛ دوباره فهرست را تازه کنید."),{status:write.status===409?409:500});
+  return response({success:true,uid,coins:next,delta},200,origin);
+ }
+ if(request.method!=="GET")throw Object.assign(new Error("روش درخواست پشتیبانی نمی‌شود."),{status:405});
+ const endpoint=base+"/users?pageSize=100";
  const r=await fetch(endpoint,{headers:{authorization:"Bearer "+token}});
  const d=await r.json();
  if(!r.ok)throw new Error(d.error?.message||"دریافت کاربران ناموفق بود.");
