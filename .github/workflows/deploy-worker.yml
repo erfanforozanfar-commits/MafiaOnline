@@ -21,7 +21,7 @@ jobs:
         run: node --check cloudflare/worker.js
 
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/user-profile-engine'
     needs: validate
     runs-on: ubuntu-latest
     steps:
