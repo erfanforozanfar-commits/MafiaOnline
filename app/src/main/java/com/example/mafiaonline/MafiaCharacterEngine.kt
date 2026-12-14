@@ -110,17 +110,16 @@ private fun MafiaCharacterPortrait(style: MafiaCharacterStyle, floatY: Float, mo
 @Composable
 internal fun MafiaCharacterShowcase(profile: MafiaPerformanceProfile, modifier: Modifier = Modifier) {
     val motion = rememberInfiniteTransition(label = "character-showcase")
-    val floatAnimationSpec = infiniteRepeatable(
-        animation = tween(
-            durationMillis = if (profile.animationsEnabled) 2200 else 0,
-            easing = FastOutSlowInEasing
-        ),
-        repeatMode = RepeatMode.Reverse
-    )
     val floatY by motion.animateFloat(
         initialValue = 0f,
         targetValue = if (profile.animationsEnabled) -5f else 0f,
-        animationSpec = floatAnimationSpec,
+        animationSpec = infiniteRepeatable<Float>(
+            animation = tween<Float>(
+                durationMillis = if (profile.animationsEnabled) 2200 else 0,
+                easing = FastOutSlowInEasing
+            ),
+            repeatMode = RepeatMode.Reverse
+        ),
         label = "shared-character-float"
     )
     val characters = listOf(
