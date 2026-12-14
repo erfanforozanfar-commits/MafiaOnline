@@ -1617,49 +1617,27 @@ private fun HomePage(settings: AppSettings, session: LoginSession, profile: Mafi
                 }
             }
 
-            // Large cinematic portrait zone. The restrained lighting and frame preserve the reference's composition.
-            Box(
-                Modifier.fillMaxWidth().height(510.dp).clip(RoundedCornerShape(24.dp))
-                    .border(1.dp, gold.copy(alpha = .42f), RoundedCornerShape(24.dp))
-                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(Color(0xFF17100A), Color(0xFF090807), Color(0xFF100B08))))
+            // Standalone room-entry area: remove the large framed box, keep the room-entry action.
+            Column(
+                Modifier.fillMaxWidth().padding(vertical = 22.dp),
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val w = size.width
-                    val h = size.height
-                    drawCircle(color = gold.copy(alpha = .10f), radius = w * .55f,
-                        center = Offset(w * .52f, h * .48f))
-                    drawCircle(color = Color(0xFF6D3B20).copy(alpha = .14f), radius = w * .36f,
-                        center = Offset(w * .50f, h * .48f))
-                    drawLine(gold.copy(alpha = .22f), Offset(0f, 0f), Offset(w, 0f), strokeWidth = 2.dp.toPx())
-                    drawLine(gold.copy(alpha = .22f), Offset(0f, h), Offset(w, h), strokeWidth = 2.dp.toPx())
+                Text("♛", color = gold.copy(alpha = .88f), fontSize = 76.sp, fontWeight = FontWeight.Light)
+                Text("مافیا آنلاین", color = goldLight, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                Text("اتاق‌های آنلاین و رقابت گروهی", color = Color(0xFFE7DDCE), fontSize = 14.sp)
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFF55D49A)))
+                    Text("اتاق‌ها آماده ورود هستند", color = Color(0xFFE9E0D3), fontSize = 12.sp)
                 }
-                Column(Modifier.align(androidx.compose.ui.Alignment.Center).padding(horizontal = 24.dp),
-                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("♛", color = gold.copy(alpha = .82f), fontSize = 112.sp, fontWeight = FontWeight.Light)
-                    Text("مافیا آنلاین", color = goldLight, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                    Text("اتاق‌های آنلاین و رقابت گروهی", color = Color(0xFFE7DDCE), fontSize = 14.sp)
-                }
-                Column(Modifier.align(androidx.compose.ui.Alignment.BottomCenter).fillMaxWidth()
-                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(Color.Transparent, Color(0xE8080706))))
-                    .padding(horizontal = 18.dp, vertical = 18.dp),
-                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFF55D49A)))
-                        Text("اتاق‌ها آماده ورود هستند", color = Color(0xFFE9E0D3), fontSize = 12.sp)
-                    }
-                    MafiaAnimatedButton(
-                        onClick = { onNavigate("انتخاب بازی") },
-                        modifier = Modifier.fillMaxWidth().height(66.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = gold),
-                        shape = RoundedCornerShape(18.dp)
-                    ) {
-                        Text("ورود به اتاق‌ها   ❯", color = Color(0xFF211607), fontSize = 21.sp, fontWeight = FontWeight.Black)
-                    }
+                MafiaAnimatedButton(
+                    onClick = { onNavigate("انتخاب بازی") },
+                    modifier = Modifier.fillMaxWidth().height(66.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = gold),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    Text("ورود به اتاق‌ها   ❯", color = Color(0xFF211607), fontSize = 21.sp, fontWeight = FontWeight.Black)
                 }
             }
 
