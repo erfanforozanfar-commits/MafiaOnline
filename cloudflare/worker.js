@@ -525,6 +525,93 @@ async function adminCoinTransactionsApi(request, env, origin) {
  return response({ transactions: transactions.slice(0, 500), total: transactions.length }, 200, origin);
 }
 
+
+async function listAdminCollection(token, name, limit=500) {
+ const base="https://firestore.googleapis.com/v1/projects/"+FIREBASE_PROJECT_ID+"/databases/(default)/documents";
+ const r=await fetch(base+"/"+name+"?pageSize="+limit,{headers:{authorization:"Bearer "+token}});
+ const d=await r.json(); if(!r.ok)throw new Error(d.error?.message||"دریافت اطلاعات ناموفق بود.");
+ return d.documents||[];
+}
+function reportJson(doc){
+ const f=doc.fields||{};
+ return {id:doc.name.split("/").pop(),reporterUid:f.reporterUid?.stringValue||"",targetUid:f.targetUid?.stringValue||"",
+ category:f.category?.stringValue||"other",details:f.details?.stringValue||"",context:f.context?.stringValue||"",
+ status:f.status?.stringValue||"new",adminNote:f.adminNote?.stringValue||"",createdAt:f.createdAt?.timestampValue||""};
+}
+function announcementJson(doc){
+ const f=doc.fields||{};
+ return {id:doc.name.split("/").pop(),title:f.title?.stringValue||"",message:f.message?.stringValue||"",
+ type:f.type?.stringValue||"info",active:f.active?.booleanValue??true,createdAt:f.createdAt?.timestampValue||""};
+}
+async function reportsAnnouncementsApi(request,env,origin,url){
+ const base="https://firestore.googleapis.com/v1/projects/"+FIREBASE_PROJECT_ID+"/databases/(default)/documents";
+ const path=url.pathname;
+ if(path==="/reports"&&request.method==="POST"){
+  const uid=await verifiedUid(request,env); let input;
+  try{input=await request.json();}catch{throw Object.assign(new Error("اطلاعات گزارش نامعتبر است."),{status:400});}
+  const targetUid=typeof input.targetUid==="string"?input.targetUid.trim().slice(0,128):"";
+  const category=["cheating","abuse","harassment","privacy","other"].includes(input.category)?input.category:"other";
+  const details=typeof input.details==="string"?input.details.trim().slice(0,1000):"";
+  const context=typeof input.context==="string"?input.context.trim().slice(0,300):"";
+  if(!details||details.length<8)throw Object.assign(new Error("شرح تخلف باید حداقل ۸ نویسه باشد."),{status:400});
+  if(targetUid===uid)throw Object.assign(new Error("گزارش‌کردن حساب خودتان مجاز نیست."),{status:400});
+  const id=crypto.randomUUID().replace(/-/g,""),now=new Date().toISOString();
+  const fields={reporterUid:{stringValue:uid},targetUid:{stringValue:targetUid},category:{stringValue:category},details:{stringValue:details},context:{stringValue:context},status:{stringValue:"new"},createdAt:{timestampValue:now}};
+  const r=await fetch(base+"/reports?documentId="+id,{method:"POST",headers:{authorization:"Bearer "+await googleAccessToken(env),"content-type":"application/json"},body:JSON.stringify({fields})});
+  const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error?.message||"ثبت گزارش ناموفق بود."),{status:500});
+  return response({success:true,id},201,origin);
+ }
+ if(path==="/announcements"&&request.method==="GET"){
+  const token=await googleAccessToken(env),docs=await listAdminCollection(token,"announcements",200);
+  const items=docs.map(announcementJson).filter(a=>a.active).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+  return response({announcements:items},200,origin);
+ }
+ if(path.startsWith("/admin/")){
+  await adminAuthenticatedUid(request,env);
+  const token=await googleAccessToken(env);
+  if(path==="/admin/reports"&&request.method==="GET"){
+   const reports=(await listAdminCollection(token,"reports",1000)).map(reportJson).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+   return response({reports},200,origin);
+  }
+  const reportMatch=path.match(/^\/admin\/reports\/([A-Za-z0-9_-]+)$/);
+  if(reportMatch&&request.method==="PATCH"){
+   const id=reportMatch[1];let input;try{input=await request.json();}catch{throw Object.assign(new Error("درخواست نامعتبر است."),{status:400});}
+   const status=["new","reviewing","resolved","rejected"].includes(input.status)?input.status:"reviewing";
+   const adminNote=typeof input.adminNote==="string"?input.adminNote.trim().slice(0,500):"";
+   const fields={status:{stringValue:status},adminNote:{stringValue:adminNote},reviewedAt:{timestampValue:new Date().toISOString()}};
+   const r=await fetch(base+"/reports/"+id+"?"+Object.keys(fields).map(k=>"updateMask.fieldPaths="+k).join("&"),{method:"PATCH",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields})});
+   const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error?.message||"ثبت نتیجه رسیدگی ناموفق بود."),{status:400});
+   return response({success:true,report:reportJson(d)},200,origin);
+  }
+  if(path==="/admin/announcements"&&request.method==="GET"){
+   const announcements=(await listAdminCollection(token,"announcements",500)).map(announcementJson).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+   return response({announcements},200,origin);
+  }
+  if(path==="/admin/announcements"&&request.method==="POST"){
+   let input;try{input=await request.json();}catch{throw Object.assign(new Error("اطلاعات اطلاعیه نامعتبر است."),{status:400});}
+   const title=typeof input.title==="string"?input.title.trim().slice(0,100):"",message=typeof input.message==="string"?input.message.trim().slice(0,1500):"";
+   const type=["info","warning","event"].includes(input.type)?input.type:"info";
+   if(!title||!message)throw Object.assign(new Error("عنوان و متن اطلاعیه الزامی است."),{status:400});
+   const id=crypto.randomUUID().replace(/-/g,""),fields={title:{stringValue:title},message:{stringValue:message},type:{stringValue:type},active:{booleanValue:input.active!==false},createdAt:{timestampValue:new Date().toISOString()}};
+   const r=await fetch(base+"/announcements?documentId="+id,{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields})});
+   const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error?.message||"انتشار اطلاعیه ناموفق بود."),{status:400});
+   return response({success:true,announcement:announcementJson(d)},201,origin);
+  }
+  const annMatch=path.match(/^\/admin\/announcements\/([A-Za-z0-9_-]+)$/);
+  if(annMatch&&["PATCH","DELETE"].includes(request.method)){
+   const id=annMatch[1];let fields;
+   if(request.method==="DELETE")fields={active:{booleanValue:false}};
+   else{let input;try{input=await request.json();}catch{throw Object.assign(new Error("اطلاعات نامعتبر است."),{status:400});}
+    fields={active:{booleanValue:input.active!==false}};
+   }
+   const r=await fetch(base+"/announcements/"+id+"?"+Object.keys(fields).map(k=>"updateMask.fieldPaths="+k).join("&"),{method:"PATCH",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields})});
+   const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error?.message||"تغییر وضعیت اطلاعیه ناموفق بود."),{status:400});
+   return response({success:true,announcement:announcementJson(d)},200,origin);
+  }
+ }
+ throw Object.assign(new Error("مسیر گزارش یا اطلاعیه پیدا نشد."),{status:404});
+}
+
 function response(body, status, origin) {
   return new Response(JSON.stringify(body), {
     status,
@@ -560,6 +647,7 @@ export default {
     }
 
     const url = new URL(request.url);
+    if (url.pathname === "/reports" || url.pathname === "/announcements" || url.pathname.startsWith("/admin/reports") || url.pathname.startsWith("/admin/announcements")) { try { return await reportsAnnouncementsApi(request, env, ALLOWED_ORIGIN, url); } catch (error) { return response({ error: error.message || "خطای گزارش‌ها و اطلاعیه‌ها." }, error.status || 500, ALLOWED_ORIGIN); } }
     if (url.pathname === "/admin/users" || url.pathname.startsWith("/admin/users/")) { try { return await adminUsersApi(request, env, ALLOWED_ORIGIN, url); } catch (error) { return response({ error: error.message || "خطای مدیریت کاربران." }, error.status || 500, ALLOWED_ORIGIN); } }
     if (url.pathname.startsWith("/admin/store/")) { try { return await adminStoreApi(request, env, ALLOWED_ORIGIN, url); } catch (error) { return response({ error: error.message || "خطای مدیریت فروشگاه." }, error.status || 500, ALLOWED_ORIGIN); } }
     if (url.pathname.startsWith("/store/")) { try { return await storeApi(request, env, ALLOWED_ORIGIN, url); } catch (error) { return response({ error: error.message || "خطای فروشگاه." }, error.status || 500, ALLOWED_ORIGIN); } }
