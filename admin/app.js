@@ -104,8 +104,9 @@ async function loadAdminUsers(){
   d.users.forEach(u=>{
    const tr=document.createElement("tr");
    const actionCell=document.createElement("td"),action=document.createElement("button");
-   action.type="button";action.className="user-coin-btn";action.textContent="تغییر سکه";
-   action.addEventListener("click",()=>adjustUserCoins(u));actionCell.appendChild(action);tr.appendChild(actionCell);
+   action.type="button";action.className="user-coin-btn";action.textContent="＋ واریز سکه";
+   action.setAttribute("aria-label","واریز سکه به حساب "+(u.nickname||u.username||u.uid));
+   action.addEventListener("click",()=>creditUserCoins(u));actionCell.appendChild(action);tr.appendChild(actionCell);
    [(u.firstName+" "+u.lastName).trim()||"—",u.username||"—",u.nickname||"—",u.phone||"—",String(u.coins),u.inviteCode||"—",u.uid].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});
    body.appendChild(tr);
   });
@@ -114,21 +115,23 @@ async function loadAdminUsers(){
 }
 
 
-async function adjustUserCoins(user){
- const amountText=window.prompt("مقدار تغییر سکه را وارد کن. برای کم‌کردن عدد منفی بنویس:", "500");
+async function creditUserCoins(user){
+ const displayName=(user.nickname||user.username||user.phone||user.uid);
+ const amountText=window.prompt("تعداد سکه برای واریز به حساب «"+displayName+"» را وارد کن:","500");
  if(amountText===null)return;
- const delta=Number(amountText);
- if(!Number.isSafeInteger(delta)||delta===0||Math.abs(delta)>100000){window.alert("مقدار باید عدد صحیح غیرصفر و حداکثر ۱۰۰٬۰۰۰ باشد.");return;}
- const reason=window.prompt("دلیل تغییر موجودی را وارد کن:");
- if(reason===null||!reason.trim()){window.alert("ثبت دلیل الزامی است.");return;}
- if(!window.confirm("موجودی این کاربر به میزان "+delta+" سکه تغییر کند؟"))return;
+ const amount=Number(amountText);
+ if(!Number.isSafeInteger(amount)||amount<1||amount>100000){window.alert("مقدار واریز باید عدد صحیح بین ۱ تا ۱۰۰٬۰۰۰ باشد.");return;}
+ const reason=window.prompt("دلیل واریز سکه را وارد کن:");
+ if(reason===null||!reason.trim()){window.alert("ثبت دلیل واریز الزامی است.");return;}
+ if(!window.confirm("تأیید واریز "+amount.toLocaleString("fa-IR")+" سکه به حساب «"+displayName+"»؟\nموجودی فعلی: "+Number(user.coins||0).toLocaleString("fa-IR")+" سکه"))return;
  try{
   const token=await currentUser.getIdToken();
-  const r=await fetch("https://mafia-online-ai.erfanforozanfar.workers.dev/admin/users/"+encodeURIComponent(user.uid)+"/coins",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({delta,reason})});
-  const data=await r.json();if(!r.ok)throw new Error(data.error||"تغییر سکه انجام نشد.");
-  window.alert("موجودی با موفقیت به‌روزرسانی شد. موجودی جدید: "+data.coins+" سکه");
+  const r=await fetch("https://mafia-online-ai.erfanforozanfar.workers.dev/admin/users/"+encodeURIComponent(user.uid)+"/coins",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({delta:amount,reason:reason.trim()})});
+  const data=await r.json();if(!r.ok)throw new Error(data.error||"واریز سکه انجام نشد.");
+  window.alert("واریز با موفقیت ثبت شد. موجودی جدید: "+Number(data.coins).toLocaleString("fa-IR")+" سکه");
   await loadAdminUsers();
- }catch(error){window.alert("خطا: "+error.message);}
+  if(typeof loadCoinTransactions==="function")await loadCoinTransactions();
+ }catch(error){window.alert("خطا در واریز سکه: "+error.message);}
 }
 
 const navKeys=["home","game","chat","shop"];
