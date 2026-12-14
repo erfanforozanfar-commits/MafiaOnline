@@ -137,7 +137,7 @@ document.querySelector("#downloadRollbackBtn").addEventListener("click",()=>{
  document.querySelector("#rollbackStatus").textContent="لینک APK نسخه "+(release.tag_name||release.name)+" باز شد؛ برای بازگشت، فایل را دریافت و دوباره منتشر کن.";
 });
 async function loadSettings(){const snapshot=await getDoc(settingsRef);const data=snapshot.exists()?snapshot.data():{};setFormValues(data);readNavUi(data.navUi||{});readHomeLayout(data.homeLayout||{});setMasterControls(data);designerLoadPublished(data);loadReleaseNotes(data.releaseManager||{});loadReleaseHistory();loadHomeEmojiStudio(data.homeEmojiStudio||{});}
-const homeLayoutDefaults={showProfile:false,profilePosition:"top",showTopRules:false,showRulesTile:true,showRoomEntry:true};
+const homeLayoutDefaults={showHeaderProfile:true,showProfile:false,profilePosition:"top",showTopRules:false,showRulesTile:true,showRoomEntry:true};
 function readHomeLayout(data={}){Object.entries(homeLayoutDefaults).forEach(([key,value])=>{const el=document.querySelector("#home"+key[0].toUpperCase()+key.slice(1));if(el){if(el.type==="checkbox")el.checked=data[key]??value;else el.value=data[key]??value;}});}
 function collectHomeLayout(){const out={};Object.keys(homeLayoutDefaults).forEach(key=>{const el=document.querySelector("#home"+key[0].toUpperCase()+key.slice(1));out[key]=el.type==="checkbox"?el.checked:el.value;});return out;}
 document.querySelector("#saveMasterControlsBtn").addEventListener("click",async()=>{const status=document.querySelector("#masterControlsStatus");status.textContent="در حال ذخیره کنترل‌های سراسری...";const values={appEnabled:document.querySelector("#masterAppEnabled").checked,roomsEnabled:document.querySelector("#masterRoomsEnabled").checked,allowRoomCreation:document.querySelector("#masterAllowRoomCreation").checked,allowRoomJoining:document.querySelector("#masterAllowRoomJoining").checked,showChat:document.querySelector("#masterShowChat").checked,showShop:document.querySelector("#masterShowShop").checked,updatedAt:serverTimestamp()};try{await setDoc(settingsRef,values,{merge:true});status.textContent="همه کنترل‌ها با موفقیت در Firebase ذخیره شدند.";}catch(error){status.textContent="ذخیره ناموفق بود: "+error.message;}});
@@ -399,7 +399,7 @@ syncUiPreview();
 /* Smart all-pages visual designer: draft locally, publish explicitly to Firestore. */
 const designerPageNames={home:"خانه",game:"بازی",chat:"پیام‌رسان",shop:"فروشگاه",profile:"پروفایل"};
 const designerDefaults={
- home:[["header","Mafia Online","♠","#843BE8","100"],["profile","پروفایل کاربر","👤","#E7B85B","100"],["room","ورود به اتاق بازی","♟","#843BE8","100"],["rules","قوانین و مقررات","📜","#E7B85B","100"]],
+ home:[["header","Mafia Online","♠","#843BE8","100"],["profileHeader","آواتار پروفایل در سربرگ","👤","#E7B85B","100"],["profile","کارت پروفایل من در صفحه خانه","👤","#C18A2B","100"],["room","ورود به اتاق بازی","♟","#843BE8","100"],["rules","قوانین و مقررات","📜","#E7B85B","100"]],
  game:[["random","بازی تصادفی","🎲","#843BE8","100"],["friends","بازی دوستانه","♟","#168C86","100"],["history","تاریخچه بازی","◷","#3976D3","100"]],
  chat:[["inbox","گفتگوها","✉","#843BE8","100"],["friends","دوستان","♙","#168C86","100"],["notice","اعلان‌ها","♢","#E7B85B","100"]],
  shop:[["coins","خرید سکه","🪙","#C18A2B","100"],["vip","اشتراک VIP","👑","#843BE8","100"],["items","محصولات","▣","#3976D3","100"]],
@@ -442,9 +442,11 @@ function designerLoadPublished(data={}){
  designerData={};
  Object.keys(designerPageNames).forEach(key=>{
   const saved=pages[key]?.designerSections;
-  designerData[key]=Array.isArray(saved)?saved.map(x=>({...x})):designerDefaults[key].map(([id,title,icon,color,size])=>({id,type:"card",title,icon,color,size:Number(size),visible:true,...(id==="profile"?{position:"top"}:{})}));
+  designerData[key]=Array.isArray(saved)?saved.map(x=>({...x})):designerDefaults[key].map(([id,title,icon,color,size])=>({id,type:"card",title,icon,color,size:Number(size),visible:true,...((id==="profile"||id==="profileHeader")?{position:"top"}:{})}));
   if(key==="home"){
-   if(!designerData[key].some(x=>x.id==="profile"))designerData[key].splice(1,0,{id:"profile",type:"card",title:"پروفایل کاربر",icon:"👤",color:"#E7B85B",size:100,visible:false,position:"top"});
+   if(!designerData[key].some(x=>x.id==="profileHeader"))designerData[key].splice(1,0,{id:"profileHeader",type:"card",title:"آواتار پروفایل در سربرگ",icon:"👤",color:"#E7B85B",size:100,visible:true});
+   if(!designerData[key].some(x=>x.id==="profile"))designerData[key].splice(2,0,{id:"profile",type:"card",title:"کارت پروفایل من در صفحه خانه",icon:"👤",color:"#C18A2B",size:100,visible:false,position:"top"});
+   const header=designerData[key].find(x=>x.id==="profileHeader");header.visible=data.homeLayout?.showHeaderProfile??true;
    const profile=designerData[key].find(x=>x.id==="profile");profile.visible=data.homeLayout?.showProfile??false;profile.position=data.homeLayout?.profilePosition||profile.position||"top";
   }
  });
@@ -463,8 +465,8 @@ designerEls("PublishBtn").addEventListener("click",async()=>{
  try{
   const snapshot=await getDoc(settingsRef),current=snapshot.exists()?snapshot.data():{},pageUi={...(current.pageUi||{})};
   Object.keys(designerPageNames).forEach(key=>{pageUi[key]={...(pageUi[key]||{}),designerSections:designerData[key]||[]};});
-  const homeItems=designerData.home||[];const profileItem=homeItems.find(x=>x.id==="profile");const roomItem=homeItems.find(x=>x.id==="room");const rulesItem=homeItems.find(x=>x.id==="rules");
-  const homeLayout={...(current.homeLayout||{}),showProfile:!!profileItem&&profileItem.visible!==false,profilePosition:profileItem?.position||current.homeLayout?.profilePosition||"top",showRoomEntry:roomItem?roomItem.visible!==false:(current.homeLayout?.showRoomEntry??true),showRulesTile:rulesItem?rulesItem.visible!==false:(current.homeLayout?.showRulesTile??true)};
+  const homeItems=designerData.home||[];const profileItem=homeItems.find(x=>x.id==="profile");const headerProfileItem=homeItems.find(x=>x.id==="profileHeader");const roomItem=homeItems.find(x=>x.id==="room");const rulesItem=homeItems.find(x=>x.id==="rules");
+  const homeLayout={...(current.homeLayout||{}),showHeaderProfile:headerProfileItem?headerProfileItem.visible!==false:(current.homeLayout?.showHeaderProfile??true),showProfile:!!profileItem&&profileItem.visible!==false,profilePosition:profileItem?.position||current.homeLayout?.profilePosition||"top",showRoomEntry:roomItem?roomItem.visible!==false:(current.homeLayout?.showRoomEntry??true),showRulesTile:rulesItem?rulesItem.visible!==false:(current.homeLayout?.showRulesTile??true)};
   await setDoc(settingsRef,{pageUi,homeLayout,designerPublishedAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
   designerEls("Status").textContent="انتشار انجام شد: نمایش/حذف و جایگاه پروفایل، قوانین و ورود به اتاق‌ها در صفحه خانه به تنظیمات واقعی اپ متصل است. سایر صفحات هنوز نیازمند اتصال رندرر اندروید هستند.";
  }catch(e){designerEls("Status").textContent="انتشار ناموفق بود: "+e.message;}
