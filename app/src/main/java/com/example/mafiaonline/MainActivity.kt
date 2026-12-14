@@ -428,43 +428,58 @@ fun MafiaApp() {
             containerColor = Background,
             bottomBar = {
                 Surface(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)
-                        .border(1.dp, Neon.copy(alpha = 0.30f), RoundedCornerShape(28.dp)),
-                    color = Color(0xCC21152F),
-                    shape = RoundedCornerShape(28.dp),
-                    shadowElevation = 18.dp
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)
+                        .border(1.dp, Color(0x667F55A8), RoundedCornerShape(36.dp)),
+                    color = Color(0xE6100B19),
+                    shape = RoundedCornerShape(36.dp),
+                    shadowElevation = 24.dp
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(78.dp).padding(horizontal = 7.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        modifier = Modifier.fillMaxWidth().height(82.dp).padding(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceAround,
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
                         navigationItems.forEach { item ->
                             val selected = page == item
                             val icon = when (item) {
                                 "خانه" -> "⌂"
-                                "بازی" -> "🎮"
-                                "چت" -> "💬"
-                                else -> "🛍"
+                                "بازی" -> "♟"
+                                "چت" -> "◉"
+                                else -> "◇"
                             }
-                            Box(
-                                modifier = Modifier
-                                    .size(if (selected) 60.dp else 54.dp)
-                                    .clip(RoundedCornerShape(20.dp))
-                                    .background(
-                                        if (selected) androidx.compose.ui.graphics.Brush.linearGradient(
-                                            listOf(accent.copy(alpha = 0.62f), Color(0xFF54258A).copy(alpha = 0.88f))
-                                        ) else Color(0xFF39294A).copy(alpha = 0.42f)
-                                    )
-                                    .border(
-                                        width = if (selected) 1.6.dp else 1.dp,
-                                        color = if (selected) Color(0xFFE0B7FF) else Neon.copy(alpha = 0.32f),
-                                        shape = RoundedCornerShape(20.dp)
-                                    )
+                            Column(
+                                modifier = Modifier.width(62.dp).fillMaxHeight()
                                     .clickable { page = item },
-                                contentAlignment = androidx.compose.ui.Alignment.Center
+                                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
                             ) {
-                                Text(icon, fontSize = if (selected) 29.sp else 25.sp)
+                                Box(
+                                    modifier = Modifier
+                                        .size(if (selected) 58.dp else 48.dp)
+                                        .clip(androidx.compose.foundation.shape.CircleShape)
+                                        .background(
+                                            if (selected) androidx.compose.ui.graphics.Brush.radialGradient(
+                                                listOf(Color(0xFFCE9BFF), accent, Color(0xFF4A1A78))
+                                            ) else androidx.compose.ui.graphics.Brush.linearGradient(
+                                                listOf(Color(0xFF39294B).copy(alpha = 0.72f), Color(0xFF171020).copy(alpha = 0.88f))
+                                            )
+                                        )
+                                        .border(
+                                            width = if (selected) 2.dp else 1.dp,
+                                            color = if (selected) Color(0xFFF0D7FF) else Color(0x667D5A9A),
+                                            shape = androidx.compose.foundation.shape.CircleShape
+                                        ),
+                                    contentAlignment = androidx.compose.ui.Alignment.Center
+                                ) {
+                                    Text(icon, color = Color.White, fontSize = if (selected) 28.sp else 23.sp,
+                                        fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                Box(
+                                    Modifier.size(if (selected) 5.dp else 3.dp)
+                                        .clip(androidx.compose.foundation.shape.CircleShape)
+                                        .background(if (selected) Color(0xFFE8C5FF) else Color.Transparent)
+                                )
                             }
                         }
                     }
