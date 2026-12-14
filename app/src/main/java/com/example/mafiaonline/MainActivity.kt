@@ -99,6 +99,17 @@ data class UiPageSettings(
     fun cardColorValue(): Color = try { Color(AndroidColor.parseColor(cardColor)) } catch (_: Exception) { SurfaceDark }
 }
 
+data class NavUiSettings(
+    val background: String = "#100B18", val active: String = "#76509A",
+    val activeIcon: String = "#E7B85B", val inactiveIcon: String = "#B5A5C5",
+    val activeText: String = "#FFFFFF", val inactiveText: String = "#9D90AA",
+    val height: Int = 82, val barRadius: Int = 28, val buttonRadius: Int = 12,
+    val iconSize: Int = 24, val labelSize: Int = 9,
+    val showLabels: Boolean = true, val indicator: Boolean = true
+) {
+    fun color(value: String, fallback: Color): Color = try { Color(AndroidColor.parseColor(value)) } catch (_: Exception) { fallback }
+}
+
 data class AppSettings(
     val appName: String = "Mafia Online",
     val primaryColor: String = "#843BE8",
@@ -116,7 +127,8 @@ data class AppSettings(
     val roomsEnabled: Boolean = true,
     val allowRoomCreation: Boolean = true,
     val allowRoomJoining: Boolean = true,
-    val pageUi: Map<String, UiPageSettings> = emptyMap()
+    val pageUi: Map<String, UiPageSettings> = emptyMap(),
+    val navUi: NavUiSettings = NavUiSettings()
 )
 
 private fun readString(fields: JSONObject, key: String, fallback: String): String =
@@ -152,6 +164,19 @@ private fun fetchAppSettings(): AppSettings {
                 backgroundImage = uiString("backgroundImage", "")
             )
         }
+        val navFields = fields.optJSONObject("navUi")?.optJSONObject("mapValue")?.optJSONObject("fields") ?: JSONObject()
+        fun navString(key: String, fallback: String) = readString(navFields, key, fallback)
+        val navUi = NavUiSettings(
+            background = navString("background", "#100B18"), active = navString("active", "#76509A"),
+            activeIcon = navString("activeIcon", "#E7B85B"), inactiveIcon = navString("inactiveIcon", "#B5A5C5"),
+            activeText = navString("activeText", "#FFFFFF"), inactiveText = navString("inactiveText", "#9D90AA"),
+            height = navString("height", "82").toIntOrNull()?.coerceIn(60, 110) ?: 82,
+            barRadius = navString("barRadius", "28").toIntOrNull()?.coerceIn(8, 40) ?: 28,
+            buttonRadius = navString("buttonRadius", "12").toIntOrNull()?.coerceIn(4, 30) ?: 12,
+            iconSize = navString("iconSize", "24").toIntOrNull()?.coerceIn(16, 32) ?: 24,
+            labelSize = navString("labelSize", "9").toIntOrNull()?.coerceIn(7, 14) ?: 9,
+            showLabels = readBoolean(navFields, "showLabels", true), indicator = readBoolean(navFields, "indicator", true)
+        )
         AppSettings(
             appName = readString(fields, "appName", "Mafia Online"),
             primaryColor = readString(fields, "primaryColor", "#843BE8"),
@@ -173,7 +198,8 @@ private fun fetchAppSettings(): AppSettings {
             roomsEnabled = readBoolean(fields, "roomsEnabled", true),
             allowRoomCreation = readBoolean(fields, "allowRoomCreation", true),
             allowRoomJoining = readBoolean(fields, "allowRoomJoining", true),
-            pageUi = pageUi
+            pageUi = pageUi,
+            navUi = navUi
         )
     } finally {
         connection.disconnect()
