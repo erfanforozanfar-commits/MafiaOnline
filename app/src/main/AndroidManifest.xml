@@ -3,7 +3,8 @@
     <application
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:label="Mafia Online"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:supportsRtl="true">
