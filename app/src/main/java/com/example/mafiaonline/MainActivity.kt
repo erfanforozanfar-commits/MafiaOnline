@@ -141,7 +141,15 @@ data class AppSettings(
     val allowRoomCreation: Boolean = true,
     val allowRoomJoining: Boolean = true,
     val pageUi: Map<String, UiPageSettings> = emptyMap(),
-    val navUi: NavUiSettings = NavUiSettings()
+    val navUi: NavUiSettings = NavUiSettings(),
+    val homeLayout: HomeLayoutSettings = HomeLayoutSettings()
+)
+data class HomeLayoutSettings(
+    val showProfile: Boolean = false,
+    val profilePosition: String = "top",
+    val showTopRules: Boolean = false,
+    val showRulesTile: Boolean = true,
+    val showRoomEntry: Boolean = true
 )
 
 private fun readString(fields: JSONObject, key: String, fallback: String): String =
@@ -177,6 +185,14 @@ private fun fetchAppSettings(): AppSettings {
                 backgroundImage = uiString("backgroundImage", "")
             )
         }
+        val homeFields = fields.optJSONObject("homeLayout")?.optJSONObject("mapValue")?.optJSONObject("fields") ?: JSONObject()
+        val homeLayout = HomeLayoutSettings(
+            showProfile = readBoolean(homeFields, "showProfile", false),
+            profilePosition = readString(homeFields, "profilePosition", "top"),
+            showTopRules = readBoolean(homeFields, "showTopRules", false),
+            showRulesTile = readBoolean(homeFields, "showRulesTile", true),
+            showRoomEntry = readBoolean(homeFields, "showRoomEntry", true)
+        )
         val navFields = fields.optJSONObject("navUi")?.optJSONObject("mapValue")?.optJSONObject("fields") ?: JSONObject()
         fun navString(key: String, fallback: String) = readString(navFields, key, fallback)
         val navUi = NavUiSettings(
@@ -216,7 +232,8 @@ private fun fetchAppSettings(): AppSettings {
             allowRoomCreation = readBoolean(fields, "allowRoomCreation", true),
             allowRoomJoining = readBoolean(fields, "allowRoomJoining", true),
             pageUi = pageUi,
-            navUi = navUi
+            navUi = navUi,
+            homeLayout = homeLayout
         )
     } finally {
         connection.disconnect()
@@ -1525,24 +1542,45 @@ private fun HomePage(settings: AppSettings, session: LoginSession, profile: Mafi
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Home screen keeps the main room-entry action without the extra profile, store,
-            // notification, crown, or promotional text blocks.
-            Column(
-                Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
-            ) {
-                MafiaAnimatedButton(
-                    onClick = { onNavigate("انتخاب بازی") },
-                    modifier = Modifier.fillMaxWidth().height(66.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = gold),
-                    shape = RoundedCornerShape(18.dp)
+            val home = settings.homeLayout
+            @Composable fun ProfileShortcut() {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().clickable { onNavigate("پروفایل") },
+                    color = Color(0xFF15110B), shape = RoundedCornerShape(16.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, gold.copy(alpha = .45f))
                 ) {
-                    Text("ورود به اتاق‌ها   ❯", color = Color(0xFF211607), fontSize = 21.sp, fontWeight = FontWeight.Black)
+                    Row(Modifier.padding(14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text("👤", color = gold, fontSize = 22.sp)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("پروفایل من", color = Color(0xFFF0E8DC), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("مشاهده و ویرایش حساب کاربری", color = gold.copy(alpha = .75f), fontSize = 10.sp)
+                        }
+                        Text("‹", color = gold, fontSize = 22.sp)
+                    }
                 }
             }
+            if (home.showProfile && home.profilePosition == "top") ProfileShortcut()
+            if (home.showTopRules) {
+                HomeQuickTile("قوانین و مقررات", "▤", Modifier.fillMaxWidth(), gold) { onNavigate("قوانین") }
+            }
+            if (home.showRoomEntry) {
+                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                    MafiaAnimatedButton(
+                        onClick = { onNavigate("انتخاب بازی") },
+                        modifier = Modifier.fillMaxWidth().height(66.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = gold),
+                        shape = RoundedCornerShape(18.dp)
+                    ) {
+                        Text("ورود به اتاق‌ها   ❯", color = Color(0xFF211607), fontSize = 21.sp, fontWeight = FontWeight.Black)
+                    }
+                }
+            }
+            if (home.showProfile && home.profilePosition == "afterRooms") ProfileShortcut()
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                HomeQuickTile("قوانین", "▤", Modifier.weight(1f), gold) { onNavigate("قوانین") }
+                if (home.showRulesTile) HomeQuickTile("قوانین", "▤", Modifier.weight(1f), gold) { onNavigate("قوانین") }
                 HomeQuickTile("هدیه", "♙", Modifier.weight(1f), gold) { onNavigate("فروشگاه") }
                 HomeQuickTile("دعوت", "✉", Modifier.weight(1f), gold) {
                     val invite = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
@@ -1553,6 +1591,7 @@ private fun HomePage(settings: AppSettings, session: LoginSession, profile: Mafi
                 }
                 HomeQuickTile("دوستان", "♧", Modifier.weight(1f), gold) { onNavigate("چت") }
             }
+            if (home.showProfile && home.profilePosition == "bottom") ProfileShortcut()
         }
     }
 }
