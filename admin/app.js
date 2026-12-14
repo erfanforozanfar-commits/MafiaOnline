@@ -165,12 +165,31 @@ async function loadStoreAdmin(){
  }catch(e){status.textContent="خطا در دریافت فروشگاه: "+e.message;}
 }
 
+async function loadCoinTransactions(){
+ const status=document.querySelector("#coinTransactionsStatus"),body=document.querySelector("#coinTransactionsBody");
+ status.textContent="در حال دریافت سوابق سکه...";body.innerHTML='<tr><td colspan="5">در حال بارگذاری...</td></tr>';
+ try{
+  const data=await storeRequest("/admin/coin-transactions");
+  body.replaceChildren();
+  if(!data.transactions.length)body.innerHTML='<tr><td colspan="5">تراکنشی ثبت نشده است.</td></tr>';
+  data.transactions.forEach(item=>{
+   const tr=document.createElement("tr");
+   const type=item.type==="purchase"?"خرید":item.type==="referral"?"دعوت":"تغییر مدیر";
+   const delta=(item.delta>0?"+":"")+String(item.delta)+" سکه";
+   [type,item.uid,delta,item.reason,item.createdAt?new Date(item.createdAt).toLocaleString("fa-IR"):"—"].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td);});
+   body.appendChild(tr);
+  });
+  status.textContent="نمایش "+data.transactions.length+" تراکنش از "+data.total+" مورد.";
+ }catch(error){body.innerHTML='<tr><td colspan="5">دریافت سوابق ناموفق بود.</td></tr>';status.textContent="خطا: "+error.message;}
+}
+
 function openPage(name){
  document.querySelectorAll(".page").forEach(page=>page.classList.toggle("active",page.id==="page-"+name));
  document.querySelectorAll(".nav-item").forEach(button=>button.classList.toggle("active",button.dataset.page===name));
 }
-document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{openPage(button.dataset.page);if(button.dataset.page==="users")loadAdminUsers();if(button.dataset.page==="store")loadStoreAdmin();}));
+document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{openPage(button.dataset.page);if(button.dataset.page==="users")loadAdminUsers();if(button.dataset.page==="store")loadStoreAdmin();if(button.dataset.page==="economy")loadCoinTransactions();}));
 document.querySelector("#refreshUsersBtn").addEventListener("click",loadAdminUsers);
+document.querySelector("#refreshCoinTransactionsBtn").addEventListener("click",loadCoinTransactions);
  document.querySelector("#refreshStoreBtn").addEventListener("click",loadStoreAdmin);
  document.querySelector("#cancelStoreEditBtn").addEventListener("click",resetStoreForm);
  document.querySelector("#storeProductForm").addEventListener("submit",async event=>{event.preventDefault();const status=document.querySelector("#storeProductStatus"),id=document.querySelector("#storeProductId").value;const priceCoins=Number(document.querySelector("#storeProductPrice").value);if(!Number.isSafeInteger(priceCoins)||priceCoins<1){status.textContent="قیمت سکه معتبر نیست.";return;}const body={name:document.querySelector("#storeProductName").value.trim(),category:document.querySelector("#storeProductCategory").value,priceCoins,icon:document.querySelector("#storeProductIcon").value.trim()||"🎁",description:document.querySelector("#storeProductDescription").value.trim(),imageUrl:document.querySelector("#storeProductImage").value.trim(),active:document.querySelector("#storeProductActive").checked};status.textContent="در حال ذخیره محصول...";try{await storeRequest(id?"/admin/store/products/"+encodeURIComponent(id):"/admin/store/products",id?"PATCH":"POST",body);status.textContent="محصول با موفقیت ذخیره شد.";resetStoreForm();await loadStoreAdmin();}catch(e){status.textContent="ذخیره ناموفق بود: "+e.message;}});
