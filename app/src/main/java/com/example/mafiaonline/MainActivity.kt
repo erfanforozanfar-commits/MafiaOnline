@@ -493,6 +493,7 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                 contentScale = ContentScale.FillBounds
             )
 
+            @Composable
             fun field(
                 value: String,
                 onValueChange: (String) -> Unit,
