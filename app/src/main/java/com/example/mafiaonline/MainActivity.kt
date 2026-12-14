@@ -1607,6 +1607,8 @@ private fun fetchStoreBalance(session: LoginSession): Int {
 fun ShopPage(session: LoginSession, context: android.content.Context) {
     var products by remember(session.uid) { mutableStateOf<List<StoreProduct>>(emptyList()) }
     var purchases by remember(session.uid) { mutableStateOf<List<StorePurchase>>(emptyList()) }
+    var ownedProductIds by remember(session.uid) { mutableStateOf<Set<String>>(emptySet()) }
+    var confirmProduct by remember { mutableStateOf<StoreProduct?>(null) }
     var balance by remember(session.uid) { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(false) }
     var buyingId by remember { mutableStateOf("") }
@@ -1629,6 +1631,8 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
                     Triple(catalog, history, coins)
                 }
                 val array = data.first.optJSONArray("products") ?: org.json.JSONArray()
+                val ownedArray = data.first.optJSONArray("ownedProductIds") ?: org.json.JSONArray()
+                ownedProductIds = (0 until ownedArray.length()).mapNotNull { ownedArray.optString(it).takeIf { id -> id.isNotBlank() } }.toSet()
                 products = (0 until array.length()).mapNotNull { index ->
                     val p = array.optJSONObject(index) ?: return@mapNotNull null
                     StoreProduct(p.optString("id"), p.optString("name"), p.optString("description"),
@@ -1658,9 +1662,10 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
                     storeHttp(session, "/store/purchase/" + java.net.URLEncoder.encode(product.id, "UTF-8"), "POST")
                 }
                 balance = result.optInt("coins", balance - product.priceCoins)
+                ownedProductIds = ownedProductIds + product.id
                 prefs.edit().putInt("coins_" + session.phone, balance).apply()
                 refreshStore()
-                message = "خرید «${product.name}» با موفقیت انجام شد."
+                message = "خرید «${product.name}» با موفقیت انجام شد و به دارایی‌ها اضافه شد."
             } catch (e: Exception) {
                 message = e.message ?: "خرید انجام نشد."
             }
@@ -1669,6 +1674,23 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
     }
 
     LaunchedEffect(session.uid) { refreshStore() }
+
+    confirmProduct?.let { product ->
+        AlertDialog(
+            onDismissRequest = { confirmProduct = null },
+            title = { Text("تأیید خرید", color = White) },
+            text = { Text("محصول «${product.name}» با ${product.priceCoins} سکه خریداری شود؟", color = White.copy(alpha = .8f)) },
+            confirmButton = {
+                TextButton(onClick = { confirmProduct = null; buyProduct(product) }) {
+                    Text("تأیید خرید", color = Neon)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmProduct = null }) { Text("انصراف", color = White.copy(alpha = .7f)) }
+            },
+            containerColor = SurfaceDark
+        )
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
@@ -1705,10 +1727,15 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
                         if (product.description.isNotBlank()) Text(product.description, color = White.copy(alpha = .65f), fontSize = 12.sp)
                         Text("${product.priceCoins} سکه", color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
-                    Button(onClick = { buyProduct(product) }, enabled = buyingId.isBlank() && !loading,
+                    Button(onClick = { confirmProduct = product },
+                        enabled = buyingId.isBlank() && !loading && product.id !in ownedProductIds,
                         colors = ButtonDefaults.buttonColors(containerColor = Purple, contentColor = White),
                         shape = RoundedCornerShape(12.dp)) {
-                        Text(if (buyingId == product.id) "..." else "خرید")
+                        Text(when {
+                            buyingId == product.id -> "..."
+                            product.id in ownedProductIds -> "خریداری شد"
+                            else -> "خرید"
+                        })
                     }
                 }
             }
