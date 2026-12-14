@@ -12,12 +12,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Lightweight shared visual system for Mafia Online.
+ * Shared visual system for Mafia Online, paired with the cinematic Canvas background engine.
  * Uses static gradients and a single restrained shadow per surface;
  * it deliberately avoids continuously-running animations and blur layers.
  */
 internal object MafiaGraphicsEngine {
-    const val VERSION = "0.3"
+    const val VERSION = "1.0"
 
     val background = Color(0xFF08070B)
     val surface = Color(0xFF171018)
