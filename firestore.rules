@@ -42,10 +42,10 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if signedIn()
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(["nickname", "avatarUrl", "username", "galleryPublic"]);
+        && request.resource.data.keys().hasOnly(["nickname", "avatarUrl", "username"]);
       allow update: if signedIn()
         && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["nickname", "avatarUrl", "username", "galleryPublic"]);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["nickname", "avatarUrl", "username"]);
       allow delete: if false;
     }
 
