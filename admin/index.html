@@ -136,6 +136,23 @@
                 <p class="preview-note">پیش‌نمایش تقریبی ظاهر صفحه اصلی است.</p>
               </aside>
             </div>
+            <section class="panel inner-panel home-layout-studio">
+              <div class="field-heading"><strong>استودیوی هوشمند چیدمان صفحه خانه</strong><span>نمایش اجزا و جایگاه پروفایل را بدون تغییر کد کنترل کن.</span></div>
+              <form id="homeLayoutForm" class="settings-grid">
+                <label class="toggle-row"><span><b>نمایش پروفایل در صفحه خانه</b><small>دکمه ورود به پروفایل را فعال یا مخفی کن</small></span><input id="homeShowProfile" type="checkbox"></label>
+                <label>جایگاه پروفایل
+                  <select id="homeProfilePosition">
+                    <option value="top">بالای دکمه ورود به اتاق‌ها</option>
+                    <option value="afterRooms">بعد از ورود به اتاق‌ها</option>
+                    <option value="bottom">پایین میانبرها</option>
+                  </select>
+                </label>
+                <label class="toggle-row"><span><b>قوانین در بالای صفحه</b><small>نمایش میانبر جداگانه قوانین در بالای خانه</small></span><input id="homeShowTopRules" type="checkbox"></label>
+                <label class="toggle-row"><span><b>دکمه قوانین در میانبرها</b><small>نمایش یا حذف کاشی قوانین کنار هدیه، دعوت و دوستان</small></span><input id="homeShowRulesTile" type="checkbox"></label>
+                <label class="toggle-row"><span><b>دکمه ورود به اتاق‌ها</b><small>نمایش دکمه اصلی ورود به بازی</small></span><input id="homeShowRoomEntry" type="checkbox"></label>
+                <div class="wide actions"><button type="submit">ذخیره چیدمان صفحه خانه</button><button type="button" class="secondary" id="homeLayoutReset">بازگردانی تنظیمات پیشنهادی</button><span id="homeLayoutStatus" class="muted" aria-live="polite"></span></div>
+              </form>
+            </section>
             <p class="footnote">تنظیمات در Firebase ذخیره می‌شوند. تغییر نام، رنگ، پیام و نمایش چت/فروشگاه در نسخه فعلی اپ پشتیبانی می‌شود. بنر در پنل پیش‌نمایش دارد؛ نمایش آن در اپ اندروید هنوز نیازمند به‌روزرسانی اپ است.</p>
           </section>
 
