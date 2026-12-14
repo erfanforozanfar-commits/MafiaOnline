@@ -83,6 +83,17 @@
                 <div class="wide field-heading"><strong>کنترل قابلیت‌ها</strong><span>نمایش بخش‌ها در اپلیکیشن</span></div>
                 <label class="toggle-row"><span><b>فروشگاه</b><small>نمایش فروشگاه در منوی اپ</small></span><input id="showShop" type="checkbox"></label>
                 <label class="toggle-row"><span><b>چت</b><small>نمایش بخش چت در منوی اپ</small></span><input id="showChat" type="checkbox"></label>
+                <div class="wide field-heading"><strong>ویرایش دکمه‌های منوی برنامه</strong><span>عنوان و آیکون هر دکمه را تغییر بده</span></div>
+                <label>متن دکمه خانه<input id="navHomeLabel" maxlength="24" value="خانه"></label>
+                <label>آیکون دکمه خانه<input id="navHomeIcon" maxlength="4" value="⌂"></label>
+                <label>متن دکمه بازی<input id="navGameLabel" maxlength="24" value="بازی"></label>
+                <label>آیکون دکمه بازی<input id="navGameIcon" maxlength="4" value="♟"></label>
+                <label>متن دکمه چت<input id="navChatLabel" maxlength="24" value="چت"></label>
+                <label>آیکون دکمه چت<input id="navChatIcon" maxlength="4" value="◉"></label>
+                <label>متن دکمه فروشگاه<input id="navShopLabel" maxlength="24" value="فروشگاه"></label>
+                <label>آیکون دکمه فروشگاه<input id="navShopIcon" maxlength="4" value="◇"></label>
+                <div class="wide field-heading"><strong>جابجایی دکمه‌ها</strong><span>با فلش‌ها ترتیب دکمه‌های نوار پایین را عوض کن</span></div>
+                <div class="wide nav-order-editor" id="navOrderEditor" aria-label="ترتیب دکمه‌های منو"></div>
                 <div class="wide actions"><button type="submit">ذخیره و انتشار تنظیمات</button><span id="saveStatus" class="muted" aria-live="polite"></span></div>
               </form>
               <aside class="preview-column">
@@ -143,6 +154,6 @@
       if (box) box.textContent = "خطای اتصال پنل: " + String(event.reason || "خطای ناشناخته");
     });
   </script>
-  <script type="module" src="./app.js?v=coins-20261214-3"></script>
+  <script type="module" src="./app.js?v=ui-editor-20261214-1"></script>
 </body>
 </html>
