@@ -263,7 +263,7 @@ private fun firestoreCall(method: String, documentPath: String, token: String, b
 
 private fun firestoreString(value: String) = JSONObject().put("stringValue", value)
 
-private fun usernameForUid(uid: String): String = "mafia_" + uid.takeLast(8).lowercase()
+private fun usernameForUid(uid: String): String = "mafia_" + uid.lowercase()
 
 private fun saveCloudProfile(session: LoginSession, firstName: String, lastName: String, nickname: String, birthDate: String, email: String, inviteCode: String, avatarUrl: String = "", registerInviteCode: Boolean = true) {
     val fields = JSONObject()
@@ -1802,6 +1802,11 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
 
 @Composable
 fun ProfilePage(session: LoginSession, context: android.content.Context, onSettings: () -> Unit = {}, onLogout: () -> Unit) {
+    LaunchedEffect(session.uid) {
+        withContext(Dispatchers.IO) {
+            try { syncCloudProfileToLocal(session, context) } catch (_: Exception) { }
+        }
+    }
     val phone = session.phone
     val prefs = remember(phone) {
         context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE)
