@@ -1,3 +1,4 @@
+// Mafia Online Worker — deployed through GitHub Actions.
 const ALLOWED_ORIGIN = "https://erfanforozanfar-commits.github.io";
 const FIREBASE_API_KEY = "AIzaSyDW4G4MSoXBuyXLXA0nSA8jVjOEncdmkBJ0";
 const ADMIN_UID = "dmSy451kaXNmoqlNnGplAEsHjFh1";
