@@ -489,14 +489,20 @@ fun MafiaApp() {
         return
     }
 
-    // نوار اصلی فقط چهار مقصد اصلی دارد؛ تنظیمات از داخل پروفایل باز می‌شود.
+    // نوار اصلی چهار مقصد دارد؛ ترتیب آن از تنظیمات مدیریتی خوانده می‌شود.
+    // تنظیمات شخصی همچنان از صفحه پروفایل در دسترس است.
     val navDefinitions = mapOf(
         "home" to Triple("خانه", settings.navHomeLabel, settings.navHomeIcon),
         "game" to Triple("بازی", settings.navGameLabel, settings.navGameIcon),
         "chat" to Triple("چت", "پیام‌رسان", settings.navChatIcon),
         "shop" to Triple("فروشگاه", settings.navShopLabel, settings.navShopIcon)
     )
-    val navigationItems = listOf("home", "game", "chat", "shop")
+    val configuredOrder = settings.navOrder.split(",")
+        .map { it.trim() }
+        .filter { it in navDefinitions }
+        .distinct()
+    val navigationItems = (configuredOrder + listOf("home", "game", "chat", "shop"))
+        .distinct()
         .filter { key -> key != "chat" || settings.showChat }
         .filter { key -> key != "shop" || settings.showShop }
         .mapNotNull { navDefinitions[it] }
@@ -511,65 +517,85 @@ fun MafiaApp() {
                 Surface(
                     modifier = Modifier.fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                        .border(1.dp, Color(0xFF49305F), RoundedCornerShape(26.dp)),
-                    color = Color(0xF5120D1B),
-                    shape = RoundedCornerShape(26.dp),
-                    shadowElevation = 18.dp
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .border(1.dp, Color(0xFF654487).copy(alpha = 0.72f), RoundedCornerShape(28.dp)),
+                    color = Color(0xF5100B18),
+                    shape = RoundedCornerShape(28.dp),
+                    shadowElevation = 22.dp
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(76.dp)
+                        modifier = Modifier.fillMaxWidth()
+                            .height(82.dp)
                             .padding(horizontal = 7.dp, vertical = 7.dp),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
                         navigationItems.forEach { item ->
                             val (route, label, icon) = item
                             val selected = page == route
-                            val itemColor by androidx.compose.animation.animateColorAsState(
-                                targetValue = if (selected) Color(0xFF2D1B40) else Color.Transparent,
-                                label = "navigation-item-color"
+                            val tileColor by androidx.compose.animation.animateColorAsState(
+                                targetValue = if (selected) Color(0xFF38204F) else Color.Transparent,
+                                label = "nav-tile"
                             )
                             val iconColor by androidx.compose.animation.animateColorAsState(
-                                targetValue = if (selected) Color(0xFFE7C9FF) else Color(0xFF9B8DA9),
-                                label = "navigation-icon-color"
+                                targetValue = if (selected) Color(0xFFFFE2A0) else Color(0xFFB5A5C5),
+                                label = "nav-icon"
+                            )
+                            val labelColor by androidx.compose.animation.animateColorAsState(
+                                targetValue = if (selected) Color(0xFFFFF8E9) else Color(0xFF9D90AA),
+                                label = "nav-label"
                             )
                             Column(
                                 modifier = Modifier.weight(1f).fillMaxHeight()
-                                    .clip(RoundedCornerShape(19.dp))
-                                    .background(itemColor)
+                                    .clip(RoundedCornerShape(21.dp))
+                                    .background(tileColor)
                                     .clickable { page = route }
-                                    .padding(horizontal = 2.dp, vertical = 5.dp),
+                                    .animateContentSize()
+                                    .padding(horizontal = 2.dp, vertical = 4.dp),
                                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 Box(
-                                    modifier = Modifier.size(if (selected) 34.dp else 30.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(if (selected) Color(0xFF633394).copy(alpha = 0.42f) else Color.Transparent),
+                                    modifier = Modifier.size(if (selected) 36.dp else 31.dp)
+                                        .clip(RoundedCornerShape(if (selected) 13.dp else 11.dp))
+                                        .background(
+                                            if (selected) androidx.compose.ui.graphics.Brush.verticalGradient(
+                                                listOf(Color(0xFF76509A), Color(0xFF4A2A68))
+                                            ) else androidx.compose.ui.graphics.Brush.verticalGradient(
+                                                listOf(Color.Transparent, Color.Transparent)
+                                            )
+                                        )
+                                        .then(
+                                            if (selected) Modifier.border(
+                                                1.dp, Color(0xFFD8B5FF).copy(alpha = 0.55f),
+                                                RoundedCornerShape(13.dp)
+                                            ) else Modifier
+                                        ),
                                     contentAlignment = androidx.compose.ui.Alignment.Center
                                 ) {
                                     Text(
                                         icon,
                                         color = iconColor,
-                                        fontSize = if (selected) 22.sp else 20.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontSize = if (selected) 23.sp else 20.sp,
+                                        fontWeight = FontWeight.ExtraBold
                                     )
                                 }
                                 Spacer(Modifier.height(3.dp))
                                 Text(
                                     label,
-                                    color = if (selected) Color.White else Color(0xFFAA9BB8),
-                                    fontSize = 10.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = labelColor,
+                                    fontSize = if (selected) 10.sp else 9.sp,
+                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
                                     maxLines = 1
                                 )
-                                Spacer(Modifier.height(3.dp))
+                                Spacer(Modifier.height(4.dp))
                                 Box(
-                                    Modifier.width(if (selected) 20.dp else 5.dp)
+                                    Modifier.width(if (selected) 22.dp else 4.dp)
                                         .height(3.dp)
-                                        .clip(RoundedCornerShape(3.dp))
-                                        .background(if (selected) Color(0xFFC18AFF) else Color.Transparent)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(
+                                            if (selected) Color(0xFFFFD477) else Color.Transparent
+                                        )
                                 )
                             }
                         }
