@@ -401,23 +401,25 @@ private fun uploadGalleryPhoto(context: android.content.Context, session: LoginS
 }
 
 private fun fetchPublicGallery(session: LoginSession): List<GalleryPhoto> {
-    val doc = firestoreCall("GET", "publicGallery", session.idToken)
-    val docs = doc.optJSONArray("documents") ?: org.json.JSONArray()
-    val allPhotos = (0 until docs.length()).mapNotNull { i ->
-        val item = docs.optJSONObject(i) ?: return@mapNotNull null
-        val f = item.optJSONObject("fields") ?: return@mapNotNull null
-        val uid = f.optJSONObject("uid")?.optString("stringValue", "") ?: ""
-        val url = f.optJSONObject("url")?.optString("stringValue", "") ?: ""
-        val id = f.optJSONObject("photoId")?.optString("stringValue", "") ?: ""
-        if (uid.isBlank() || url.isBlank()) null else GalleryPhoto(id, uid, url)
+    val connection = (URL("https://mafia-online-ai.erfanforozanfar.workers.dev/gallery/public").openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = 20000
+        readTimeout = 20000
+        setRequestProperty("Authorization", "Bearer ${session.idToken}")
     }
-    val visibility = allPhotos.map { it.uid }.distinct().filter { it != session.uid }.associateWith { uid ->
-        try {
-            val profile = firestoreCall("GET", "publicProfiles/$uid", session.idToken)
-            profile.optJSONObject("fields")?.optJSONObject("galleryPublic")?.optBoolean("booleanValue", true) ?: true
-        } catch (_: Exception) { false }
-    }
-    return allPhotos.filter { it.uid == session.uid || visibility[it.uid] != false }
+    return try {
+        val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+        val text = stream.bufferedReader().use { it.readText() }
+        if (connection.responseCode !in 200..299) throw IllegalStateException("دریافت گالری عمومی ناموفق بود: $text")
+        val rows = JSONObject(text).optJSONArray("photos") ?: org.json.JSONArray()
+        (0 until rows.length()).mapNotNull { index ->
+            val item = rows.optJSONObject(index) ?: return@mapNotNull null
+            val uid = item.optString("uid")
+            val url = item.optString("url")
+            val id = item.optString("id")
+            if (uid.isBlank() || url.isBlank()) null else GalleryPhoto(id, uid, url)
+        }
+    } finally { connection.disconnect() }
 }
 
 @Composable
@@ -2243,8 +2245,6 @@ private fun saveUserPrivacySettings(session: LoginSession, value: UserPrivacySet
         .put("gameNotifications", JSONObject().put("booleanValue", value.gameNotifications))
         .put("updatedAt", JSONObject().put("timestampValue", java.time.Instant.now().toString()))
     firestoreCall("PATCH", "userSettings/${session.uid}", session.idToken, JSONObject().put("fields", fields))
-    val publicFields = JSONObject().put("galleryPublic", JSONObject().put("booleanValue", value.galleryPublic))
-    firestoreCall("PATCH", "publicProfiles/${session.uid}", session.idToken, JSONObject().put("fields", publicFields))
 }
 
 @Composable
