@@ -127,7 +127,7 @@ function renderNavOrder(value){
 
 
 async function storeRequest(path,method="GET",body=null){
- const token=await currentUser.getIdToken();
+ const token=await currentUser.getIdToken(true);
  const response=await fetch("https://mafia-online-ai.erfanforozanfar.workers.dev"+path,{method,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
  const data=await response.json();if(!response.ok)throw new Error(data.error||"درخواست فروشگاه ناموفق بود.");return data;
 }
