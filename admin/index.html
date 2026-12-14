@@ -34,6 +34,7 @@
       <div class="admin-layout">
         <nav class="sidebar panel" aria-label="بخش‌های مدیریت">
           <button class="nav-item active" data-page="overview">◈ نمای کلی</button>
+          <button class="nav-item" data-page="control-center">⚙ مرکز کنترل هوشمند</button>
           <button class="nav-item" data-page="design">✦ طراحی برنامه</button>
           <button class="nav-item" data-page="ui-studio">✧ استودیوی رابط کاربری</button>
           <button class="nav-item" data-page="ai-design">✧ استودیوی هوش مصنوعی</button>
@@ -75,6 +76,34 @@
             </div>
             <div class="panel inner-panel"><h3>کنترل وضعیت کلی برنامه</h3><p class="muted">با خاموش‌کردن برنامه، کاربران عادی پیام توقف موقت را می‌بینند. پنل مدیر مستقل باقی می‌ماند.</p><label class="toggle-row"><span><b>فعال بودن برنامه</b><small>دسترسی کاربران به Mafia Online</small></span><input id="appEnabled" type="checkbox" checked></label><div class="actions"><button type="button" id="saveAppStatusBtn">ذخیره وضعیت برنامه</button><span id="appStatusSave" class="muted" aria-live="polite"></span></div></div>
             <div class="panel inner-panel"><h3>شروع مدیریت</h3><p class="muted">بخش «طراحی برنامه» در حال حاضر به تنظیمات عمومی Firebase متصل است. سایر بخش‌ها فعلاً ساختار اولیه دارند و تا زمان پیاده‌سازی پایگاه داده و سطح دسترسی، عملیاتی نیستند.</p><button type="button" class="go-design" data-goto="design">رفتن به طراحی برنامه</button></div>
+          </section>
+
+          <section class="page" id="page-control-center">
+            <div class="page-heading"><div><p class="eyebrow">MAFIA ONLINE / COMMAND</p><h2>مرکز کنترل هوشمند</h2><p class="muted">کنترل یکپارچه قابلیت‌های فعال برنامه؛ تغییرات این بخش مستقیماً در تنظیمات آنلاین Firebase ذخیره می‌شوند.</p></div><span class="live-tag">کنترل آنلاین</span></div>
+            <div class="panel inner-panel">
+              <div class="field-heading"><strong>وضعیت و دسترسی‌های سراسری</strong><span>هر تغییر پس از ذخیره و دریافت تنظیمات توسط اپ اعمال می‌شود.</span></div>
+              <div class="settings-grid" id="masterControlsForm">
+                <label class="toggle-row"><span><b>فعال بودن کل برنامه</b><small>خاموش‌کردن دسترسی کاربران و نمایش حالت توقف</small></span><input id="masterAppEnabled" type="checkbox" checked></label>
+                <label class="toggle-row"><span><b>فعال بودن اتاق‌ها</b><small>کنترل کلی بخش بازی و اتاق‌ها</small></span><input id="masterRoomsEnabled" type="checkbox" checked></label>
+                <label class="toggle-row"><span><b>اجازه ساخت اتاق</b><small>کاربران بتوانند اتاق جدید بسازند</small></span><input id="masterAllowRoomCreation" type="checkbox" checked></label>
+                <label class="toggle-row"><span><b>اجازه ورود به اتاق</b><small>کاربران بتوانند وارد اتاق‌ها شوند</small></span><input id="masterAllowRoomJoining" type="checkbox" checked></label>
+                <label class="toggle-row"><span><b>نمایش پیام‌رسان</b><small>نمایش دکمه چت در نوار اصلی</small></span><input id="masterShowChat" type="checkbox" checked></label>
+                <label class="toggle-row"><span><b>نمایش فروشگاه</b><small>نمایش دکمه فروشگاه در نوار اصلی</small></span><input id="masterShowShop" type="checkbox" checked></label>
+                <div class="wide actions"><button type="button" id="saveMasterControlsBtn">ذخیره همه کنترل‌ها</button><button type="button" class="secondary" id="reloadMasterControlsBtn">بارگذاری آخرین تنظیمات</button><span id="masterControlsStatus" class="muted" aria-live="polite"></span></div>
+              </div>
+            </div>
+            <div class="panel inner-panel">
+              <div class="field-heading"><strong>دسترسی سریع به استودیوهای تخصصی</strong><span>هر بخش تنظیمات دقیق خودش را دارد.</span></div>
+              <div class="quick-launch-grid">
+                <button type="button" class="quick-launch" data-goto="design"><b>✦</b><span>هویت و ظاهر برنامه</span><small>نام، رنگ، بنر و متن‌ها</small></button>
+                <button type="button" class="quick-launch" data-goto="ui-studio"><b>▦</b><span>طراحی تمام صفحات</span><small>پروفایل، خانه، چت و فروشگاه</small></button>
+                <button type="button" class="quick-launch" data-goto="rooms"><b>♟</b><span>مدیریت بازی و اتاق‌ها</span><small>قوانین ورود و ساخت اتاق</small></button>
+                <button type="button" class="quick-launch" data-goto="economy"><b>◉</b><span>اقتصاد و پاداش‌ها</span><small>سکه و دعوت دوستان</small></button>
+                <button type="button" class="quick-launch" data-goto="messages"><b>✉</b><span>پیام‌ها و اطلاعیه‌ها</span><small>ارتباط با کاربران</small></button>
+                <button type="button" class="quick-launch" data-goto="users"><b>♙</b><span>مدیریت کاربران</span><small>جست‌وجو و رسیدگی</small></button>
+              </div>
+            </div>
+            <p class="footnote">نکته مهم: تنظیمات ظاهری، متن‌ها و قابلیت‌هایی که اپلیکیشن از Firebase می‌خواند بدون انتشار APK قابل تغییرند. افزودن قابلیت جدید، تغییر منطق بازی یا تغییر ساختار کدنویسی همچنان به توسعه و ساخت نسخه جدید APK نیاز دارد. این مرکز کنترل به‌تنهایی همه کدهای برنامه را از راه دور بازنویسی نمی‌کند.</p>
           </section>
 
           <section class="page" id="page-design">
