@@ -98,7 +98,8 @@ async function redeemReferral(request, env, origin) {
       {
         update: { name: base + "/referralClaims/" + user.localId, fields: {
           newUserUid: { stringValue: user.localId }, inviterUid: { stringValue: inviterUid },
-          code: { stringValue: code }, rewardCoins: { integerValue: String(newUserReward) },\n          newUserRewardCoins: { integerValue: String(newUserReward) }, inviterRewardCoins: { integerValue: String(inviterReward) },
+          code: { stringValue: code }, rewardCoins: { integerValue: String(newUserReward) },
+          newUserRewardCoins: { integerValue: String(newUserReward) }, inviterRewardCoins: { integerValue: String(inviterReward) },
           createdAt: { timestampValue: new Date().toISOString() }
         } },
         currentDocument: { exists: false }
@@ -113,9 +114,9 @@ async function redeemReferral(request, env, origin) {
     throw new Error(commitJson.error?.message || "ثبت پاداش ناموفق بود.");
   }
   return response({
-    success: true, rewardCoins: reward,
-    newUserCoins: Number(newUserDoc.fields?.coins?.integerValue || 0) + reward,
-    inviterCoins: Number(inviterDoc.fields?.coins?.integerValue || 0) + reward
+    success: true, rewardCoins: newUserReward, newUserRewardCoins: newUserReward, inviterRewardCoins: inviterReward,
+    newUserCoins: Number(newUserDoc.fields?.coins?.integerValue || 0) + newUserReward,
+    inviterCoins: Number(inviterDoc.fields?.coins?.integerValue || 0) + inviterReward
   }, 200, origin);
 }
 
