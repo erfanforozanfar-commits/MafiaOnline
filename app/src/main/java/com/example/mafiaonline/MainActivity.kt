@@ -2774,280 +2774,206 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
         }
     }
 
-    // Keep the full profile content in one bounded scroll container inside the page viewport.
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Header("پروفایل بازیکن")
-        val avatar = remember(photoUri) {
-            try {
-                photoUri?.let { uri ->
-                    context.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use {
-                        android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap()
-                    }
+    var gender by remember(phone) { mutableStateOf(prefs.getString("gender_$phone", "") ?: "") }
+    val avatar = remember(photoUri) {
+        try {
+            photoUri?.let { uri ->
+                context.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use {
+                    android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap()
                 }
-            } catch (_: Exception) { null }
-        }
-        val shownAvatar = avatar ?: cloudAvatar
-
-        MafiaPlayerIdentityEngine(
-            avatar = shownAvatar,
-            firstName = firstName,
-            lastName = lastName,
-            nickname = nickname,
-            username = usernameForUid(session.uid),
-            uid = session.uid,
-            bio = bio,
-            favoriteRole = favoriteRole,
-            memberSince = memberSince,
-            accountStatus = accountStatus,
-            completionPercent = MafiaUserProfileEngine.completionPercent(
-                firstName, lastName, nickname, birthDate, bio,
-                !photoUri.isNullOrBlank() || !avatarUrl.isNullOrBlank()
-            ),
-            uploadingPhoto = uploadingPhoto,
-            onChangePhoto = { photoPicker.launch(arrayOf("image/*")) },
-            onEditProfile = { editProfile = true }
-        )
-        val profileCompletion = MafiaUserProfileEngine.completionPercent(
-            firstName, lastName, nickname, birthDate, bio,
-            !photoUri.isNullOrBlank() || !avatarUrl.isNullOrBlank()
-        )
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = Color(0xFF191225),
-            shape = RoundedCornerShape(16.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.25f))
-        ) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text("تکمیل پروفایل", color = White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    Spacer(Modifier.weight(1f))
-                    Text("$profileCompletion٪", color = Gold, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                }
-                LinearProgressIndicator(
-                    progress = { profileCompletion / 100f },
-                    modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(8.dp)),
-                    color = Gold,
-                    trackColor = White.copy(alpha = 0.12f)
-                )
-                Text("با افزودن معرفی کوتاه و تکمیل مشخصات، پروفایلت کامل‌تر می‌شود.",
-                    color = White.copy(alpha = 0.62f), fontSize = 10.sp)
             }
-        }
-        MafiaProfileVisualSuite(
-            avatar = shownAvatar,
-            nickname = nickname,
-            uid = session.uid,
-            favoriteRole = favoriteRole,
-            completionPercent = profileCompletion
-        )
-        if (photoError.isNotBlank()) {
-            Text(photoError, color = Color(0xFFFF7777), fontSize = 12.sp)
-        }
+        } catch (_: Exception) { null }
     }
-    Spacer(Modifier.height(4.dp))
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text("گالری عمومی کاربران", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text("عکس‌های این بخش برای سایر کاربران قابل مشاهده است.", color = White.copy(alpha = 0.68f), fontSize = 11.sp)
-        }
-        Surface(
-            modifier = Modifier.size(46.dp).clickable(enabled = !galleryBusy) { galleryPicker.launch("image/*") },
-            shape = androidx.compose.foundation.shape.CircleShape,
-            color = Purple,
-            border = androidx.compose.foundation.BorderStroke(1.dp, Neon),
-            shadowElevation = 8.dp
-        ) {
-            Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-                if (galleryBusy) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = White, strokeWidth = 2.dp)
-                else Text("+", color = White, fontSize = 32.sp, fontWeight = FontWeight.Light)
-            }
-        }
-    }
-    if (galleryStatus.isNotBlank()) Text(galleryStatus, color = Neon, fontSize = 12.sp)
-    if (galleryPhotos.isEmpty()) {
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            color = SurfaceDark,
-            shape = RoundedCornerShape(18.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = 0.25f))
-        ) {
-            Text("هنوز عکسی در گالری عمومی ثبت نشده است.", color = White.copy(alpha = 0.6f),
-                modifier = Modifier.padding(18.dp), textAlign = TextAlign.Center, fontSize = 12.sp)
-        }
-    } else {
-        galleryPhotos.forEach { GalleryPhotoTile(it) }
-    }
-    Spacer(Modifier.height(18.dp))
-    Text("پروفایل کاربری", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        shape = RoundedCornerShape(24.dp),
-        color = Color(0xFF191225),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.30f))
-    ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProfileInfoRow("نام و نام خانوادگی", "$firstName $lastName".trim().ifBlank { "تکمیل نشده" })
-            Divider(color = White.copy(alpha = 0.08f))
-            ProfileInfoRow("نام کاربری", usernameForUid(session.uid))
-            ProfileInfoRow("شناسه کاربر (UID)", session.uid)
-            ProfileInfoRow("نام مستعار", nickname.ifBlank { "تکمیل نشده" })
-            ProfileInfoRow("درباره من", bio.ifBlank { "هنوز معرفی کوتاهی ثبت نشده است." })
-            ProfileInfoRow("نقش موردعلاقه", favoriteRole)
-            Divider(color = White.copy(alpha = 0.08f))
-            ProfileInfoRow("تاریخ تولد", birthDate.ifBlank { "تکمیل نشده" })
-            Divider(color = White.copy(alpha = 0.08f))
-            ProfileInfoRow("شماره موبایل", "+$phone")
-            Spacer(Modifier.height(2.dp))
-            MafiaAnimatedButton(
-                onClick = { editProfile = true },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = Purple),
-                shape = RoundedCornerShape(14.dp)
-            ) { Text("ویرایش مشخصات") }
-            if (profileMessage.isNotBlank()) Text(profileMessage, color = Neon, fontSize = 12.sp)
-        }
-    }
-    Spacer(Modifier.height(15.dp))
-    val ownInviteCode = prefs.getString("inviteCode_" + phone, "—") ?: "—"
-    GameCard("کد دعوت اختصاصی", ownInviteCode)
-    MafiaAnimatedButton(
-        onClick = {
-            val share = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(android.content.Intent.EXTRA_TEXT, "به Mafia Online بپیوند! کد دعوت من: $ownInviteCode")
-            }
-            context.startActivity(android.content.Intent.createChooser(share, "دعوت دوستان"))
-        },
-        modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.buttonColors(containerColor = Purple)
-    ) { Text("دعوت دوستان و اشتراک‌گذاری کد") }
-    val cloudError = prefs.getString("cloudSyncError_" + phone, "") ?: ""
-    if (cloudError.isNotBlank()) Text("همگام‌سازی: $cloudError", color = Color(0xFFFF7777), fontSize = 12.sp)
-    val referralStatus = prefs.getString("referralStatus_" + phone, "") ?: ""
-    if (referralStatus.isNotBlank()) Text(referralStatus, color = Gold, fontSize = 13.sp)
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.28f))
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("کیف پول سکه", color = White.copy(alpha = 0.72f), fontSize = 12.sp)
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { CoinMark(30.dp); Text("$walletBalance سکه", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
-                if (walletError.isNotBlank()) Text(walletError, color = Color(0xFFFF8B9B), fontSize = 10.sp)
-            }
-            Text(
-                if (walletLoading) "..." else "⟳ بروزرسانی",
-                color = Neon,
-                modifier = Modifier.clickable(enabled = !walletLoading) { refreshWallet() }.padding(8.dp)
-            )
-        }
-    }
-    GameCard("کد معرف ثبت‌شده", prefs.getString("usedInvite_" + phone, "بدون کد معرف")?.ifBlank { "بدون کد معرف" } ?: "بدون کد معرف")
-    GameCard("سطح بازیکن", "سطح ۱")
-    GameCard("تنظیمات و حریم خصوصی", "کنترل نمایش گالری، پیام‌های خصوصی و اعلان‌ها", onClick = onSettings)
-    Spacer(Modifier.height(16.dp))
-    MafiaAnimatedButton(onClick = onLogout, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B3030))) {
-        Text("خروج از حساب")
-    }
+    val shownAvatar = avatar ?: cloudAvatar
+    val ownInviteCode = prefs.getString("inviteCode_$phone", "—") ?: "—"
+    val displayName = nickname.ifBlank { firstName.ifBlank { "بازیکن مافیا" } }
+    val joinedLabel = memberSince.take(10).replace('-', '/').ifBlank { "نامشخص" }
+    val maskedPhone = if (phone.length > 7) phone.take(4) + " *** " + phone.takeLast(4) else "ثبت‌شده و محرمانه"
 
     if (editProfile) {
-        AlertDialog(
-            onDismissRequest = { if (!savingProfile) editProfile = false },
-            containerColor = Color(0xFF21152F),
-            title = { Text("ویرایش اطلاعات کاربری", color = White, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(
-                    modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedTextField(value = firstName, onValueChange = { firstName = it }, label = { Text("نام") }, singleLine = true)
-                    OutlinedTextField(value = lastName, onValueChange = { lastName = it }, label = { Text("نام خانوادگی") }, singleLine = true)
-                    OutlinedTextField(value = nickname, onValueChange = { nickname = it }, label = { Text("نام مستعار") }, singleLine = true)
-                    OutlinedTextField(
-                        value = bio,
-                        onValueChange = { bio = MafiaUserProfileEngine.sanitizeBio(it) },
-                        label = { Text("معرفی کوتاه (حداکثر ۱۲۰ نویسه)") },
-                        supportingText = { Text("${bio.length}/120") },
-                        minLines = 2,
-                        maxLines = 3
-                    )
-                    Box {
-                        OutlinedButton(onClick = { roleMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text("نقش موردعلاقه: $favoriteRole")
-                        }
-                        DropdownMenu(expanded = roleMenuExpanded, onDismissRequest = { roleMenuExpanded = false }) {
-                            MafiaUserProfileEngine.favoriteRoles.forEach { role ->
-                                DropdownMenuItem(
-                                    text = { Text(role) },
-                                    onClick = { favoriteRole = role; roleMenuExpanded = false }
-                                )
-                            }
-                        }
-                    }
-                    OutlinedTextField(value = birthDate, onValueChange = { birthDate = it }, label = { Text("تاریخ تولد") }, singleLine = true)
-                }
-            },
-            confirmButton = {
-                MafiaAnimatedButton(
-                    enabled = !savingProfile && firstName.isNotBlank() && lastName.isNotBlank() && nickname.isNotBlank() && birthDate.isNotBlank(),
-                    onClick = {
-                        savingProfile = true
-                        profileMessage = "در حال ذخیره اطلاعات..."
-                        Thread {
-                            try {
-                                saveCloudProfile(
-                                    session, firstName.trim(), lastName.trim(), nickname.trim(), birthDate.trim(),
-                                    prefs.getString("email_$phone", "") ?: "",
-                                    prefs.getString("inviteCode_$phone", "") ?: "",
-                                    avatarUrl ?: "",
-                                    registerInviteCode = false
-                                )
-                                val safeBio = MafiaUserProfileEngine.sanitizeBio(bio)
-                                val extraProfileFields = JSONObject()
-                                    .put("bio", firestoreString(safeBio))
-                                    .put("favoriteRole", firestoreString(favoriteRole))
-                                firestoreCall("PATCH", "users/${session.uid}", session.idToken, JSONObject().put("fields", extraProfileFields))
-                                firestoreCall("PATCH", "publicProfiles/${session.uid}", session.idToken, JSONObject().put("fields", extraProfileFields))
-                                prefs.edit()
-                                    .putString("bio_$phone", safeBio)
-                                    .putString("favoriteRole_$phone", favoriteRole)
-                                    .putString("firstName_$phone", firstName.trim())
-                                    .putString("lastName_$phone", lastName.trim())
-                                    .putString("nickname_$phone", nickname.trim())
-                                    .putString("birthDate_$phone", birthDate.trim())
-                                    .apply()
-                                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                    savingProfile = false
-                                    profileMessage = "اطلاعات با موفقیت ذخیره شد."
-                                    editProfile = false
-                                }
-                            } catch (e: Exception) {
-                                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                    savingProfile = false
-                                    profileMessage = e.message ?: "ذخیره اطلاعات ناموفق بود."
-                                }
-                            }
-                        }.start()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Purple)
-                ) { Text(if (savingProfile) "در حال ذخیره..." else "ذخیره تغییرات") }
-            },
-            dismissButton = {
-                TextButton(onClick = { editProfile = false }, enabled = !savingProfile) { Text("انصراف", color = White) }
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("ویرایش پروفایل", color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                Surface(
+                    modifier = Modifier.size(44.dp).clickable(enabled = !savingProfile) { editProfile = false },
+                    shape = androidx.compose.foundation.shape.CircleShape, color = SurfaceDark,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = .55f))
+                ) { Box(contentAlignment = androidx.compose.ui.Alignment.Center) { Text("‹", color = Gold, fontSize = 30.sp) } }
             }
-        )
+            Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                Box(Modifier.size(132.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    Box(Modifier.fillMaxSize().border(3.dp, Neon, androidx.compose.foundation.shape.CircleShape).padding(6.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape).background(SurfaceDark),
+                        contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        if (shownAvatar != null) Image(shownAvatar, contentDescription = "آواتار پروفایل",
+                            modifier = Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.CircleShape),
+                            contentScale = ContentScale.Crop)
+                        else Text("♟", color = Gold, fontSize = 48.sp)
+                    }
+                }
+            }
+            Text("آواتار تو", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+            MafiaAnimatedButton(onClick = { photoPicker.launch(arrayOf("image/*")) }, enabled = !uploadingPhoto,
+                modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Purple),
+                shape = RoundedCornerShape(14.dp)) {
+                Text(if (uploadingPhoto) "در حال بارگذاری..." else "انتخاب عکس از گالری")
+            }
+            Text("شناسه کاربری: ${session.uid.take(12).uppercase()}", color = White.copy(alpha = .65f),
+                modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End, fontSize = 12.sp)
+            ProfileEditField("نام نمایشی", nickname, { nickname = it }, "نام مستعار")
+            ProfileEditField("نام", firstName, { firstName = it }, "نام")
+            ProfileEditField("نام خانوادگی", lastName, { lastName = it }, "نام خانوادگی")
+            ProfileEditField("سال تولد", birthDate, { birthDate = it }, "مثلاً ۱۳۸۵")
+            Text("جنسیت", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf("زن", "مرد").forEach { option ->
+                    val selected = gender == option
+                    Surface(
+                        modifier = Modifier.weight(1f).height(52.dp).clickable { gender = option },
+                        color = if (selected) Purple else Color(0xFF17111F),
+                        shape = RoundedCornerShape(12.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) Neon else White.copy(alpha = .24f))
+                    ) { Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Text(option, color = if (selected) White else White.copy(alpha = .7f), fontWeight = FontWeight.Bold)
+                    } }
+                }
+            }
+            ProfileEditField("بیوگرافی", bio, { bio = MafiaUserProfileEngine.sanitizeBio(it) }, "معرفی کوتاه (حداکثر ۱۲۰ نویسه)")
+            Text("${bio.length}/120", color = White.copy(alpha = .5f), fontSize = 10.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+            Box {
+                OutlinedButton(onClick = { roleMenuExpanded = true }, modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Neon)) {
+                    Text("نقش موردعلاقه: $favoriteRole")
+                }
+                DropdownMenu(expanded = roleMenuExpanded, onDismissRequest = { roleMenuExpanded = false }) {
+                    MafiaUserProfileEngine.favoriteRoles.forEach { role ->
+                        DropdownMenuItem(text = { Text(role) }, onClick = { favoriteRole = role; roleMenuExpanded = false })
+                    }
+                }
+            }
+            Text("شماره موبایل", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+            Surface(Modifier.fillMaxWidth(), color = SurfaceDark, shape = RoundedCornerShape(14.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = .35f))) {
+                Text(maskedPhone, color = White.copy(alpha = .65f), modifier = Modifier.padding(17.dp), textAlign = TextAlign.End)
+            }
+            MafiaAnimatedButton(
+                enabled = !savingProfile && firstName.isNotBlank() && lastName.isNotBlank() && nickname.isNotBlank(),
+                onClick = {
+                    savingProfile = true
+                    profileMessage = "در حال ذخیره اطلاعات..."
+                    Thread {
+                        try {
+                            saveCloudProfile(
+                                session, firstName.trim(), lastName.trim(), nickname.trim(), birthDate.trim(),
+                                prefs.getString("email_$phone", "") ?: "",
+                                prefs.getString("inviteCode_$phone", "") ?: "",
+                                avatarUrl ?: "", registerInviteCode = false
+                            )
+                            val safeBio = MafiaUserProfileEngine.sanitizeBio(bio)
+                            val extraProfileFields = JSONObject()
+                                .put("bio", firestoreString(safeBio))
+                                .put("favoriteRole", firestoreString(favoriteRole))
+                                .put("gender", firestoreString(gender))
+                            firestoreCall("PATCH", "users/${session.uid}", session.idToken, JSONObject().put("fields", extraProfileFields))
+                            firestoreCall("PATCH", "publicProfiles/${session.uid}", session.idToken, JSONObject().put("fields", extraProfileFields))
+                            prefs.edit().putString("bio_$phone", safeBio).putString("favoriteRole_$phone", favoriteRole)
+                                .putString("gender_$phone", gender).putString("firstName_$phone", firstName.trim())
+                                .putString("lastName_$phone", lastName.trim()).putString("nickname_$phone", nickname.trim())
+                                .putString("birthDate_$phone", birthDate.trim()).apply()
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                savingProfile = false; profileMessage = "اطلاعات با موفقیت ذخیره شد."; editProfile = false
+                            }
+                        } catch (e: Exception) {
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                savingProfile = false; profileMessage = e.message ?: "ذخیره اطلاعات ناموفق بود."
+                            }
+                        }
+                    }.start()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Purple),
+                shape = RoundedCornerShape(15.dp)
+            ) { Text(if (savingProfile) "در حال ذخیره..." else "ذخیره", color = White, fontSize = 18.sp) }
+            if (profileMessage.isNotBlank()) Text(profileMessage, color = Neon, fontSize = 12.sp)
+        }
+    } else {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Surface(
+                    modifier = Modifier.size(44.dp).clickable { onSettings() }, shape = androidx.compose.foundation.shape.CircleShape,
+                    color = SurfaceDark, border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = .5f))
+                ) { Box(contentAlignment = androidx.compose.ui.Alignment.Center) { Text("⚙", color = Gold, fontSize = 24.sp) } }
+                Text("پروفایل من", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                Spacer(Modifier.size(44.dp))
+            }
+            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(142.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    Box(Modifier.fillMaxSize().border(4.dp, Neon, androidx.compose.foundation.shape.CircleShape).padding(7.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape).background(SurfaceDark),
+                        contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        if (shownAvatar != null) Image(shownAvatar, contentDescription = "تصویر پروفایل",
+                            modifier = Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.CircleShape), contentScale = ContentScale.Crop)
+                        else Text("♟", color = Gold, fontSize = 52.sp)
+                    }
+                    Surface(Modifier.align(androidx.compose.ui.Alignment.BottomEnd).size(38.dp).clickable { photoPicker.launch(arrayOf("image/*")) },
+                        shape = androidx.compose.foundation.shape.CircleShape, color = Purple,
+                        border = androidx.compose.foundation.BorderStroke(2.dp, Background)) {
+                        Box(contentAlignment = androidx.compose.ui.Alignment.Center) { Text("✎", color = White, fontSize = 20.sp) }
+                    }
+                }
+                Text(displayName, color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+                Text("ID: ${session.uid.take(12).uppercase()}  •  عضو از $joinedLabel", color = White.copy(alpha = .62f), fontSize = 12.sp)
+                Text("وضعیت حساب: $accountStatus", color = Neon, fontSize = 11.sp)
+            }
+            MafiaAnimatedButton(onClick = { editProfile = true }, modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF21152F)),
+                shape = RoundedCornerShape(16.dp)) {
+                Text("✎  ویرایش پروفایل و آواتار", color = Neon, fontSize = 16.sp)
+            }
+            ProfileSummaryCard("کیف پول", "$walletBalance سکه", "▣", walletLoading, walletError) { refreshWallet() }
+            ProfileSummaryCard("کد دعوت تو", ownInviteCode, "✉", false, "") {
+                val share = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, "به Mafia Online بپیوند! کد دعوت من: $ownInviteCode")
+                }
+                context.startActivity(android.content.Intent.createChooser(share, "دعوت دوستان"))
+            }
+            Surface(Modifier.fillMaxWidth(), color = Color(0xFF17111F), shape = RoundedCornerShape(22.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = .35f))) {
+                Column(Modifier.padding(20.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("▥", color = Neon, fontSize = 34.sp)
+                    Text("آمار بازی‌های من", color = White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text("هنوز سابقه بازی ثبت‌شده‌ای برای این حساب در دسترس نیست.",
+                        color = White.copy(alpha = .72f), fontSize = 13.sp, textAlign = TextAlign.Center)
+                    Text("تعداد بازی، برد، باخت و درصد برد پس از ثبت نتایج واقعی نمایش داده می‌شود.",
+                        color = White.copy(alpha = .48f), fontSize = 11.sp, textAlign = TextAlign.Center)
+                }
+            }
+            if (profileMessage.isNotBlank()) Text(profileMessage, color = Neon, fontSize = 12.sp)
+            Text("گالری عمومی کاربران", color = Neon, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                MafiaAnimatedButton(onClick = { galleryPicker.launch("image/*") }, enabled = !galleryBusy,
+                    colors = ButtonDefaults.buttonColors(containerColor = Purple)) { Text(if (galleryBusy) "در حال بارگذاری..." else "افزودن عکس") }
+                if (galleryStatus.isNotBlank()) Text(galleryStatus, color = Neon, fontSize = 10.sp, modifier = Modifier.weight(1f))
+            }
+            if (galleryPhotos.isEmpty()) Text("هنوز عکسی در گالری عمومی ثبت نشده است.", color = White.copy(alpha = .55f), fontSize = 12.sp)
+            else galleryPhotos.forEach { GalleryPhotoTile(it) }
+            GameCard("کد معرف ثبت‌شده", prefs.getString("usedInvite_$phone", "بدون کد معرف")?.ifBlank { "بدون کد معرف" } ?: "بدون کد معرف")
+            GameCard("تنظیمات و حریم خصوصی", "کنترل نمایش گالری، پیام‌های خصوصی و اعلان‌ها", onClick = onSettings)
+            MafiaAnimatedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B3030))) { Text("خروج از حساب") }
+        }
     }
+
 }
 
 @Composable
