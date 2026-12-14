@@ -2154,7 +2154,13 @@ private data class UserPrivacySettings(
 )
 
 private fun loadUserPrivacySettings(session: LoginSession): UserPrivacySettings {
-    val doc = firestoreCall("GET", "userSettings/${session.uid}", session.idToken)
+    val doc = try {
+        firestoreCall("GET", "userSettings/${session.uid}", session.idToken)
+    } catch (_: Exception) {
+        val defaults = UserPrivacySettings()
+        saveUserPrivacySettings(session, defaults)
+        return defaults
+    }
     val fields = doc.optJSONObject("fields") ?: JSONObject()
     fun bool(key: String, fallback: Boolean) = fields.optJSONObject(key)?.optBoolean("booleanValue", fallback) ?: fallback
     return UserPrivacySettings(
