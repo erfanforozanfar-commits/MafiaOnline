@@ -299,17 +299,24 @@ async function adminUsersApi(request,env,origin,url){
   return response({success:true,uid,coins:next,delta},200,origin);
  }
  if(request.method!=="GET")throw Object.assign(new Error("روش درخواست پشتیبانی نمی‌شود."),{status:405});
- const endpoint=base+"/users?pageSize=100";
- const r=await fetch(endpoint,{headers:{authorization:"Bearer "+token}});
- const d=await r.json();
- if(!r.ok)throw new Error(d.error?.message||"دریافت کاربران ناموفق بود.");
- const users=(d.documents||[]).map(doc=>{
+ let nextPageToken="",documents=[],pageCount=0;
+ do{
+  const endpoint=base+"/users?pageSize=100"+(nextPageToken?"&pageToken="+encodeURIComponent(nextPageToken):"");
+  const r=await fetch(endpoint,{headers:{authorization:"Bearer "+token}});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error?.message||"دریافت کاربران ناموفق بود.");
+  documents.push(...(d.documents||[]));
+  nextPageToken=d.nextPageToken||"";
+  pageCount++;
+ }while(nextPageToken&&pageCount<100);
+ const users=documents.map(doc=>{
+  const uid=doc.name.split("/").pop();
   const f=Object.fromEntries(Object.entries(doc.fields||{}).map(([k,v])=>[k,adminField(v)]));
-  return {uid:doc.name.split("/").pop(),firstName:f.firstName||"",lastName:f.lastName||"",nickname:f.nickname||"",phone:f.phone||"",coins:Number(f.coins||0),inviteCode:f.inviteCode||""};
+  return {uid,username:f.username||("mafia_"+uid.slice(-8).toLowerCase()),firstName:f.firstName||"",lastName:f.lastName||"",nickname:f.nickname||"",phone:f.phone||"",coins:Number(f.coins||0),inviteCode:f.inviteCode||""};
  });
  const q=(url.searchParams.get("q")||"").trim().toLowerCase();
- const filtered=q?users.filter(u=>[u.uid,u.firstName,u.lastName,u.nickname,u.phone,u.inviteCode].some(v=>String(v).toLowerCase().includes(q))):users;
- return response({users:filtered,total:users.length,filtered:filtered.length},200,origin);
+ const filtered=q?users.filter(u=>[u.uid,u.username,u.firstName,u.lastName,u.nickname,u.phone,u.inviteCode].some(v=>String(v).toLowerCase().includes(q))):users;
+ return response({users:filtered,total:users.length,filtered:filtered.length,hasMore:!!nextPageToken},200,origin);
 }
 
 
