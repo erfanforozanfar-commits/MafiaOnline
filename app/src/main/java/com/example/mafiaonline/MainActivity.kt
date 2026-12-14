@@ -493,7 +493,7 @@ fun MafiaApp() {
     val navDefinitions = mapOf(
         "home" to Triple("خانه", settings.navHomeLabel, settings.navHomeIcon),
         "game" to Triple("بازی", settings.navGameLabel, settings.navGameIcon),
-        "chat" to Triple("پیام‌رسان", "پیام‌رسان", settings.navChatIcon),
+        "chat" to Triple("چت", "پیام‌رسان", settings.navChatIcon),
         "shop" to Triple("فروشگاه", settings.navShopLabel, settings.navShopIcon)
     )
     val navigationItems = listOf("home", "game", "chat", "shop")
