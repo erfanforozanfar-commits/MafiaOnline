@@ -263,7 +263,8 @@ async function adminUsersApi(request,env,origin,url){
  await adminAuthenticatedUid(request);
  const token=await googleAccessToken(env);
  const base="https://firestore.googleapis.com/v1/projects/"+FIREBASE_PROJECT_ID+"/databases/(default)/documents";
- const coinMatch=url.pathname.match(/^\\/admin\\/users\\/([A-Za-z0-9_-]+)\\/coins$/);
+ const parts=url.pathname.split("/").filter(Boolean);
+ const coinMatch=parts.length===4&&parts[0]==="admin"&&parts[1]==="users"&&parts[3]==="coins"?[null,parts[2]]:null;
  if(coinMatch){
   if(request.method!=="POST")throw Object.assign(new Error("روش درخواست پشتیبانی نمی‌شود."),{status:405});
   const uid=coinMatch[1];
@@ -334,7 +335,7 @@ export default {
     }
 
     const url = new URL(request.url);
-    if (url.pathname === "/admin/users") { try { return await adminUsersApi(request, env, ALLOWED_ORIGIN, url); } catch (error) { return response({ error: error.message || "خطای مدیریت کاربران." }, error.status || 500, ALLOWED_ORIGIN); } }
+    if (url.pathname === "/admin/users" || url.pathname.startsWith("/admin/users/")) { try { return await adminUsersApi(request, env, ALLOWED_ORIGIN, url); } catch (error) { return response({ error: error.message || "خطای مدیریت کاربران." }, error.status || 500, ALLOWED_ORIGIN); } }
     if (url.pathname === "/referral/redeem" && request.method === "POST") {
       try { return await redeemReferral(request, env, ALLOWED_ORIGIN); }
       catch (error) { return response({ error: error.message || "خطا در ثبت دعوت." }, 500, ALLOWED_ORIGIN); }
