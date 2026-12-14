@@ -466,51 +466,54 @@ fun MafiaApp() {
             containerColor = Background,
             bottomBar = {
                 Surface(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)
-                        .border(1.dp, Color(0x667F55A8), RoundedCornerShape(36.dp)),
-                    color = Color(0xE6100B19),
-                    shape = RoundedCornerShape(36.dp),
-                    shadowElevation = 24.dp
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 10.dp)
+                        .border(1.dp, Color(0x88C49BFA), RoundedCornerShape(32.dp)),
+                    color = Color(0xD9120B1D),
+                    shape = RoundedCornerShape(32.dp),
+                    shadowElevation = 22.dp
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(82.dp).padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceAround,
+                        modifier = Modifier.fillMaxWidth().height(78.dp).padding(horizontal = 9.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
                         navigationItems.forEach { item ->
-                            val (route, label, icon) = item
+                            val (route, _, icon) = item
                             val selected = page == route
                             Column(
-                                modifier = Modifier.width(62.dp).fillMaxHeight()
+                                modifier = Modifier.weight(1f).fillMaxHeight()
+                                    .clip(RoundedCornerShape(24.dp))
                                     .clickable { page = route },
                                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(if (selected) 58.dp else 48.dp)
+                                        .size(if (selected) 56.dp else 48.dp)
                                         .clip(androidx.compose.foundation.shape.CircleShape)
                                         .background(
                                             if (selected) androidx.compose.ui.graphics.Brush.radialGradient(
-                                                listOf(Color(0xFFCE9BFF), accent, Color(0xFF4A1A78))
+                                                listOf(Color(0xFFF0D7FF), accent, Color(0xFF54217F))
                                             ) else androidx.compose.ui.graphics.Brush.linearGradient(
-                                                listOf(Color(0xFF39294B).copy(alpha = 0.72f), Color(0xFF171020).copy(alpha = 0.88f))
+                                                listOf(Color(0x667F6599), Color(0x331D1428))
                                             )
                                         )
                                         .border(
                                             width = if (selected) 2.dp else 1.dp,
-                                            color = if (selected) Color(0xFFF0D7FF) else Color(0x667D5A9A),
+                                            color = if (selected) Color(0xFFF3DFFF) else Color(0x667D5A9A),
                                             shape = androidx.compose.foundation.shape.CircleShape
                                         ),
                                     contentAlignment = androidx.compose.ui.Alignment.Center
                                 ) {
-                                    Text(icon, color = Color.White, fontSize = if (selected) 28.sp else 23.sp,
-                                        fontWeight = FontWeight.Bold)
+                                    Text(
+                                        icon,
+                                        color = Color.White,
+                                        fontSize = if (selected) 29.sp else 25.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
-                                Spacer(Modifier.height(4.dp))
-                                Text(label, color = if (selected) Color(0xFFE8C5FF) else White.copy(alpha = 0.72f),
-                                    fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1)
+                                Spacer(Modifier.height(3.dp))
                                 Box(
                                     Modifier.size(if (selected) 5.dp else 3.dp)
                                         .clip(androidx.compose.foundation.shape.CircleShape)
