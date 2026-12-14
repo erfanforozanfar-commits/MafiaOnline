@@ -1536,68 +1536,177 @@ private fun LobbyActionTile(title: String, subtitle: String, symbol: String, mod
 
 @Composable
 private fun HomePage(settings: AppSettings, session: LoginSession, profile: MafiaPerformanceProfile, onNavigate: (String) -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val gold = Color(0xFFE5BD70)
+    var selectedTab by remember { mutableStateOf("سرگرمی‌ها") }
+    var searchText by remember { mutableStateOf("") }
+    val gold = Color(0xFFE7B85B)
+    val purple = Color(0xFF843BE8)
+    val panel = Color(0xFF171021)
+    val white = Color(0xFFF1EAF8)
+    val home = settings.homeLayout
+
+    @Composable
+    fun HomeGameCard(title: String, subtitle: String, symbol: String, modifier: Modifier = Modifier, featured: Boolean = false, onClick: () -> Unit) {
+        Card(
+            onClick = onClick,
+            modifier = modifier.height(if (featured) 150.dp else 118.dp),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = if (featured) Color(0xFF28143F) else panel),
+            border = androidx.compose.foundation.BorderStroke(if (featured) 1.5.dp else 1.dp, if (featured) purple.copy(alpha = .8f) else gold.copy(alpha = .24f)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.align(androidx.compose.ui.Alignment.TopEnd).size(if (featured) 116.dp else 82.dp)
+                    .clip(RoundedCornerShape(bottomStart = 80.dp)).background(purple.copy(alpha = .13f)))
+                Column(Modifier.fillMaxSize().padding(13.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                    Text(symbol, color = gold, fontSize = if (featured) 34.sp else 27.sp, fontWeight = FontWeight.Black)
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(title, color = white, fontSize = if (featured) 17.sp else 14.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(subtitle, color = white.copy(alpha = .62f), fontSize = 10.sp, maxLines = 2)
+                    }
+                }
+                Text("‹", color = gold, fontSize = 25.sp, modifier = Modifier.align(androidx.compose.ui.Alignment.BottomStart).padding(10.dp))
+            }
+        }
+    }
+
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(
             Modifier.fillMaxSize().background(Color.Transparent).verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 14.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(15.dp)
         ) {
-            val home = settings.homeLayout
-            @Composable fun ProfileShortcut() {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Surface(
+                    modifier = Modifier.size(43.dp).clickable { onNavigate("پروفایل") },
+                    shape = androidx.compose.foundation.shape.CircleShape, color = panel,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, gold.copy(alpha = .55f))
+                ) { Box(contentAlignment = androidx.compose.ui.Alignment.Center) { Text("♟", color = gold, fontSize = 22.sp) } }
+                Column(Modifier.weight(1f).padding(horizontal = 11.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(settings.appName, color = white, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                    Text("دورهمی‌های مافیا، هر زمان و هرجا", color = white.copy(alpha = .55f), fontSize = 10.sp)
+                }
+                Surface(
+                    modifier = Modifier.size(40.dp).clickable { onNavigate("چت") },
+                    shape = androidx.compose.foundation.shape.CircleShape, color = panel
+                ) { Box(contentAlignment = androidx.compose.ui.Alignment.Center) { Text("◉", color = gold, fontSize = 21.sp) } }
+            }
+
+            OutlinedTextField(
+                value = searchText, onValueChange = { searchText = it },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                placeholder = { Text("جست‌وجوی بازی یا جمع...", color = white.copy(alpha = .42f), fontSize = 12.sp) },
+                leadingIcon = { Text("⌕", color = gold, fontSize = 22.sp) },
+                singleLine = true, shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = white, unfocusedTextColor = white,
+                    focusedBorderColor = purple, unfocusedBorderColor = white.copy(alpha = .16f),
+                    cursorColor = gold
+                )
+            )
+
+            Row(Modifier.fillMaxWidth().background(panel, RoundedCornerShape(16.dp)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                listOf("سرگرمی‌ها", "جمع‌ها").forEach { tab ->
+                    val active = selectedTab == tab
+                    Surface(
+                        modifier = Modifier.weight(1f).height(39.dp).clickable { selectedTab = tab },
+                        shape = RoundedCornerShape(12.dp), color = if (active) purple else Color.Transparent
+                    ) {
+                        Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            Text(tab, color = if (active) Color.White else white.copy(alpha = .65f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+
+            if (selectedTab == "سرگرمی‌ها") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("بزن بریم بازی!", color = white, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                    Text("اتاق موردعلاقه‌ات را انتخاب کن و وارد رقابت شو.", color = white.copy(alpha = .58f), fontSize = 11.sp)
+                }
+                if (home.showRoomEntry) {
+                    Card(
+                        onClick = { onNavigate("انتخاب بازی") },
+                        modifier = Modifier.fillMaxWidth().height(166.dp),
+                        shape = RoundedCornerShape(23.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF28143F)),
+                        border = androidx.compose.foundation.BorderStroke(1.5.dp, purple.copy(alpha = .85f))
+                    ) {
+                        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF3B1A5C), Color(0xFF171021))))) {
+                            Text("♟", color = gold.copy(alpha = .22f), fontSize = 100.sp, modifier = Modifier.align(androidx.compose.ui.Alignment.CenterEnd).padding(end = 15.dp))
+                            Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text("MAFIA ONLINE", color = gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                    Text("بازی مافیا", color = white, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                                    Text("اتاق بساز، به جمع بازیکنان بپیوند و بازی را شروع کن.", color = white.copy(alpha = .7f), fontSize = 11.sp)
+                                }
+                                Surface(shape = RoundedCornerShape(12.dp), color = gold) {
+                                    Text("ورود به بازی  ←", color = Color(0xFF211607), fontSize = 12.sp, fontWeight = FontWeight.Black,
+                                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+                Text("بازی‌های آنلاین", color = white, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                val query = searchText.trim()
+                val games = listOf(
+                    Triple("بازی سریع", "پیدا کردن اتاق و ورود سریع", "⚡"),
+                    Triple("اتاق‌های آنلاین", "مشاهده و پیوستن به اتاق‌ها", "◎"),
+                    Triple("بازی دوستانه", "ساخت اتاق و دعوت از دوستان", "♧"),
+                    Triple("سناریوهای مافیا", "آشنایی با سبک‌های بازی", "♛")
+                ).filter { query.isBlank() || it.first.contains(query) || it.second.contains(query) }
+                games.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        pair.forEach { item ->
+                            HomeGameCard(item.first, item.second, item.third, Modifier.weight(1f)) {
+                                when (item.first) {
+                                    "سناریوهای مافیا" -> onNavigate("سناریوها")
+                                    else -> onNavigate(if (item.first == "بازی دوستانه") "بازی" else "انتخاب بازی")
+                                }
+                            }
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+                if (games.isEmpty()) Text("موردی با این نام پیدا نشد.", color = white.copy(alpha = .55f), fontSize = 12.sp)
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("جمع‌ها و دوستان", color = white, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                    Text("با بازیکنان دیگر گفتگو کن و برای بازی گروهی هماهنگ شو.", color = white.copy(alpha = .58f), fontSize = 11.sp)
+                }
+                HomeGameCard("پیام‌رسان", "گفتگو با دوستان و بازیکنان", "✉", Modifier.fillMaxWidth(), featured = true) { onNavigate("چت") }
+                HomeGameCard("دعوت از دوستان", "دوستانت را به Mafia Online دعوت کن", "＋", Modifier.fillMaxWidth()) {
+                    val invite = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(android.content.Intent.EXTRA_TEXT, "به Mafia Online بپیوند و در بازی‌های مافیا شرکت کن!")
+                    }
+                    context.startActivity(android.content.Intent.createChooser(invite, "دعوت دوستان"))
+                }
+            }
+
+            if (home.showProfile) {
                 Surface(
                     modifier = Modifier.fillMaxWidth().clickable { onNavigate("پروفایل") },
-                    color = Color(0xFF15110B), shape = RoundedCornerShape(16.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, gold.copy(alpha = .45f))
+                    color = panel, shape = RoundedCornerShape(17.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, gold.copy(alpha = .28f))
                 ) {
                     Row(Modifier.padding(14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text("👤", color = gold, fontSize = 22.sp)
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("پروفایل من", color = Color(0xFFF0E8DC), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                            Text("مشاهده و ویرایش حساب کاربری", color = gold.copy(alpha = .75f), fontSize = 10.sp)
+                        Text("👤", fontSize = 22.sp)
+                        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                            Text("پروفایل من", color = white, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("مشاهده و ویرایش حساب کاربری", color = white.copy(alpha = .55f), fontSize = 10.sp)
                         }
                         Text("‹", color = gold, fontSize = 22.sp)
                     }
                 }
             }
-            if (home.showProfile && home.profilePosition == "top") ProfileShortcut()
-            if (home.showTopRules) {
-                HomeQuickTile("قوانین و مقررات", "▤", Modifier.fillMaxWidth(), gold) { onNavigate("قوانین") }
+            if (home.showTopRules || home.showRulesTile) {
+                Text("با احترام و رعایت قوانین، بازی بهتری می‌سازیم.", color = white.copy(alpha = .42f), fontSize = 10.sp,
+                    modifier = Modifier.fillMaxWidth().clickable { onNavigate("قوانین") }.padding(vertical = 5.dp), textAlign = TextAlign.Center)
             }
-            if (home.showRoomEntry) {
-                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                    MafiaAnimatedButton(
-                        onClick = { onNavigate("انتخاب بازی") },
-                        modifier = Modifier.fillMaxWidth().height(66.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = gold),
-                        shape = RoundedCornerShape(18.dp)
-                    ) {
-                        Text("ورود به اتاق‌ها   ❯", color = Color(0xFF211607), fontSize = 21.sp, fontWeight = FontWeight.Black)
-                    }
-                }
-            }
-            if (home.showProfile && home.profilePosition == "afterRooms") ProfileShortcut()
-
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                if (home.showRulesTile) HomeQuickTile("قوانین", "▤", Modifier.weight(1f), gold) { onNavigate("قوانین") }
-                HomeQuickTile("هدیه", "♙", Modifier.weight(1f), gold) { onNavigate("فروشگاه") }
-                HomeQuickTile("دعوت", "✉", Modifier.weight(1f), gold) {
-                    val invite = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(android.content.Intent.EXTRA_TEXT, "به مافیا آنلاین بپیوند و با دوستانت بازی کن!")
-                    }
-                    context.startActivity(android.content.Intent.createChooser(invite, "دعوت دوستان"))
-                }
-                HomeQuickTile("دوستان", "♧", Modifier.weight(1f), gold) { onNavigate("چت") }
-            }
-            if (home.showProfile && home.profilePosition == "bottom") ProfileShortcut()
         }
     }
 }
-
 @Composable
 private fun HomeQuickTile(title: String, symbol: String, modifier: Modifier = Modifier, accent: Color = Color(0xFFE5BD70), onClick: () -> Unit) {
     Surface(
