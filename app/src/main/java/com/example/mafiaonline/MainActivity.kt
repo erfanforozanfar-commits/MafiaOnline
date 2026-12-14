@@ -949,11 +949,184 @@ fun HomePage(settings: AppSettings, onNavigate: (String) -> Unit) {
 
 @Composable
 fun RoomsPage() {
-    Header("اتاق‌های مافیا")
-    GameCard("اتاق کلاسیک", "ظرفیت: ۸ از ۱۰ نفر")
-    GameCard("اتاق حرفه‌ای", "ظرفیت: ۶ از ۱۰ نفر")
-    GameCard("اتاق دوستان", "ظرفیت: ۴ از ۸ نفر")
-    GameCard("ساخت اتاق جدید", "ایجاد یک اتاق اختصاصی")
+    data class RoomItem(val name: String, val mode: String, val players: Int, val capacity: Int, val locked: Boolean = false)
+
+    val rooms = remember {
+        mutableStateListOf(
+            RoomItem("اتاق کلاسیک", "قوانین استاندارد", 6, 10),
+            RoomItem("اتاق حرفه‌ای", "ویژه بازیکنان باتجربه", 8, 10, true),
+            RoomItem("دورهمی دوستان", "بازی دوستانه و آزاد", 3, 8)
+        )
+    }
+    var showCreateDialog by remember { mutableStateOf(false) }
+    var newRoomName by remember { mutableStateOf("") }
+    var newRoomCapacity by remember { mutableIntStateOf(10) }
+    var selectedRoom by remember { mutableStateOf<RoomItem?>(null) }
+    var roomNotice by remember { mutableStateOf("") }
+
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 14.dp)
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
+            shape = RoundedCornerShape(26.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF28133F)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.55f))
+        ) {
+            Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                Text("♟  MAFIA ARENA", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(10.dp))
+                Text("اتاق بازی خودت را پیدا کن", color = White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.height(7.dp))
+                Text("به یک جمع بپیوند یا اتاق اختصاصی خودت را بساز.",
+                    color = White.copy(alpha = 0.72f), fontSize = 13.sp)
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = { showCreateDialog = true; roomNotice = "" },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Purple)
+                ) {
+                    Text("＋  ساخت اتاق جدید", color = White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
+            }
+        }
+
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 10.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Text("اتاق‌های پیشنهادی", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Text("${rooms.size} اتاق", color = Neon, fontSize = 12.sp)
+        }
+
+        rooms.forEachIndexed { index, room ->
+            Card(
+                onClick = { selectedRoom = room },
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF191225)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = 0.38f))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (index == 1) Gold.copy(alpha = 0.15f) else Purple.copy(alpha = 0.20f)
+                        ) {
+                            Text(if (index == 1) "♛" else "♟", fontSize = 22.sp,
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                                color = if (index == 1) Gold else Neon)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(room.name, color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text(room.mode, color = White.copy(alpha = 0.62f), fontSize = 11.sp)
+                        }
+                        Surface(
+                            color = if (room.locked) Gold.copy(alpha = 0.14f) else Neon.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(50.dp)
+                        ) {
+                            Text(if (room.locked) "خصوصی" else "عمومی",
+                                color = if (room.locked) Gold else Neon,
+                                fontSize = 10.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(15.dp))
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text("بازیکنان", color = White.copy(alpha = 0.68f), fontSize = 11.sp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("${room.players} / ${room.capacity}", color = Neon, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        Text("مشاهده اتاق  ›", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    LinearProgressIndicator(
+                        progress = { room.players.toFloat() / room.capacity.toFloat() },
+                        modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(10.dp)),
+                        color = Neon,
+                        trackColor = White.copy(alpha = 0.10f)
+                    )
+                }
+            }
+        }
+
+        if (roomNotice.isNotBlank()) {
+            Text(roomNotice, color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        Text("نکته: فهرست و ساخت اتاق در این مرحله نمایشی است؛ برای بازی آنلاین واقعی باید به سرور اتاق‌ها متصل شود.",
+            color = White.copy(alpha = 0.48f), fontSize = 10.sp, lineHeight = 16.sp)
+    }
+
+    if (showCreateDialog) {
+        AlertDialog(
+            onDismissRequest = { showCreateDialog = false },
+            containerColor = Color(0xFF21152F),
+            title = { Text("ساخت اتاق جدید", color = White, fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    Text("نام اتاق", color = Neon, fontSize = 12.sp)
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedTextField(
+                        value = newRoomName,
+                        onValueChange = { newRoomName = it },
+                        singleLine = true,
+                        placeholder = { Text("مثلاً شب مافیا") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Text("ظرفیت بازیکنان", color = Neon, fontSize = 12.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(8, 10, 12).forEach { count ->
+                            FilterChip(
+                                selected = newRoomCapacity == count,
+                                onClick = { newRoomCapacity = count },
+                                label = { Text(count.toString()) }
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val cleanName = newRoomName.trim()
+                    if (cleanName.isBlank()) {
+                        roomNotice = "برای اتاق یک نام وارد کن."
+                    } else {
+                        rooms.add(0, RoomItem(cleanName, "اتاق ساخته‌شده توسط شما", 1, newRoomCapacity))
+                        newRoomName = ""
+                        newRoomCapacity = 10
+                        showCreateDialog = false
+                        roomNotice = "اتاق به‌صورت آزمایشی به فهرست اضافه شد."
+                    }
+                }, colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
+                    Text("ایجاد اتاق")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreateDialog = false }) { Text("انصراف", color = White) }
+            }
+        )
+    }
+
+    selectedRoom?.let { room ->
+        AlertDialog(
+            onDismissRequest = { selectedRoom = null },
+            containerColor = Color(0xFF21152F),
+            title = { Text(room.name, color = White, fontWeight = FontWeight.Bold) },
+            text = {
+                Text("حالت: ${room.mode}\nظرفیت: ${room.capacity} نفر\nبازیکنان فعلی: ${room.players} نفر\n\nاتصال به بازی آنلاین هنوز فعال نشده است.",
+                    color = White.copy(alpha = 0.78f), lineHeight = 22.sp)
+            },
+            confirmButton = {
+                Button(onClick = { selectedRoom = null }, colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
+                    Text("متوجه شدم")
+                }
+            }
+        )
+    }
 }
 
 @Composable
