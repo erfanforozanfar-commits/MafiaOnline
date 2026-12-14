@@ -79,7 +79,52 @@ function syncDesignPreview(){
  document.querySelector("#previewChat").textContent=labels[2]||"چت و دوستان";
 }
 function setMasterControls(data={}){document.querySelector("#masterAppEnabled").checked=data.appEnabled??true;document.querySelector("#masterRoomsEnabled").checked=data.roomsEnabled??true;document.querySelector("#masterAllowRoomCreation").checked=data.allowRoomCreation??true;document.querySelector("#masterAllowRoomJoining").checked=data.allowRoomJoining??true;document.querySelector("#masterShowChat").checked=data.showChat??true;document.querySelector("#masterShowShop").checked=data.showShop??true;}
-async function loadSettings(){const snapshot=await getDoc(settingsRef);const data=snapshot.exists()?snapshot.data():{};setFormValues(data);readNavUi(data.navUi||{});readHomeLayout(data.homeLayout||{});setMasterControls(data);designerLoadPublished(data);}
+const releaseRepo="erfanforozanfar-commits/MafiaOnline";
+let releaseCache=[];
+function loadReleaseNotes(data={}){document.querySelector("#releaseNotesTitle").value=data.title||"";document.querySelector("#releaseNotesBody").value=data.body||"";}
+async function loadReleaseHistory(){
+ const status=document.querySelector("#releasesStatus"),list=document.querySelector("#releaseHistoryList"),select=document.querySelector("#rollbackReleaseSelect"),latest=document.querySelector("#releaseLatestVersion"),date=document.querySelector("#releaseLatestDate"),rollback=document.querySelector("#downloadRollbackBtn");
+ status.textContent="در حال دریافت نسخه‌ها از GitHub...";list.replaceChildren();select.replaceChildren();rollback.disabled=true;
+ try{
+  const response=await fetch("https://api.github.com/repos/"+releaseRepo+"/releases?per_page=30",{headers:{Accept:"application/vnd.github+json"}});
+  if(!response.ok)throw new Error("GitHub پاسخ "+response.status+" برگرداند.");
+  const releases=await response.json();releaseCache=Array.isArray(releases)?releases.filter(r=>!r.draft):[];
+  if(!releaseCache.length){latest.textContent="هنوز منتشر نشده";date.textContent="نسخه‌ای در GitHub Releases وجود ندارد";status.textContent="هنوز نسخه‌ای منتشر نشده است.";select.add(new Option("نسخه‌ای موجود نیست",""));return;}
+  latest.textContent=releaseCache[0].tag_name||releaseCache[0].name||"نامشخص";
+  date.textContent=releaseCache[0].published_at?new Date(releaseCache[0].published_at).toLocaleString("fa-IR"):"تاریخ انتشار ثبت نشده";
+  releaseCache.forEach((release,index)=>{
+   const card=document.createElement("article");card.className="release-history-card";
+   const heading=document.createElement("strong");heading.textContent=release.name||release.tag_name||"نسخه بدون عنوان";
+   const meta=document.createElement("small");meta.textContent=(release.tag_name||"بدون تگ")+" • "+(release.published_at?new Date(release.published_at).toLocaleDateString("fa-IR"):"تاریخ نامشخص");
+   const notes=document.createElement("p");notes.textContent=(release.body||"توضیحی برای این نسخه ثبت نشده.").slice(0,700);
+   const actions=document.createElement("div");actions.className="actions";
+   const pageLink=document.createElement("a");pageLink.className="button-link secondary-link";pageLink.href=release.html_url;pageLink.target="_blank";pageLink.rel="noopener";pageLink.textContent="جزئیات نسخه";
+   const asset=(release.assets||[]).find(a=>a.name==="MafiaOnline.apk")||(release.assets||[]).find(a=>/\.apk$/i.test(a.name||""));
+   if(asset){const apk=document.createElement("a");apk.className="button-link";apk.href=asset.browser_download_url;apk.textContent=index===0?"دانلود APK":"دانلود / بازگشت";actions.append(apk);const option=new Option((release.tag_name||release.name||"نسخه")+" — "+(release.published_at?new Date(release.published_at).toLocaleDateString("fa-IR"):""),String(index));select.add(option);}
+   actions.append(pageLink);card.append(heading,meta,notes,actions);list.append(card);
+  });
+  status.textContent=releaseCache.length+" نسخه از GitHub دریافت شد.";
+  if(select.options.length>0)rollback.disabled=false;else select.add(new Option("فایل APK در نسخه‌ها پیدا نشد",""));
+ }catch(error){status.textContent="دریافت تاریخچه ناموفق بود: "+error.message;latest.textContent="نامشخص";date.textContent="اتصال به GitHub برقرار نشد";}
+}
+document.querySelector("#refreshReleasesBtn").addEventListener("click",loadReleaseHistory);
+document.querySelector("#saveReleaseNotesBtn").addEventListener("click",async()=>{
+ const status=document.querySelector("#releaseNotesStatus");if(!settingsRef){status.textContent="اتصال Firebase آماده نیست.";return;}
+ const title=document.querySelector("#releaseNotesTitle").value.trim(),body=document.querySelector("#releaseNotesBody").value.trim();
+ if(!title||!body){status.textContent="عنوان نسخه و شرح تغییرات را وارد کن.";return;}
+ status.textContent="در حال ذخیره تاریخچه...";
+ try{await setDoc(settingsRef,{releaseManager:{title,body,updatedAt:new Date().toISOString()},updatedAt:serverTimestamp()},{merge:true});status.textContent="تاریخچه تغییرات ذخیره شد.";}
+ catch(error){status.textContent="ذخیره ناموفق بود: "+error.message;}
+});
+document.querySelector("#rollbackReleaseSelect").addEventListener("change",event=>{document.querySelector("#downloadRollbackBtn").disabled=event.target.value==="";});
+document.querySelector("#downloadRollbackBtn").addEventListener("click",()=>{
+ const index=Number(document.querySelector("#rollbackReleaseSelect").value),release=releaseCache[index];if(!release)return;
+ const asset=(release.assets||[]).find(a=>a.name==="MafiaOnline.apk")||(release.assets||[]).find(a=>/\.apk$/i.test(a.name||""));
+ if(!asset){document.querySelector("#rollbackStatus").textContent="برای این نسخه فایل APK موجود نیست.";return;}
+ window.open(asset.browser_download_url,"_blank","noopener");
+ document.querySelector("#rollbackStatus").textContent="لینک APK نسخه "+(release.tag_name||release.name)+" باز شد؛ برای بازگشت، فایل را دریافت و دوباره منتشر کن.";
+});
+async function loadSettings(){const snapshot=await getDoc(settingsRef);const data=snapshot.exists()?snapshot.data():{};setFormValues(data);readNavUi(data.navUi||{});readHomeLayout(data.homeLayout||{});setMasterControls(data);designerLoadPublished(data);loadReleaseNotes(data.releaseManager||{});loadReleaseHistory();}
 const homeLayoutDefaults={showProfile:false,profilePosition:"top",showTopRules:false,showRulesTile:true,showRoomEntry:true};
 function readHomeLayout(data={}){Object.entries(homeLayoutDefaults).forEach(([key,value])=>{const el=document.querySelector("#home"+key[0].toUpperCase()+key.slice(1));if(el){if(el.type==="checkbox")el.checked=data[key]??value;else el.value=data[key]??value;}});}
 function collectHomeLayout(){const out={};Object.keys(homeLayoutDefaults).forEach(key=>{const el=document.querySelector("#home"+key[0].toUpperCase()+key.slice(1));out[key]=el.type==="checkbox"?el.checked:el.value;});return out;}
@@ -253,7 +298,7 @@ document.querySelector("#announcementForm").addEventListener("submit",async e=>{
 document.querySelector("#refreshAnnouncementsBtn").addEventListener("click",loadAnnouncements);
 document.querySelector("#refreshReportsBtn").addEventListener("click",loadReports);
 
-const pageTitles={overview:"نمای کلی",design:"طراحی برنامه","ui-studio":"استودیوی رابط کاربری","ai-design":"استودیوی هوش مصنوعی",users:"کاربران",rooms:"اتاق‌ها و بازی",moderators:"ناظران",economy:"سکه و VIP",store:"فروشگاه و خریدها",messages:"پیام‌ها و اطلاعیه‌ها",reports:"گزارش تخلفات",analytics:"آمار و گزارش‌ها"};
+const pageTitles={overview:"نمای کلی",design:"طراحی برنامه","ui-studio":"استودیوی رابط کاربری","ai-design":"استودیوی هوش مصنوعی",users:"کاربران",rooms:"اتاق‌ها و بازی",moderators:"ناظران",economy:"سکه و VIP",store:"فروشگاه و خریدها",messages:"پیام‌ها و اطلاعیه‌ها",reports:"گزارش تخلفات",analytics:"آمار و گزارش‌ها",releases:"انتشار و به‌روزرسانی"};
 function filterAdminNavigation(query){
  const q=query.trim().toLocaleLowerCase("fa");let visible=0;
  document.querySelectorAll(".nav-item").forEach(button=>{const match=!q||button.textContent.toLocaleLowerCase("fa").includes(q);button.hidden=!match;if(match)visible++;});
