@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.Crossfade
 import androidx.compose.ui.graphics.graphicsLayer
 import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
@@ -932,7 +933,8 @@ fun MafiaApp() {
                         fontSize = (11f * activePageUi.textScale).sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
                 }
-                when (page) {
+                MafiaPageTransition(page) { targetPage ->
+                    when (targetPage) {
                     "خانه" -> HomePage(settings, session!!, performanceProfile) { page = it }
                     "اعلان‌ها" -> AnnouncementsPage(session!!)
                     "قوانین" -> RulesPage()
@@ -956,6 +958,7 @@ fun MafiaApp() {
                         session = null
                     }
                     "تنظیمات" -> UserSettingsPage(session!!) { page = "پروفایل" }
+                    }
                 }
             }
         }
