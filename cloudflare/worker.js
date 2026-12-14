@@ -364,7 +364,20 @@ function storeProductFields(input){
 async function storeApi(request,env,origin,url){
  const uid=await verifiedUid(request,env),token=await googleAccessToken(env);
  const base="https://firestore.googleapis.com/v1/projects/"+FIREBASE_PROJECT_ID+"/databases/(default)/documents";
- if(url.pathname==="/store/catalog"&&request.method==="GET"){
+ if(url.pathname==="/store/balance"&&request.method==="GET"){
+   let user=await adminFirestoreGet(token,"users/"+uid);
+   if(!user){
+    const created=await fetch(base+"/users?documentId="+encodeURIComponent(uid),{
+     method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},
+     body:JSON.stringify({fields:{coins:{integerValue:"0"}}})
+    });
+    const createdJson=await created.json();
+    if(!created.ok)throw Object.assign(new Error(createdJson.error?.message||"ساخت کیف پول کاربر ناموفق بود."),{status:created.status});
+    user=createdJson;
+   }
+   return response({success:true,coins:Number(user.fields?.coins?.integerValue||0)},200,origin);
+  }
+  if(url.pathname==="/store/catalog"&&request.method==="GET"){
   const [r,user]=await Promise.all([
    fetch(base+"/storeProducts?pageSize=100",{headers:{authorization:"Bearer "+token}}),
    adminFirestoreGet(token,"users/"+uid)
