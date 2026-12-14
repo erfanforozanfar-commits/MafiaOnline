@@ -1,15 +1,20 @@
-name: Build Mafia Online APK
-run-name: Build Mafia Online v1.4
+name: Build and publish Mafia Online APK
+run-name: Publish Mafia Online APK
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/build-apk.yml"
+
+permissions:
+  contents: write
 
 jobs:
-  build:
+  build-and-release:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -24,6 +29,17 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+
+      - name: Read app version
+        id: app_version
+        shell: bash
+        run: |
+          VERSION_NAME=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | cut -d '"' -f 2)
+          VERSION_CODE=$(grep -oE 'versionCode = [0-9]+' app/build.gradle.kts | awk '{print $3}')
+          test -n "$VERSION_NAME"
+          test -n "$VERSION_CODE"
+          echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
 
       - name: Decode signing keystore
         env:
@@ -40,8 +56,28 @@ jobs:
           MAFIA_KEY_PASSWORD: ${{ secrets.MAFIA_KEYSTORE_PASSWORD }}
         run: gradle :app:assembleRelease
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Mafia-Online-APK
+          name: Mafia-Online-APK-v${{ steps.app_version.outputs.name }}
           path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish stable download release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.app_version.outputs.name }}
+          name: Mafia Online v${{ steps.app_version.outputs.name }}
+          target_commitish: ${{ github.sha }}
+          body: |
+            **Mafia Online v${{ steps.app_version.outputs.name }}**
+
+            Version code: ${{ steps.app_version.outputs.code }}
+
+            Download the APK below. The permanent latest-download link is:
+            https://github.com/${{ github.repository }}/releases/latest/download/MafiaOnline.apk
+          files: app/build/outputs/apk/release/app-release.apk
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          make_latest: true
