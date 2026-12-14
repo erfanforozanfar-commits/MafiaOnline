@@ -960,7 +960,7 @@ fun RoomsPage() {
     }
     var showCreateDialog by remember { mutableStateOf(false) }
     var newRoomName by remember { mutableStateOf("") }
-    var newRoomCapacity by remember { mutableIntStateOf(10) }
+    var newRoomCapacity by remember { mutableStateOf(10) }
     var selectedRoom by remember { mutableStateOf<RoomItem?>(null) }
     var roomNotice by remember { mutableStateOf("") }
 
@@ -1043,7 +1043,7 @@ fun RoomsPage() {
                     }
                     Spacer(Modifier.height(8.dp))
                     LinearProgressIndicator(
-                        progress = { room.players.toFloat() / room.capacity.toFloat() },
+                        progress = room.players.toFloat() / room.capacity.toFloat(),
                         modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(10.dp)),
                         color = Neon,
                         trackColor = White.copy(alpha = 0.10f)
