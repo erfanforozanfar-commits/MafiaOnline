@@ -13,6 +13,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.rememberScrollState
@@ -782,12 +788,16 @@ fun MafiaApp() {
                                         ),
                                     contentAlignment = androidx.compose.ui.Alignment.Center
                                 ) {
-                                    Text(
-                                        icon,
-                                        color = iconColor,
-                                        fontSize = (navUi.iconSize + if (selected) 1 else 0).sp,
-                                        fontWeight = FontWeight.ExtraBold
-                                    )
+                                    if (route == "خانه") {
+                                        PremiumHomeIcon(color = iconColor)
+                                    } else {
+                                        Text(
+                                            icon,
+                                            color = iconColor,
+                                            fontSize = (navUi.iconSize + if (selected) 1 else 0).sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    }
                                 }
                                 if (navUi.showLabels) {
                                     Spacer(Modifier.height(3.dp))
@@ -1382,6 +1392,32 @@ private fun RulesPage() {
 }
 
 @Composable
+private fun PremiumHomeIcon(color: Color) {
+    Canvas(modifier = Modifier.size(26.dp)) {
+        val w = size.width
+        val h = size.height
+        val outline = Path().apply {
+            moveTo(w * 0.10f, h * 0.47f)
+            lineTo(w * 0.50f, h * 0.12f)
+            lineTo(w * 0.90f, h * 0.47f)
+            moveTo(w * 0.23f, h * 0.40f)
+            lineTo(w * 0.23f, h * 0.88f)
+            lineTo(w * 0.77f, h * 0.88f)
+            lineTo(w * 0.77f, h * 0.40f)
+        }
+        drawPath(
+            path = outline,
+            color = color,
+            style = Stroke(width = w * 0.095f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+        drawLine(color, Offset(w * 0.43f, h * 0.88f), Offset(w * 0.43f, h * 0.64f), strokeWidth = w * 0.085f, cap = StrokeCap.Round)
+        drawLine(color, Offset(w * 0.43f, h * 0.64f), Offset(w * 0.57f, h * 0.64f), strokeWidth = w * 0.085f, cap = StrokeCap.Round)
+        drawLine(color, Offset(w * 0.57f, h * 0.64f), Offset(w * 0.57f, h * 0.88f), strokeWidth = w * 0.085f, cap = StrokeCap.Round)
+        drawCircle(color = color, radius = w * 0.035f, center = Offset(w * 0.66f, h * 0.55f))
+    }
+}
+
+@Composable
 fun HomePage(settings: AppSettings, session: LoginSession, onNavigate: (String) -> Unit) {
     var menuExpanded by remember { mutableStateOf(false) }
     var infoMessage by remember { mutableStateOf("") }
@@ -1452,18 +1488,47 @@ fun HomePage(settings: AppSettings, session: LoginSession, onNavigate: (String) 
 
         Card(
             onClick = { menuExpanded = !menuExpanded },
-            modifier = Modifier.fillMaxWidth(0.72f).height(58.dp).animateContentSize(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0x552B1B3B)),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.72f)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+            modifier = Modifier.fillMaxWidth(0.88f).height(82.dp).animateContentSize(),
+            shape = RoundedCornerShape(25.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            border = androidx.compose.foundation.BorderStroke(1.4.dp, Gold.copy(alpha = 0.88f)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 16.dp)
         ) {
             Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = androidx.compose.ui.Alignment.Center
+                modifier = Modifier.fillMaxSize().background(
+                    brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        listOf(Color(0xFF3B1B5D), Color(0xFF21102F), Color(0xFF120B1D))
+                    )
+                ).padding(horizontal = 17.dp, vertical = 11.dp)
             ) {
-                Text("شروع بازی", color = White, fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(13.dp)
+                ) {
+                    Surface(
+                        modifier = Modifier.size(48.dp),
+                        shape = RoundedCornerShape(17.dp),
+                        color = Color(0xFF8A4DE0),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE7C6FF).copy(alpha = 0.7f)),
+                        shadowElevation = 8.dp
+                    ) {
+                        Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            Text("▶", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                        }
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text("شروع بازی", color = White, fontSize = 18.sp,
+                            fontWeight = FontWeight.Black, letterSpacing = 0.35.sp)
+                        Spacer(Modifier.height(3.dp))
+                        Text("آماده‌ای وارد میدان مافیا شوی؟", color = Neon.copy(alpha = 0.88f),
+                            fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    }
+                    Text("‹", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
         Spacer(Modifier.height(8.dp))
