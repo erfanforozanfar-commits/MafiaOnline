@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.SolidColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -1344,7 +1345,8 @@ private fun chatCall(method: String, path: String, token: String, body: JSONObje
         body.optJSONObject("fields")!!.keys().asSequence().joinToString("&") {
             "updateMask.fieldPaths=" + java.net.URLEncoder.encode(it, "UTF-8")
         } + "&" else ""
-    val url = URL("https://firestore.googleapis.com/v1/projects/mafia-online-2b4d6/databases/(default)/documents/" + path + "?" + mask + "key=" + FIREBASE_API_KEY)
+    val separator = if (path.contains("?")) "&" else "?"
+    val url = URL("https://firestore.googleapis.com/v1/projects/mafia-online-2b4d6/databases/(default)/documents/" + path + separator + mask + "key=" + FIREBASE_API_KEY)
     val c = (url.openConnection() as HttpURLConnection).apply {
         requestMethod = method; connectTimeout = 15000; readTimeout = 15000
         setRequestProperty("Authorization", "Bearer " + token)
