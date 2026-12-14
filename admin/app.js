@@ -19,6 +19,10 @@ function setFormValues(data={}) {
  document.querySelector("#appName").value=data.appName??"Mafia Online";
  document.querySelector("#primaryColor").value=data.primaryColor??"#843BE8";
  document.querySelector("#bannerUrl").value=data.bannerUrl??"";
+ document.querySelector("#randomGameBannerUrl").value=data.randomGameBannerUrl??"";
+ document.querySelector("#friendlyGameBannerUrl").value=data.friendlyGameBannerUrl??"";
+ document.querySelector("#gameHistoryBannerUrl").value=data.gameHistoryBannerUrl??"";
+ document.querySelector("#watchGameBannerUrl").value=data.watchGameBannerUrl??"";
  document.querySelector("#announcement").value=data.announcement??"";
  document.querySelector("#showShop").checked=data.showShop??true;
  document.querySelector("#showChat").checked=data.showChat??true;
@@ -392,10 +396,19 @@ else{
   event.preventDefault();saveStatus.textContent="در حال ذخیره...";
   const color=document.querySelector("#primaryColor").value.trim();
   if(color&&!/^#[0-9a-fA-F]{6}$/.test(color)){saveStatus.textContent="رنگ باید به شکل #843BE8 باشد.";return;}
+  for(const id of ["bannerUrl","randomGameBannerUrl","friendlyGameBannerUrl","gameHistoryBannerUrl","watchGameBannerUrl"]){
+   const value=document.querySelector("#"+id).value.trim();
+   if(value&&!/^https:\/\//i.test(value)){saveStatus.textContent="آدرس بنرها باید با https شروع شود.";return;}
+  }
   try{
    await setDoc(settingsRef,{
     appName:document.querySelector("#appName").value.trim(),primaryColor:color||"#843BE8",
-    bannerUrl:document.querySelector("#bannerUrl").value.trim(),announcement:document.querySelector("#announcement").value.trim(),
+    bannerUrl:document.querySelector("#bannerUrl").value.trim(),
+    randomGameBannerUrl:document.querySelector("#randomGameBannerUrl").value.trim(),
+    friendlyGameBannerUrl:document.querySelector("#friendlyGameBannerUrl").value.trim(),
+    gameHistoryBannerUrl:document.querySelector("#gameHistoryBannerUrl").value.trim(),
+    watchGameBannerUrl:document.querySelector("#watchGameBannerUrl").value.trim(),
+    announcement:document.querySelector("#announcement").value.trim(),
     showShop:document.querySelector("#showShop").checked,showChat:document.querySelector("#showChat").checked,
     navHomeLabel:document.querySelector("#navHomeLabel").value.trim()||"خانه",navHomeIcon:document.querySelector("#navHomeIcon").value.trim()||"⌂",
     navGameLabel:document.querySelector("#navGameLabel").value.trim()||"بازی",navGameIcon:document.querySelector("#navGameIcon").value.trim()||"♟",
