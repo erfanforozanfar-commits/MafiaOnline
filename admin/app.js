@@ -64,10 +64,11 @@ async function loadAdminUsers(){
   if(!d.users.length)body.innerHTML='<tr><td colspan="7">کاربری پیدا نشد.</td></tr>';
   d.users.forEach(u=>{
    const tr=document.createElement("tr");
-   [(u.firstName+" "+u.lastName).trim()||"—",u.nickname||"—",u.phone||"—",String(u.coins),u.inviteCode||"—",u.uid].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});
    const actionCell=document.createElement("td"),action=document.createElement("button");
-   action.type="button";action.className="secondary user-coin-btn";action.textContent="تغییر سکه";
-   action.addEventListener("click",()=>adjustUserCoins(u));actionCell.appendChild(action);tr.appendChild(actionCell);body.appendChild(tr);
+   action.type="button";action.className="user-coin-btn";action.textContent="تغییر سکه";
+   action.addEventListener("click",()=>adjustUserCoins(u));actionCell.appendChild(action);tr.appendChild(actionCell);
+   [(u.firstName+" "+u.lastName).trim()||"—",u.nickname||"—",u.phone||"—",String(u.coins),u.inviteCode||"—",u.uid].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});
+   body.appendChild(tr);
   });
   status.textContent="نمایش "+d.filtered+" کاربر از "+d.total+" حساب (حداکثر ۱۰۰ حساب نخست).";
  }catch(e){body.innerHTML='<tr><td colspan="7">دریافت کاربران ناموفق بود.</td></tr>';status.textContent="خطا: "+e.message;}
