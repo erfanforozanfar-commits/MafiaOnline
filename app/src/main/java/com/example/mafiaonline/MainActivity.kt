@@ -1575,9 +1575,9 @@ private fun HomePage(settings: AppSettings, session: LoginSession, profile: Mafi
     val context = androidx.compose.ui.platform.LocalContext.current
     var selectedTab by remember { mutableStateOf("سرگرمی‌ها") }
     var searchText by remember { mutableStateOf("") }
-    val gold = Color(0xFFE7B85B)
-    val purple = Color(0xFF843BE8)
-    val panel = Color(0xFF171021)
+    val gold = Color(0xFF6D28D9)
+    val purple = Color(0xFF7C3AED)
+    val panel = Color(0xFFFFFFFF)
     val white = Color(0xFF302442)
     val home = settings.homeLayout
 
@@ -1668,7 +1668,7 @@ private fun HomePage(settings: AppSettings, session: LoginSession, profile: Mafi
                         colors = CardDefaults.cardColors(containerColor = Color(0xFFF0EAFE)),
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, purple.copy(alpha = .85f))
                     ) {
-                        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF3B1A5C), Color(0xFF171021))))) {
+                        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF7C3AED), Color(0xFF8B5CF6))))) {
                             Text("♟", color = gold.copy(alpha = .22f), fontSize = 100.sp, modifier = Modifier.align(androidx.compose.ui.Alignment.CenterEnd).padding(end = 15.dp))
                             Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.SpaceBetween) {
                                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -1677,7 +1677,7 @@ private fun HomePage(settings: AppSettings, session: LoginSession, profile: Mafi
                                     Text("اتاق بساز، به جمع بازیکنان بپیوند و بازی را شروع کن.", color = white.copy(alpha = .7f), fontSize = 11.sp)
                                 }
                                 Surface(shape = RoundedCornerShape(12.dp), color = gold) {
-                                    Text("ورود به بازی  ←", color = Color(0xFF211607), fontSize = 12.sp, fontWeight = FontWeight.Black,
+                                    Text("ورود به بازی  ←", color = Color(0xFF4C1D95), fontSize = 12.sp, fontWeight = FontWeight.Black,
                                         modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp))
                                 }
                             }
@@ -1748,7 +1748,7 @@ private fun HomePage(settings: AppSettings, session: LoginSession, profile: Mafi
 private fun HomeQuickTile(title: String, symbol: String, modifier: Modifier = Modifier, accent: Color = Color(0xFFE5BD70), onClick: () -> Unit) {
     Surface(
         modifier = modifier.height(94.dp).clickable(onClick = onClick),
-        color = Color(0xFF15110B),
+        color = Color(0xFFFFFFFF),
         shape = RoundedCornerShape(17.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = .32f))
     ) {
@@ -1756,7 +1756,7 @@ private fun HomeQuickTile(title: String, symbol: String, modifier: Modifier = Mo
             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center) {
             Text(symbol, color = accent, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text(title, color = Color(0xFFF0E8DC), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = Color(0xFF302442), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
