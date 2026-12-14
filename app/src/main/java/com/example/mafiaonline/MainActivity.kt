@@ -207,6 +207,39 @@ private fun fetchAppSettings(): AppSettings {
 }
 
 private const val FIREBASE_API_KEY = "AIzaSyDWG4MSoXBuyXLXA0nSA8jVjOEncdmkBJ0"
+private const val REPORTS_ANNOUNCEMENTS_API = "https://mafia-online-ai.erfanforozanfar.workers.dev"
+
+private data class PublicAnnouncement(val id: String, val title: String, val message: String, val type: String)
+
+private fun fetchPublicAnnouncements(): List<PublicAnnouncement> {
+    val connection = (URL(REPORTS_ANNOUNCEMENTS_API + "/announcements").openConnection() as HttpURLConnection).apply {
+        connectTimeout = 15000; readTimeout = 15000
+    }
+    return try {
+        val text = connection.inputStream.bufferedReader().use { it.readText() }
+        val array = JSONObject(text).optJSONArray("announcements") ?: org.json.JSONArray()
+        (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            PublicAnnouncement(item.optString("id"), item.optString("title"), item.optString("message"), item.optString("type"))
+        }
+    } finally { connection.disconnect() }
+}
+
+private fun submitViolationReport(session: LoginSession, targetUid: String, category: String, details: String, context: String) {
+    val connection = (URL(REPORTS_ANNOUNCEMENTS_API + "/reports").openConnection() as HttpURLConnection).apply {
+        requestMethod = "POST"; connectTimeout = 15000; readTimeout = 15000; doOutput = true
+        setRequestProperty("Authorization", "Bearer ${session.idToken}")
+        setRequestProperty("Content-Type", "application/json")
+    }
+    try {
+        val body = JSONObject().put("targetUid", targetUid).put("category", category).put("details", details).put("context", context)
+        connection.outputStream.bufferedWriter().use { it.write(body.toString()) }
+        val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+        val text = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
+        if (connection.responseCode !in 200..299) throw IllegalStateException(JSONObject(text).optString("error", "ثبت گزارش ناموفق بود."))
+    } finally { connection.disconnect() }
+}
+
 private const val AUTH_PREFS = "mafia_auth"
 
 data class LoginSession(val phone: String, val idToken: String, val refreshToken: String, val uid: String)
@@ -714,7 +747,7 @@ fun MafiaApp() {
                     }
                 }
                 when (page) {
-                    "خانه" -> HomePage(settings) { page = it }
+                    "خانه" -> HomePage(settings, session!!) { page = it }
                     "قوانین" -> RulesPage()
                     "بازی" -> RoomsPage(session!!, context, settings)
                     "چت" -> ChatPage(session!!)
@@ -1124,9 +1157,13 @@ private fun RulesPage() {
 }
 
 @Composable
-fun HomePage(settings: AppSettings, onNavigate: (String) -> Unit) {
+fun HomePage(settings: AppSettings, session: LoginSession, onNavigate: (String) -> Unit) {
     var menuExpanded by remember { mutableStateOf(false) }
     var infoMessage by remember { mutableStateOf("") }
+    var announcements by remember(session.uid) { mutableStateOf<List<PublicAnnouncement>>(emptyList()) }
+    LaunchedEffect(session.uid) {
+        announcements = withContext(Dispatchers.IO) { try { fetchPublicAnnouncements() } catch (_: Exception) { emptyList() } }
+    }
 
     val gameOptions = listOf(
         Triple("⚄", "بازی تصادفی", "پیدا کردن بازیکن"),
@@ -1136,10 +1173,19 @@ fun HomePage(settings: AppSettings, onNavigate: (String) -> Unit) {
     )
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.Bottom,
         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
     ) {
+        announcements.forEach { notice ->
+            Card(Modifier.fillMaxWidth().padding(bottom = 9.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF21152F)), shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, if (notice.type == "warning") Color(0xFFE7A45B) else Purple.copy(alpha = 0.6f))) {
+                Column(Modifier.padding(13.dp)) {
+                    Text("📢  " + notice.title, color = Gold, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(5.dp))
+                    Text(notice.message, color = White.copy(alpha = 0.86f), fontSize = 13.sp)
+                }
+            }
+        }
         androidx.compose.animation.AnimatedVisibility(
             visible = menuExpanded,
             enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandVertically(),
@@ -1667,6 +1713,11 @@ fun ChatPage(session: LoginSession) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var showPeople by remember { mutableStateOf(false) }
+    var showReportDialog by remember { mutableStateOf(false) }
+    var reportDetails by remember { mutableStateOf("") }
+    var reportCategory by remember { mutableStateOf("abuse") }
+    var reportStatus by remember { mutableStateOf("") }
+    var reportBusy by remember { mutableStateOf(false) }
 
     LaunchedEffect(session.uid) {
         busy = true
@@ -1690,6 +1741,7 @@ fun ChatPage(session: LoginSession) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(if (active == null) "پیام‌رسان" else active!!.title.ifBlank { "گفتگو" },
                     color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                if (active != null) Text("گزارش تخلف", color = Color(0xFFFFA36B), fontSize = 12.sp, modifier = Modifier.clickable { showReportDialog = true }.padding(horizontal = 6.dp))
                 if (active != null) Text("بازگشت", color = Neon, modifier = Modifier.clickable {
                     active = null; messages = emptyList(); draft = ""; error = ""
                 }.padding(10.dp))
@@ -1780,6 +1832,39 @@ fun ChatPage(session: LoginSession) {
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = Neon)
             if (error.isNotBlank()) Text(error.take(240), color = Color(0xFFFF8B9B), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
         }
+    }
+    if (showReportDialog) {
+        val targetUid = active?.memberIds?.firstOrNull { it != session.uid }.orEmpty()
+        AlertDialog(
+            onDismissRequest = { if (!reportBusy) showReportDialog = false },
+            containerColor = Color(0xFF21152F),
+            title = { Text("گزارش تخلف کاربر", color = White, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("نوع تخلف را انتخاب کنید", color = Gold)
+                    listOf("abuse" to "توهین و آزار", "cheating" to "تقلب", "harassment" to "مزاحمت", "privacy" to "نقض حریم خصوصی", "other" to "سایر").forEach { (value, label) ->
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { reportCategory = value }) {
+                            RadioButton(selected = reportCategory == value, onClick = { reportCategory = value })
+                            Text(label, color = White, fontSize = 13.sp)
+                        }
+                    }
+                    OutlinedTextField(value = reportDetails, onValueChange = { if (it.length <= 1000) reportDetails = it }, label = { Text("شرح تخلف") }, minLines = 3, maxLines = 5, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = White, unfocusedTextColor = White, focusedBorderColor = Neon, unfocusedBorderColor = Purple))
+                    if (reportStatus.isNotBlank()) Text(reportStatus, color = Color(0xFFFFA36B), fontSize = 12.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !reportBusy && reportDetails.trim().length >= 8 && targetUid.isNotBlank(), onClick = {
+                    reportBusy = true; reportStatus = "در حال ثبت گزارش..."
+                    scope.launch {
+                        try {
+                            withContext(Dispatchers.IO) { submitViolationReport(session, targetUid, reportCategory, reportDetails.trim(), "پیام‌رسان") }
+                            reportDetails = ""; reportBusy = false; showReportDialog = false; error = "گزارش شما با موفقیت ثبت شد."
+                        } catch (e: Exception) { reportStatus = e.message ?: "ثبت گزارش ناموفق بود."; reportBusy = false }
+                    }
+                }) { Text("ارسال گزارش", color = Neon) }
+            },
+            dismissButton = { TextButton(enabled = !reportBusy, onClick = { showReportDialog = false }) { Text("انصراف", color = White) } }
+        )
     }
 }
 
