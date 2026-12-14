@@ -261,6 +261,7 @@ async function adminAuthenticatedUid(request) {
  const d=await r.json().catch(()=>({}));
  if(!r.ok) {
   const code=d.error?.message||"UNKNOWN_AUTH_ERROR";
+  console.error("Firebase admin token verification failed", JSON.stringify({httpStatus:r.status,firebaseError:code,projectId:FIREBASE_PROJECT_ID}));
   const message=code==="API_KEY_INVALID"||code==="API_KEY_SERVICE_BLOCKED"?"کلید Firebase برای اعتبارسنجی سمت سرور پذیرفته نشد ("+code+").":
    code==="INVALID_ID_TOKEN"||code==="TOKEN_EXPIRED"?"توکن ورود Firebase نامعتبر یا منقضی است ("+code+").":
    "اعتبارسنجی Firebase ناموفق بود ("+code+").";
