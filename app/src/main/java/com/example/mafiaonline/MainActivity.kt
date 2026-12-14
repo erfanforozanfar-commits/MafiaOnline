@@ -53,7 +53,12 @@ data class AppSettings(
     val announcement: String = "به دنیای مافیا خوش آمدی!",
     val showShop: Boolean = true,
     val showChat: Boolean = true,
-    val bannerUrl: String = ""
+    val bannerUrl: String = "",
+    val navHomeLabel: String = "خانه", val navHomeIcon: String = "⌂",
+    val navGameLabel: String = "بازی", val navGameIcon: String = "♟",
+    val navChatLabel: String = "چت", val navChatIcon: String = "◉",
+    val navShopLabel: String = "فروشگاه", val navShopIcon: String = "◇",
+    val navOrder: String = "home,game,chat,shop"
 )
 
 private fun readString(fields: JSONObject, key: String, fallback: String): String =
@@ -78,7 +83,16 @@ private fun fetchAppSettings(): AppSettings {
             announcement = readString(fields, "announcement", "به دنیای مافیا خوش آمدی!"),
             showShop = readBoolean(fields, "showShop", true),
             showChat = readBoolean(fields, "showChat", true),
-            bannerUrl = readString(fields, "bannerUrl", "")
+            bannerUrl = readString(fields, "bannerUrl", ""),
+            navHomeLabel = readString(fields, "navHomeLabel", "خانه"),
+            navHomeIcon = readString(fields, "navHomeIcon", "⌂"),
+            navGameLabel = readString(fields, "navGameLabel", "بازی"),
+            navGameIcon = readString(fields, "navGameIcon", "♟"),
+            navChatLabel = readString(fields, "navChatLabel", "چت"),
+            navChatIcon = readString(fields, "navChatIcon", "◉"),
+            navShopLabel = readString(fields, "navShopLabel", "فروشگاه"),
+            navShopIcon = readString(fields, "navShopIcon", "◇"),
+            navOrder = readString(fields, "navOrder", "home,game,chat,shop")
         )
     } finally {
         connection.disconnect()
@@ -415,12 +429,19 @@ fun MafiaApp() {
         return
     }
 
-    val navigationItems = buildList {
-        add("خانه")
-        add("بازی")
-        if (settings.showChat) add("چت")
-        if (settings.showShop) add("فروشگاه")
-    }
+    val navDefinitions = mapOf(
+        "home" to Triple("خانه", settings.navHomeLabel, settings.navHomeIcon),
+        "game" to Triple("بازی", settings.navGameLabel, settings.navGameIcon),
+        "chat" to Triple("چت", settings.navChatLabel, settings.navChatIcon),
+        "shop" to Triple("فروشگاه", settings.navShopLabel, settings.navShopIcon)
+    )
+    val navigationItems = settings.navOrder.split(",").map { it.trim() }
+        .filter { it in navDefinitions.keys }
+        .distinct()
+        .let { ordered -> (ordered + navDefinitions.keys.filterNot { it in ordered }).distinct() }
+        .filter { key -> key != "chat" || settings.showChat }
+        .filter { key -> key != "shop" || settings.showShop }
+        .mapNotNull { navDefinitions[it] }
 
     if (page == "چت" && !settings.showChat) page = "خانه"
     if (page == "فروشگاه" && !settings.showShop) page = "خانه"
@@ -442,16 +463,11 @@ fun MafiaApp() {
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
                         navigationItems.forEach { item ->
-                            val selected = page == item
-                            val icon = when (item) {
-                                "خانه" -> "⌂"
-                                "بازی" -> "♟"
-                                "چت" -> "◉"
-                                else -> "◇"
-                            }
+                            val (route, label, icon) = item
+                            val selected = page == route
                             Column(
                                 modifier = Modifier.width(62.dp).fillMaxHeight()
-                                    .clickable { page = item },
+                                    .clickable { page = route },
                                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
@@ -477,6 +493,9 @@ fun MafiaApp() {
                                         fontWeight = FontWeight.Bold)
                                 }
                                 Spacer(Modifier.height(4.dp))
+                                Text(label, color = if (selected) Color(0xFFE8C5FF) else White.copy(alpha = 0.72f),
+                                    fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1)
                                 Box(
                                     Modifier.size(if (selected) 5.dp else 3.dp)
                                         .clip(androidx.compose.foundation.shape.CircleShape)
