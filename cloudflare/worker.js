@@ -258,8 +258,14 @@ async function adminAuthenticatedUid(request) {
  const h=request.headers.get("Authorization")||"", token=h.startsWith("Bearer ")?h.slice(7):"";
  if(!token) throw Object.assign(new Error("ورود مدیر لازم است."),{status:401});
  const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+FIREBASE_API_KEY,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({idToken:token})});
- if(!r.ok) throw Object.assign(new Error("نشست مدیر معتبر نیست؛ دوباره وارد شوید."),{status:401});
- const d=await r.json();
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok) {
+  const code=d.error?.message||"UNKNOWN_AUTH_ERROR";
+  const message=code==="API_KEY_INVALID"||code==="API_KEY_SERVICE_BLOCKED"?"کلید Firebase برای اعتبارسنجی سمت سرور پذیرفته نشد ("+code+").":
+   code==="INVALID_ID_TOKEN"||code==="TOKEN_EXPIRED"?"توکن ورود Firebase نامعتبر یا منقضی است ("+code+").":
+   "اعتبارسنجی Firebase ناموفق بود ("+code+").";
+  throw Object.assign(new Error(message),{status:401});
+ }
  if(d.users?.[0]?.localId!==ADMIN_UID) throw Object.assign(new Error("دسترسی فقط برای مدیر اصلی مجاز است."),{status:403});
 }
 function adminField(v){
