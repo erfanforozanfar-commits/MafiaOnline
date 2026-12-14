@@ -145,6 +145,7 @@ data class AppSettings(
     val homeLayout: HomeLayoutSettings = HomeLayoutSettings()
 )
 data class HomeLayoutSettings(
+    val showHeaderProfile: Boolean = true,
     val showProfile: Boolean = false,
     val profilePosition: String = "top",
     val showTopRules: Boolean = false,
@@ -187,6 +188,7 @@ private fun fetchAppSettings(): AppSettings {
         }
         val homeFields = fields.optJSONObject("homeLayout")?.optJSONObject("mapValue")?.optJSONObject("fields") ?: JSONObject()
         val homeLayout = HomeLayoutSettings(
+            showHeaderProfile = readBoolean(homeFields, "showHeaderProfile", true),
             showProfile = readBoolean(homeFields, "showProfile", false),
             profilePosition = readString(homeFields, "profilePosition", "top"),
             showTopRules = readBoolean(homeFields, "showTopRules", false),
@@ -881,7 +883,7 @@ fun MafiaApp() {
                                 letterSpacing = 1.4.sp
                             )
                         }
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        if (settings.homeLayout.showHeaderProfile) CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().height(48.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
