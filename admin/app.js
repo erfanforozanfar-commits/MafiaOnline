@@ -399,7 +399,7 @@ syncUiPreview();
 /* Smart all-pages visual designer: draft locally, publish explicitly to Firestore. */
 const designerPageNames={home:"خانه",game:"بازی",chat:"پیام‌رسان",shop:"فروشگاه",profile:"پروفایل"};
 const designerDefaults={
- home:[["header","Mafia Online","♠","#843BE8","100"],["room","ورود به اتاق بازی","♟","#843BE8","100"],["rules","قوانین و مقررات","📜","#E7B85B","100"]],
+ home:[["header","Mafia Online","♠","#843BE8","100"],["profile","پروفایل کاربر","👤","#E7B85B","100"],["room","ورود به اتاق بازی","♟","#843BE8","100"],["rules","قوانین و مقررات","📜","#E7B85B","100"]],
  game:[["random","بازی تصادفی","🎲","#843BE8","100"],["friends","بازی دوستانه","♟","#168C86","100"],["history","تاریخچه بازی","◷","#3976D3","100"]],
  chat:[["inbox","گفتگوها","✉","#843BE8","100"],["friends","دوستان","♙","#168C86","100"],["notice","اعلان‌ها","♢","#E7B85B","100"]],
  shop:[["coins","خرید سکه","🪙","#C18A2B","100"],["vip","اشتراک VIP","👑","#843BE8","100"],["items","محصولات","▣","#3976D3","100"]],
@@ -429,11 +429,12 @@ function designerLoadSelected(){
  ["Title","Icon","Color","Size","Visible","DeleteBtn"].forEach(k=>designerEls(k).disabled=empty);
  designerEls("SelectedName").textContent=item?("نوع: "+(item.type||"card")):"ابتدا یک بخش را انتخاب کن";
  if(!item)return;
- designerEls("Title").value=item.title||"";designerEls("Icon").value=item.icon||"";designerEls("Color").value=item.color||"#843BE8";designerEls("Size").value=item.size||100;designerEls("SizeValue").textContent=(item.size||100)+"٪";designerEls("Visible").checked=item.visible!==false;
+ designerEls("Title").value=item.title||"";designerEls("Icon").value=item.icon||"";designerEls("Color").value=item.color||"#843BE8";designerEls("Size").value=item.size||100;designerEls("SizeValue").textContent=(item.size||100)+"٪";designerEls("Visible").checked=item.visible!==false;designerEls("PositionField").hidden=item.id!=="profile";designerEls("Position").value=item.position||"top";
 }
 function designerUpdateSelected(){
  const item=designerCurrent()[designerSelected];if(!item)return;
  item.title=designerEls("Title").value;item.icon=designerEls("Icon").value;item.color=designerEls("Color").value;item.size=Number(designerEls("Size").value);item.visible=designerEls("Visible").checked;
+ if(item.id==="profile")item.position=designerEls("Position").value;
  designerEls("SizeValue").textContent=item.size+"٪";designerSaveCurrent();designerRender();designerLoadSelected();
 }
 function designerLoadPublished(data={}){
@@ -441,12 +442,14 @@ function designerLoadPublished(data={}){
  designerData={};
  Object.keys(designerPageNames).forEach(key=>{
   const saved=pages[key]?.designerSections;
-  designerData[key]=Array.isArray(saved)?saved.map(x=>({...x})):designerDefaults[key].map(([id,title,icon,color,size])=>({id,type:"card",title,icon,color,size:Number(size),visible:true}));
+  designerData[key]=Array.isArray(saved)?saved.map(x=>({...x})):designerDefaults[key].map(([id,title,icon,color,size])=>({id,type:"card",title,icon,color,size:Number(size),visible:true,...(id==="profile"?{position:"top"}:{})}));
+  if(key==="home"&&!designerData[key].some(x=>x.id==="profile"))designerData[key].splice(1,0,{id:"profile",type:"card",title:"پروفایل کاربر",icon:"👤",color:"#E7B85B",size:100,visible:false,position:"top"});
  });
  designerSelected=designerCurrent().length?0:-1;designerRender();designerLoadSelected();
 }
 designerEls("Page").addEventListener("change",()=>{designerSelected=designerCurrent().length?0:-1;designerRender();designerLoadSelected();});
 ["Title","Icon","Color","Size","Visible"].forEach(k=>designerEls(k).addEventListener("input",designerUpdateSelected));
+designerEls("Position").addEventListener("change",designerUpdateSelected);
 designerEls("AddBtn").addEventListener("click",()=>{const type=designerEls("AddType").value;const list=designerCurrent();list.push({id:"custom-"+Date.now(),type,title:({card:"کارت جدید",button:"دکمه جدید",banner:"بنر جدید",text:"متن جدید",divider:"جداکننده"})[type],icon:type==="button"?"✦":"◇",color:"#843BE8",size:100,visible:true});designerSelected=list.length-1;designerSaveCurrent();designerRender();designerLoadSelected();});
 designerEls("DeleteBtn").addEventListener("click",()=>{if(designerSelected<0)return;designerCurrent().splice(designerSelected,1);designerSelected=Math.min(designerSelected,designerCurrent().length-1);designerSaveCurrent();designerRender();designerLoadSelected();});
 designerEls("DraftBtn").addEventListener("click",()=>{try{localStorage.setItem(designerDraftKey,JSON.stringify(designerData));designerEls("Status").textContent="پیش‌نویس این دستگاه ذخیره شد؛ هنوز منتشر نشده است.";}catch(e){designerEls("Status").textContent="ذخیره پیش‌نویس ناموفق بود: "+e.message;}});
@@ -457,8 +460,10 @@ designerEls("PublishBtn").addEventListener("click",async()=>{
  try{
   const snapshot=await getDoc(settingsRef),current=snapshot.exists()?snapshot.data():{},pageUi={...(current.pageUi||{})};
   Object.keys(designerPageNames).forEach(key=>{pageUi[key]={...(pageUi[key]||{}),designerSections:designerData[key]||[]};});
-  await setDoc(settingsRef,{pageUi,designerPublishedAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
-  designerEls("Status").textContent="ساختار طراحی در Firebase منتشر شد. برای نمایش واقعی بخش‌های جدید در اپ، رندرر اندروید باید به این ساختار متصل شود.";
+  const homeItems=designerData.home||[];const profileItem=homeItems.find(x=>x.id==="profile");const roomItem=homeItems.find(x=>x.id==="room");const rulesItem=homeItems.find(x=>x.id==="rules");
+  const homeLayout={...(current.homeLayout||{}),showProfile:!!profileItem&&profileItem.visible!==false,profilePosition:profileItem?.position||current.homeLayout?.profilePosition||"top",showRoomEntry:roomItem?roomItem.visible!==false:(current.homeLayout?.showRoomEntry??true),showRulesTile:rulesItem?rulesItem.visible!==false:(current.homeLayout?.showRulesTile??true)};
+  await setDoc(settingsRef,{pageUi,homeLayout,designerPublishedAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
+  designerEls("Status").textContent="انتشار انجام شد: نمایش/حذف و جایگاه پروفایل، قوانین و ورود به اتاق‌ها در صفحه خانه به تنظیمات واقعی اپ متصل است. سایر صفحات هنوز نیازمند اتصال رندرر اندروید هستند.";
  }catch(e){designerEls("Status").textContent="انتشار ناموفق بود: "+e.message;}
 });
 try{const draft=JSON.parse(localStorage.getItem(designerDraftKey)||"null");if(draft&&Object.keys(draft).length){designerData=draft;Object.keys(designerPageNames).forEach(key=>{if(!Array.isArray(designerData[key]))designerData[key]=designerDefaults[key].map(([id,title,icon,color,size])=>({id,type:"card",title,icon,color,size:Number(size),visible:true}));});designerSelected=designerCurrent().length?0:-1;designerRender();designerLoadSelected();}else designerLoadPublished({});}catch(_){designerLoadPublished({});}
