@@ -346,10 +346,14 @@ async function storeApi(request,env,origin,url){
  const uid=await verifiedUid(request),token=await googleAccessToken(env);
  const base="https://firestore.googleapis.com/v1/projects/"+FIREBASE_PROJECT_ID+"/databases/(default)/documents";
  if(url.pathname==="/store/catalog"&&request.method==="GET"){
-  const r=await fetch(base+"/storeProducts?pageSize=100",{headers:{authorization:"Bearer "+token}});
+  const [r,user]=await Promise.all([
+   fetch(base+"/storeProducts?pageSize=100",{headers:{authorization:"Bearer "+token}}),
+   adminFirestoreGet(token,"users/"+uid)
+  ]);
   const d=await r.json();if(!r.ok)throw new Error(d.error?.message||"دریافت فروشگاه ناموفق بود.");
   const products=(d.documents||[]).map(storeProductJson).filter(p=>p.active).sort((a,b)=>a.priceCoins-b.priceCoins);
-  return response({success:true,products},200,origin);
+  const ownedProductIds=(user?.fields?.ownedProductIds?.arrayValue?.values||[]).map(v=>v.stringValue||"");
+  return response({success:true,products,ownedProductIds},200,origin);
  }
  if(url.pathname.startsWith("/store/purchase/")&&request.method==="POST"){
   const id=url.pathname.split("/").pop();
@@ -358,11 +362,17 @@ async function storeApi(request,env,origin,url){
   if(!product||product.fields?.active?.booleanValue!==true)throw Object.assign(new Error("این محصول دیگر در دسترس نیست."),{status:404});
   if(!user)throw Object.assign(new Error("پروفایل کاربر پیدا نشد."),{status:404});
   const p=storeProductJson(product),balance=Number(user.fields?.coins?.integerValue||0);
+  const ownedProductIds=(user.fields?.ownedProductIds?.arrayValue?.values||[]).map(v=>v.stringValue||"");
+  if(ownedProductIds.includes(id))throw Object.assign(new Error("این محصول را قبلاً خریده‌اید."),{status:409});
   if(!Number.isSafeInteger(p.priceCoins)||p.priceCoins<1)throw Object.assign(new Error("قیمت محصول معتبر نیست."),{status:409});
   if(balance<p.priceCoins)throw Object.assign(new Error("موجودی سکه شما برای خرید این محصول کافی نیست."),{status:409});
   const next=balance-p.priceCoins,purchaseId=crypto.randomUUID().replace(/-/g,""),now=new Date().toISOString();
+  const nextOwned=[...ownedProductIds,id];
   const commit=await fetch(base+":commit",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({writes:[
-   {update:{name:base+"/users/"+uid,fields:{coins:{integerValue:String(next)}}},updateMask:{fieldPaths:["coins"]},currentDocument:{updateTime:user.updateTime}},
+   {update:{name:base+"/users/"+uid,fields:{
+    coins:{integerValue:String(next)},
+    ownedProductIds:{arrayValue:{values:nextOwned.map(value=>({stringValue:value}))}}
+   }},updateMask:{fieldPaths:["coins","ownedProductIds"]},currentDocument:{updateTime:user.updateTime}},
    {update:{name:base+"/storePurchases/"+purchaseId,fields:{purchaseId:{stringValue:purchaseId},uid:{stringValue:uid},productId:{stringValue:id},productName:{stringValue:p.name},priceCoins:{integerValue:String(p.priceCoins)},createdAt:{timestampValue:now},status:{stringValue:"completed"}}},currentDocument:{exists:false}}
   ]})});
   const result=await commit.json();
