@@ -843,7 +843,7 @@ fun MafiaApp() {
                             Text(
                                 "MAFIA ONLINE",
                                 modifier = Modifier.align(androidx.compose.ui.Alignment.Center),
-                                color = Gold,
+                                color = LobbyTeal,
                                 fontSize = 19.sp,
                                 fontWeight = FontWeight.Black,
                                 letterSpacing = 1.4.sp
@@ -858,8 +858,8 @@ fun MafiaApp() {
                                 Surface(
                                     modifier = Modifier.size(50.dp).offset(y = (-22).dp).clickable { page = "پروفایل" },
                                     shape = androidx.compose.foundation.shape.CircleShape,
-                                    color = Color(0xAA2B1B3B),
-                                    border = androidx.compose.foundation.BorderStroke(1.5.dp, Gold.copy(alpha = 0.9f)),
+                                    color = LobbyPanel,
+                                    border = androidx.compose.foundation.BorderStroke(1.5.dp, LobbyTeal.copy(alpha = 0.9f)),
                                     shadowElevation = 8.dp
                                 ) {
                                     Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
@@ -878,8 +878,8 @@ fun MafiaApp() {
                                 Card(
                                     onClick = { page = "قوانین" },
                                     shape = RoundedCornerShape(13.dp),
-                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF21152F)),
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = 0.78f)),
+                                    colors = CardDefaults.cardColors(containerColor = LobbyPanel),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, LobbyTeal.copy(alpha = 0.78f)),
                                     elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
                                 ) {
                                     Row(
@@ -887,9 +887,9 @@ fun MafiaApp() {
                                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
-                                        Box(Modifier.width(3.dp).height(19.dp).clip(RoundedCornerShape(4.dp)).background(Gold))
+                                        Box(Modifier.width(3.dp).height(19.dp).clip(RoundedCornerShape(4.dp)).background(LobbyTeal))
                                         Column {
-                                            Text("قوانین و مقررات", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                            Text("قوانین و مقررات", color = LobbyTeal, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                             Text("مطالعه راهنمای بازی", color = White.copy(alpha = 0.62f), fontSize = 9.sp)
                                         }
                                     }
@@ -1388,14 +1388,14 @@ private fun RulesPage() {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF21152F)),
-                border = androidx.compose.foundation.BorderStroke(1.3.dp, Gold.copy(alpha = 0.72f))
+                colors = CardDefaults.cardColors(containerColor = LobbyPanel),
+                border = androidx.compose.foundation.BorderStroke(1.3.dp, LobbyTeal.copy(alpha = 0.72f))
             ) {
                 Column(Modifier.fillMaxWidth().padding(19.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("MAFIA ONLINE  /  PLAYER GUIDE", color = Gold.copy(alpha = 0.9f), fontSize = 9.sp,
+                    Text("MAFIA ONLINE  /  PLAYER GUIDE", color = LobbyTeal.copy(alpha = 0.9f), fontSize = 9.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                     Text("قوانین و مقررات", color = White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                    Text("راهنمای رسمی رفتار و اجرای مسابقه", color = Neon, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("راهنمای رسمی رفتار و اجرای مسابقه", color = LobbyTeal, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(2.dp))
                     Text("رعایت این اصول برای تمام بازیکنان الزامی است. پیش از ورود به هر مسابقه، این موارد را با دقت مطالعه کنید.",
                         color = White.copy(alpha = 0.78f), fontSize = 12.sp, lineHeight = 20.sp)
@@ -1406,8 +1406,8 @@ private fun RulesPage() {
                     Surface(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(11.dp),
-                        color = Color(0xFF21152F),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = 0.5f))
+                        color = LobbyPanel,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, LobbyBlue.copy(alpha = 0.5f))
                     ) {
                         Text(label, color = White.copy(alpha = 0.82f), fontSize = 9.sp, textAlign = TextAlign.Center,
                             modifier = Modifier.padding(vertical = 9.dp, horizontal = 3.dp))
@@ -1418,20 +1418,20 @@ private fun RulesPage() {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(17.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF171020)),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF49345F))
+                    colors = CardDefaults.cardColors(containerColor = LobbyPanel),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, LobbyTeal.copy(alpha = 0.28f))
                 ) {
                     Row(Modifier.fillMaxWidth().padding(15.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.Top) {
                         Box(
                             Modifier.size(34.dp).clip(RoundedCornerShape(11.dp))
-                                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF8A4DE0), Color(0xFF42205E)))),
+                                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(LobbyBlue, LobbyTeal.copy(alpha = 0.65f)))),
                             contentAlignment = androidx.compose.ui.Alignment.Center
                         ) {
                             Text("%02d".format(index + 1), color = White, fontSize = 12.sp, fontWeight = FontWeight.Black)
                         }
                         Column(Modifier.weight(1f)) {
-                            Text(section.first, color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(section.first, color = LobbyTeal, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(6.dp))
                             Text(section.second, color = White.copy(alpha = 0.86f), fontSize = 12.sp, lineHeight = 21.sp)
                         }
@@ -1441,11 +1441,11 @@ private fun RulesPage() {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(15.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF2A1B24)),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB87948).copy(alpha = 0.6f))
+                colors = CardDefaults.cardColors(containerColor = LobbyPanelAlt),
+                border = androidx.compose.foundation.BorderStroke(1.dp, LobbyTeal.copy(alpha = 0.6f))
             ) {
                 Text("توجه: قوانین اختصاصی هر اتاق و نقش‌ها ممکن است پیش از شروع مسابقه توسط گرداننده اعلام شود.",
-                    color = Color(0xFFFFD7A6), fontSize = 11.sp, lineHeight = 19.sp,
+                    color = LobbySilver, fontSize = 11.sp, lineHeight = 19.sp,
                     modifier = Modifier.padding(14.dp))
             }
         }
