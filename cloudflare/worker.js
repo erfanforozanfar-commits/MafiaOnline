@@ -240,6 +240,42 @@ async function roomsApi(request, env, origin, url) {
 }
 
 
+
+async function adminAuthenticatedUid(request) {
+ const h=request.headers.get("Authorization")||"", token=h.startsWith("Bearer ")?h.slice(7):"";
+ if(!token) throw Object.assign(new Error("ورود مدیر لازم است."),{status:401});
+ const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+FIREBASE_API_KEY,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({idToken:token})});
+ if(!r.ok) throw Object.assign(new Error("نشست مدیر معتبر نیست؛ دوباره وارد شوید."),{status:401});
+ const d=await r.json();
+ if(d.users?.[0]?.localId!==ADMIN_UID) throw Object.assign(new Error("دسترسی فقط برای مدیر اصلی مجاز است."),{status:403});
+}
+function adminField(v){
+ if(!v)return null;
+ if(v.stringValue!==undefined)return v.stringValue;
+ if(v.integerValue!==undefined)return Number(v.integerValue);
+ if(v.doubleValue!==undefined)return Number(v.doubleValue);
+ if(v.booleanValue!==undefined)return v.booleanValue;
+ if(v.timestampValue!==undefined)return v.timestampValue;
+ if(v.arrayValue)return (v.arrayValue.values||[]).map(adminField);
+ return null;
+}
+async function adminUsersApi(request,env,origin,url){
+ await adminAuthenticatedUid(request);
+ if(request.method!=="GET")throw Object.assign(new Error("روش درخواست پشتیبانی نمی‌شود."),{status:405});
+ const token=await googleAccessToken(env);
+ const endpoint="https://firestore.googleapis.com/v1/projects/"+FIREBASE_PROJECT_ID+"/databases/(default)/documents/users?pageSize=100";
+ const r=await fetch(endpoint,{headers:{authorization:"Bearer "+token}});
+ const d=await r.json();
+ if(!r.ok)throw new Error(d.error?.message||"دریافت کاربران ناموفق بود.");
+ const users=(d.documents||[]).map(doc=>{
+  const f=Object.fromEntries(Object.entries(doc.fields||{}).map(([k,v])=>[k,adminField(v)]));
+  return {uid:doc.name.split("/").pop(),firstName:f.firstName||"",lastName:f.lastName||"",nickname:f.nickname||"",phone:f.phone||"",coins:Number(f.coins||0),inviteCode:f.inviteCode||""};
+ });
+ const q=(url.searchParams.get("q")||"").trim().toLowerCase();
+ const filtered=q?users.filter(u=>[u.uid,u.firstName,u.lastName,u.nickname,u.phone,u.inviteCode].some(v=>String(v).toLowerCase().includes(q))):users;
+ return response({users:filtered,total:users.length,filtered:filtered.length},200,origin);
+}
+
 function response(body, status, origin) {
   return new Response(JSON.stringify(body), {
     status,
@@ -275,6 +311,7 @@ export default {
     }
 
     const url = new URL(request.url);
+    if (url.pathname === "/admin/users") { try { return await adminUsersApi(request, env, ALLOWED_ORIGIN, url); } catch (error) { return response({ error: error.message || "خطای مدیریت کاربران." }, error.status || 500, ALLOWED_ORIGIN); } }
     if (url.pathname === "/referral/redeem" && request.method === "POST") {
       try { return await redeemReferral(request, env, ALLOWED_ORIGIN); }
       catch (error) { return response({ error: error.message || "خطا در ثبت دعوت." }, 500, ALLOWED_ORIGIN); }
