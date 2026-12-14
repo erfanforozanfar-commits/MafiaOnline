@@ -611,14 +611,14 @@ fun MafiaApp() {
                 try {
                     val localBitmap = if (localUri.isNotBlank()) {
                         context.contentResolver.openInputStream(Uri.parse(localUri))?.use {
-                            android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap()
+                            android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 })?.asImageBitmap()
                         }
                     } else null
                     localBitmap ?: if (remoteUrl.isNotBlank()) {
                         (URL(remoteUrl).openConnection() as HttpURLConnection).run {
                             connectTimeout = 10000
                             readTimeout = 10000
-                            inputStream.use { android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap() }
+                            inputStream.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 })?.asImageBitmap() }
                         }
                     } else null
                 } catch (_: Exception) { null }
@@ -627,42 +627,40 @@ fun MafiaApp() {
     }
 
     LaunchedEffect(Unit) {
-        Thread {
-            val latest = try { fetchLatestAppVersion() } catch (_: Exception) { null }
-            val installed = try {
-                @Suppress("DEPRECATION")
-                context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0"
-            } catch (_: Exception) { "0" }
-            if (latest != null && isNewerVersion(latest, installed)) {
-                android.os.Handler(android.os.Looper.getMainLooper()).post { updateAvailable = latest }
-            }
-        }.start()
+        val latest = withContext(Dispatchers.IO) {
+            try { fetchLatestAppVersion() } catch (_: Exception) { null }
+        }
+        val installed = try {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0"
+        } catch (_: Exception) { "0" }
+        if (latest != null && isNewerVersion(latest, installed)) updateAvailable = latest
     }
 
     LaunchedEffect(Unit) {
-        Thread {
+        val restored = withContext(Dispatchers.IO) {
             val prefs = context.getSharedPreferences(AUTH_PREFS, android.content.Context.MODE_PRIVATE)
             val phone = prefs.getString("phone", null)
             val refresh = prefs.getString("refreshToken", null)
-            val restored = if (phone != null && refresh != null) try { refreshSession(phone, refresh) } catch (_: Exception) { null } else null
-            if (restored != null) saveSession(context, restored) else if (phone != null) clearSession(context)
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                session = restored
-                checkingSession = false
-            }
-        }.start()
-
-        Thread {
-            val loaded = try { fetchAppSettings() } catch (_: Exception) { null }
-            if (loaded != null) {
-                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    settings = loaded
-                    accent = try { Color(AndroidColor.parseColor(loaded.primaryColor)) } catch (_: Exception) { Neon }
-                }
-            }
-        }.start()
+            val active = if (phone != null && refresh != null) {
+                try { refreshSession(phone, refresh) } catch (_: Exception) { null }
+            } else null
+            if (active != null) saveSession(context, active) else if (phone != null) clearSession(context)
+            active
+        }
+        session = restored
+        checkingSession = false
     }
 
+    LaunchedEffect(Unit) {
+        val loaded = withContext(Dispatchers.IO) {
+            try { fetchAppSettings() } catch (_: Exception) { null }
+        }
+        if (loaded != null) {
+            settings = loaded
+            accent = try { Color(AndroidColor.parseColor(loaded.primaryColor)) } catch (_: Exception) { Neon }
+        }
+    }
 
     updateAvailable?.let { latest ->
         AlertDialog(
