@@ -87,13 +87,7 @@ service cloud.firestore {
 
     // Gallery records are visible to signed-in users; owners manage their own records.
     match /publicGallery/{photoDoc} {
-      allow read: if signedIn() && (
-        resource.data.uid == request.auth.uid ||
-        (
-          (!exists(/databases/$(database)/documents/userSettings/$(resource.data.uid)) ||
-           get(/databases/$(database)/documents/userSettings/$(resource.data.uid)).data.galleryPublic == true)
-        )
-      );
+      allow read: if signedIn();
       allow create: if signedIn()
         && photoDoc.matches('^' + request.auth.uid + '_.*$')
         && request.resource.data.keys().hasOnly(["uid", "url", "photoId", "createdAt"])
