@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -35,14 +36,41 @@ private val VoiceBurgundy = Color(0xFF7A2036)
 private val VoiceGold = Color(0xFFE7B85B)
 private val VoiceText = Color(0xFFF0E7DF)
 
+private suspend fun mafiaGameRequest(roomId: String, token: String, action: String, targetUid: String? = null): JSONObject =
+    withContext(Dispatchers.IO) {
+        val connection = (URL("https://mafia-online-ai.erfanforozanfar.workers.dev/rooms/$roomId?action=$action").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15000
+            readTimeout = 15000
+            setRequestProperty("Authorization", "Bearer $token")
+            setRequestProperty("Content-Type", "application/json")
+            doOutput = true
+        }
+        try {
+            val payload = JSONObject()
+            if (targetUid != null) payload.put("targetUid", targetUid)
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val json = JSONObject(stream?.bufferedReader()?.use { it.readText() } ?: "{}")
+            if (code !in 200..299) throw IllegalStateException(json.optString("error", "درخواست بازی ناموفق بود."))
+            json
+        } finally {
+            connection.disconnect()
+        }
+    }
+
 @Composable
 fun VoiceRoomPage(room: OnlineRoom, session: LoginSession, isHost: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
     var gameState by remember(room.id, session.uid) { mutableStateOf<JSONObject?>(null) }
     var gameStateError by remember(room.id, session.uid) { mutableStateOf("") }
+    var actionBusy by remember(room.id, session.uid) { mutableStateOf(false) }
+    var actionMessage by remember(room.id, session.uid) { mutableStateOf("") }
+    val gameScope = rememberCoroutineScope()
 
     LaunchedEffect(room.id, session.uid) {
-        while (gameState == null) {
+        while (true) {
             try {
                 val result = withContext(Dispatchers.IO) {
                     val connection = (URL("https://mafia-online-ai.erfanforozanfar.workers.dev/rooms/${room.id}?action=state").openConnection() as HttpURLConnection).apply {
@@ -53,23 +81,19 @@ fun VoiceRoomPage(room: OnlineRoom, session: LoginSession, isHost: Boolean, onBa
                         setRequestProperty("Content-Type", "application/json")
                     }
                     try {
-                        val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
-                        val text = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
-                        val json = JSONObject(text)
-                        if (connection.responseCode !in 200..299) {
-                            throw IllegalStateException(json.optString("error", "دریافت وضعیت بازی ناموفق بود."))
-                        }
+                        val code = connection.responseCode
+                        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                        val json = JSONObject(stream?.bufferedReader()?.use { it.readText() } ?: "{}")
+                        if (code !in 200..299) throw IllegalStateException(json.optString("error", "دریافت وضعیت بازی ناموفق بود."))
                         json
-                    } finally {
-                        connection.disconnect()
-                    }
+                    } finally { connection.disconnect() }
                 }
                 gameState = result
                 gameStateError = ""
             } catch (error: Exception) {
-                gameStateError = error.message ?: "هنوز بازی شروع نشده است."
-                delay(2500)
+                gameStateError = error.message ?: "دریافت وضعیت بازی ناموفق بود."
             }
+            delay(2500)
         }
     }
 
@@ -99,6 +123,88 @@ fun VoiceRoomPage(room: OnlineRoom, session: LoginSession, isHost: Boolean, onBa
                 Text("کد اتاق: ${room.id}", color = VoiceText.copy(alpha = 0.65f), fontSize = 11.sp)
             }
             TextButton(onClick = onBack) { Text("بازگشت", color = VoiceGold) }
+        }
+
+        if (gameState != null) {
+            val phase = gameState?.optString("phase", "night") ?: "night"
+            val role = gameState?.optString("ownRole", "") ?: ""
+            val aliveArray = gameState?.optJSONArray("alivePlayers")
+            val aliveUids = (0 until (aliveArray?.length() ?: 0)).mapNotNull { aliveArray?.optString(it) }
+            val canChoose = (phase == "voting") || (phase == "night" && role in listOf("مافیا", "پزشک", "کارآگاه"))
+            val submitted = gameState?.optBoolean("ownActionSubmitted", false) ?: false
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = VoiceCard,
+                shape = RoundedCornerShape(18.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, VoiceBurgundy.copy(alpha = .7f))
+            ) {
+                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("وضعیت مرحله: " + when (phase) {
+                        "night" -> "شب"
+                        "day" -> "روز"
+                        "voting" -> "رأی‌گیری"
+                        "finished" -> "پایان بازی"
+                        else -> phase
+                    }, color = VoiceGold, fontWeight = FontWeight.Bold)
+                    if (gameState?.optString("lastNightResult").orEmpty().isNotBlank())
+                        Text(gameState?.optString("lastNightResult") ?: "", color = VoiceText, fontSize = 12.sp)
+                    if (gameState?.optString("lastVoteResult").orEmpty().isNotBlank())
+                        Text(gameState?.optString("lastVoteResult") ?: "", color = VoiceText, fontSize = 12.sp)
+                    if (gameState?.optString("privateResult").orEmpty().isNotBlank())
+                        Text("نتیجه محرمانه استعلام: " + gameState?.optString("privateResult"), color = VoiceGold, fontWeight = FontWeight.Bold)
+                    if (canChoose) {
+                        Text(if (phase == "night") "هدف اقدام شب را انتخاب کن" else "به کدام بازیکن رأی می‌دهی؟",
+                            color = VoiceText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        if (submitted) Text("انتخاب تو ثبت شده است.", color = Color(0xFF8DD6A5), fontSize = 12.sp)
+                        aliveUids.filter { it != session.uid || (phase == "night" && role == "پزشک") }.forEach { target ->
+                            OutlinedButton(
+                                onClick = {
+                                    if (!actionBusy && !submitted) {
+                                        actionBusy = true
+                                        actionMessage = "در حال ثبت انتخاب..."
+                                        gameScope.launch {
+                                            try {
+                                                mafiaGameRequest(room.id, session.idToken, "submit", target)
+                                                actionMessage = "انتخاب با موفقیت ثبت شد."
+                                            } catch (error: Exception) {
+                                                actionMessage = error.message ?: "ثبت انتخاب ناموفق بود."
+                                            } finally { actionBusy = false }
+                                        }
+                                    }
+                                },
+                                enabled = !actionBusy && !submitted,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("انتخاب بازیکن • " + target.take(6), color = VoiceGold) }
+                        }
+                    }
+                    if (isHost && phase in listOf("night", "day", "voting")) {
+                        Button(
+                            onClick = {
+                                if (!actionBusy) {
+                                    actionBusy = true
+                                    actionMessage = "در حال انتقال مرحله..."
+                                    gameScope.launch {
+                                        try {
+                                            mafiaGameRequest(room.id, session.idToken, "advance")
+                                            actionMessage = "مرحله بازی به‌روزرسانی شد."
+                                        } catch (error: Exception) {
+                                            actionMessage = error.message ?: "انتقال مرحله ناموفق بود."
+                                        } finally { actionBusy = false }
+                                    }
+                                }
+                            },
+                            enabled = !actionBusy,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = VoiceBurgundy)
+                        ) { Text(when (phase) {
+                            "night" -> "پایان شب و اعلام نتیجه"
+                            "day" -> "شروع رأی‌گیری"
+                            else -> "پایان رأی‌گیری و اعلام نتیجه"
+                        }, color = VoiceText) }
+                    }
+                    if (actionMessage.isNotBlank()) Text(actionMessage, color = VoiceGold, fontSize = 11.sp)
+                }
+            }
         }
 
         if (gameState != null) {
