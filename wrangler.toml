@@ -1,0 +1,4 @@
+name = "mafia-online-ai"
+main = "cloudflare/worker.js"
+compatibility_date = "2026-12-14"
+workers_dev = true
