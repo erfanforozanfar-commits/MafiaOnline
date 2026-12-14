@@ -3,5 +3,7 @@ main = "cloudflare/worker.js"
 compatibility_date = "2026-12-14"
 workers_dev = true
 
+[previews]
+
 [secrets]
 required = ["FIREBASE_SERVICE_ACCOUNT_JSON"]
