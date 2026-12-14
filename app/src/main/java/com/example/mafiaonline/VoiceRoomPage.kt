@@ -67,7 +67,19 @@ fun VoiceRoomPage(room: OnlineRoom, session: LoginSession, isHost: Boolean, onBa
     var gameStateError by remember(room.id, session.uid) { mutableStateOf("") }
     var actionBusy by remember(room.id, session.uid) { mutableStateOf(false) }
     var actionMessage by remember(room.id, session.uid) { mutableStateOf("") }
+    var secondsRemaining by remember(room.id, session.uid) { mutableIntStateOf(0) }
     val gameScope = rememberCoroutineScope()
+
+    LaunchedEffect(gameState?.optString("phaseDeadline")) {
+        val deadline = gameState?.optString("phaseDeadline").orEmpty()
+        while (deadline.isNotBlank()) {
+            val remaining = ((java.time.Instant.parse(deadline).toEpochMilli() - System.currentTimeMillis()) / 1000L)
+                .coerceAtLeast(0L).toInt()
+            secondsRemaining = remaining
+            if (remaining == 0) break
+            delay(1000)
+        }
+    }
 
     LaunchedEffect(room.id, session.uid) {
         while (true) {
@@ -146,6 +158,17 @@ fun VoiceRoomPage(room: OnlineRoom, session: LoginSession, isHost: Boolean, onBa
                         "finished" -> "پایان بازی"
                         else -> phase
                     }, color = VoiceGold, fontWeight = FontWeight.Bold)
+                    if (phase != "finished" && gameState?.optString("phaseDeadline").orEmpty().isNotBlank()) {
+                        val minutes = secondsRemaining / 60
+                        val seconds = secondsRemaining % 60
+                        Text(
+                            if (secondsRemaining > 0) "زمان باقی‌مانده: %02d:%02d".format(minutes, seconds)
+                            else "زمان این مرحله به پایان رسیده؛ گرداننده باید مرحله را تعیین تکلیف کند.",
+                            color = if (secondsRemaining <= 10) Color(0xFFFF8585) else VoiceGold,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                    }
                     if (gameState?.optString("lastNightResult").orEmpty().isNotBlank())
                         Text(gameState?.optString("lastNightResult") ?: "", color = VoiceText, fontSize = 12.sp)
                     if (gameState?.optString("lastVoteResult").orEmpty().isNotBlank())
