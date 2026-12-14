@@ -2774,12 +2774,11 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
         Header("پروفایل بازیکن")
-        Column(
-            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
         val avatar = remember(photoUri) {
             try {
                 photoUri?.let { uri ->
@@ -2959,7 +2958,6 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
     Spacer(Modifier.height(16.dp))
     MafiaAnimatedButton(onClick = onLogout, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B3030))) {
         Text("خروج از حساب")
-    }
     }
 
     if (editProfile) {
