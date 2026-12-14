@@ -46,6 +46,7 @@
           <button class="nav-item" data-page="messages">✉ پیام‌ها و اطلاعیه‌ها</button>
           <button class="nav-item" data-page="reports">⚑ گزارش تخلفات</button>
           <button class="nav-item" data-page="analytics">▥ آمار و گزارش‌ها</button>
+          <button class="nav-item" data-page="releases">⇧ انتشار و به‌روزرسانی</button>
         </nav>
 
         <div class="workspace">
@@ -388,6 +389,36 @@
  <div class="panel users-toolbar"><span id="reportsStatus" class="muted">برای دریافت گزارش‌ها، بروزرسانی را بزن.</span></div>
  <div class="panel table-panel"><div class="table-scroll"><table class="data-table"><thead><tr><th>زمان</th><th>دسته</th><th>گزارش‌دهنده</th><th>کاربر گزارش‌شده</th><th>شرح</th><th>وضعیت</th><th>رسیدگی</th></tr></thead><tbody id="reportsBody"><tr><td colspan="7">هنوز گزارشی دریافت نشده است.</td></tr></tbody></table></div></div>
 </section>
+          <section class="page" id="page-releases">
+            <div class="page-heading"><div><p class="eyebrow">RELEASE CENTER / APK</p><h2>انتشار و به‌روزرسانی</h2><p class="muted">مدیریت نسخه‌ها، تاریخچه تغییرات و دریافت نسخه‌های منتشرشده</p></div><span class="live-tag">مدیریت نسخه</span></div>
+            <div class="release-version-grid">
+              <article class="release-version-card"><span>نسخه فعلی سورس برنامه</span><strong>4.1</strong><small>Version code: 41</small></article>
+              <article class="release-version-card"><span>آخرین نسخه منتشرشده</span><strong id="releaseLatestVersion">در حال بررسی...</strong><small id="releaseLatestDate">دریافت از GitHub Releases</small></article>
+              <article class="release-version-card"><span>وضعیت ساخت APK</span><strong>GitHub Actions</strong><small>ساخت نسخه امضاشده با اجرای گردش‌کار</small></article>
+            </div>
+            <div class="panel inner-panel release-actions-panel">
+              <div class="field-heading"><strong>ساخت و انتشار نسخه جدید</strong><span>پس از اعمال تغییرات کد و افزایش versionName و versionCode</span></div>
+              <p class="muted">برای ساخت APK امضاشده، گردش‌کار ساخت را باز کن و گزینه Run workflow را اجرا کن. پس از موفقیت، نسخه در بخش Releases ثبت و لینک دانلود آن ساخته می‌شود.</p>
+              <div class="actions"><a class="button-link" href="https://github.com/erfanforozanfar-commits/MafiaOnline/actions/workflows/build-apk.yml" target="_blank" rel="noopener">ساخت نسخه جدید APK</a><a class="button-link secondary-link" href="https://github.com/erfanforozanfar-commits/MafiaOnline/releases" target="_blank" rel="noopener">مدیریت همه نسخه‌ها</a><a class="button-link secondary-link" href="https://github.com/erfanforozanfar-commits/MafiaOnline/releases/latest/download/MafiaOnline.apk" target="_blank" rel="noopener">دانلود آخرین APK</a></div>
+            </div>
+            <div class="panel inner-panel">
+              <div class="field-heading"><strong>ثبت تاریخچه تغییرات</strong><span>یادداشت انتشار که در پنل نگهداری می‌شود</span></div>
+              <label>عنوان نسخه<input id="releaseNotesTitle" maxlength="80" placeholder="مثلاً نسخه 4.2"></label>
+              <label>شرح تغییرات<textarea id="releaseNotesBody" rows="5" maxlength="3000" placeholder="قابلیت‌های جدید، اصلاحات و تغییرات این نسخه را بنویس..."></textarea></label>
+              <div class="actions"><button type="button" id="saveReleaseNotesBtn">ذخیره تاریخچه تغییرات</button><span id="releaseNotesStatus" class="muted" aria-live="polite"></span></div>
+            </div>
+            <div class="panel inner-panel">
+              <div class="field-heading"><strong>تاریخچه نسخه‌های منتشرشده</strong><button type="button" class="secondary" id="refreshReleasesBtn">بروزرسانی فهرست</button></div>
+              <p id="releasesStatus" class="muted" aria-live="polite">در حال دریافت نسخه‌ها...</p>
+              <div id="releaseHistoryList" class="release-history-list"></div>
+            </div>
+            <div class="panel inner-panel">
+              <div class="field-heading"><strong>بازگشت به نسخه قبلی</strong><span>انتخاب نسخه سالم قبلی و دریافت فایل APK آن</span></div>
+              <label>انتخاب نسخه<select id="rollbackReleaseSelect"><option value="">ابتدا تاریخچه نسخه‌ها را بارگذاری کن</option></select></label>
+              <div class="actions"><button type="button" id="downloadRollbackBtn" class="secondary" disabled>دریافت APK نسخه انتخاب‌شده</button><span id="rollbackStatus" class="muted">این عملیات نسخه قبلی را به‌صورت خودکار روی گوشی کاربران نصب نمی‌کند.</span></div>
+            </div>
+            <p class="footnote">نکته امنیتی: فایل APK با کلید امضای انتشار ساخته می‌شود. کلید و رمز امضا فقط در GitHub Secrets نگهداری می‌شوند و نباید داخل پنل یا کد عمومی قرار بگیرند. برای انتشار نسخه قبلی، پس از دریافت APK باید آن را دوباره به کاربران معرفی کنی.</p>
+          </section>
           <section class="page" id="page-analytics"><div class="placeholder panel"><div class="placeholder-icon">▥</div><h2>آمار و گزارش‌ها</h2><p>نمایش کاربران فعال، تعداد بازی‌ها و گزارش عملکرد سامانه.</p><span class="status-pill">در انتظار جمع‌آوری داده‌ها</span></div></section>
         </div>
       </div>
