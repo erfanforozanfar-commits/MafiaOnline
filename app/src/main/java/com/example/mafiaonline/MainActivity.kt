@@ -1642,28 +1642,8 @@ private fun storeHttp(session: LoginSession, path: String, method: String = "GET
 }
 
 private fun fetchStoreBalance(session: LoginSession): Int {
-    val user = try {
-        firestoreCall("GET", "users/${session.uid}", session.idToken)
-    } catch (e: Exception) {
-        val error = e.message.orEmpty()
-        val isMissingDocument = error.contains("NOT_FOUND", ignoreCase = true) ||
-            error.contains("\"status\":\"NOT_FOUND\"", ignoreCase = true) ||
-            error.contains("404")
-        if (!isMissingDocument) throw e
-
-        // Create only the missing user's initial coin balance; do not overwrite existing profile data.
-        val initialFields = JSONObject().put(
-            "coins",
-            JSONObject().put("integerValue", "0")
-        )
-        firestoreCall(
-            "PATCH",
-            "users/${session.uid}",
-            session.idToken,
-            JSONObject().put("fields", initialFields)
-        )
-    }
-    return user.optJSONObject("fields")?.optJSONObject("coins")?.optString("integerValue", "0")?.toIntOrNull() ?: 0
+    val result = storeHttp(session, "/store/balance")
+    return result.optInt("coins", 0)
 }
 
 @Composable
