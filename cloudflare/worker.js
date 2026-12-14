@@ -312,7 +312,7 @@ async function adminUsersApi(request,env,origin,url){
  const users=documents.map(doc=>{
   const uid=doc.name.split("/").pop();
   const f=Object.fromEntries(Object.entries(doc.fields||{}).map(([k,v])=>[k,adminField(v)]));
-  return {uid,username:f.username||("mafia_"+uid.slice(-8).toLowerCase()),firstName:f.firstName||"",lastName:f.lastName||"",nickname:f.nickname||"",phone:f.phone||"",coins:Number(f.coins||0),inviteCode:f.inviteCode||""};
+  return {uid,username:f.username||("mafia_"+uid.toLowerCase()),firstName:f.firstName||"",lastName:f.lastName||"",nickname:f.nickname||"",phone:f.phone||"",coins:Number(f.coins||0),inviteCode:f.inviteCode||""};
  });
  const q=(url.searchParams.get("q")||"").trim().toLowerCase();
  const filtered=q?users.filter(u=>[u.uid,u.username,u.firstName,u.lastName,u.nickname,u.phone,u.inviteCode].some(v=>String(v).toLowerCase().includes(q))):users;
