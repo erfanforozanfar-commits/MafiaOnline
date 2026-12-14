@@ -1308,6 +1308,13 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onLogou
     val prefs = remember(phone) {
         context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE)
     }
+    var firstName by remember(phone) { mutableStateOf(prefs.getString("firstName_$phone", "") ?: "") }
+    var lastName by remember(phone) { mutableStateOf(prefs.getString("lastName_$phone", "") ?: "") }
+    var nickname by remember(phone) { mutableStateOf(prefs.getString("nickname_$phone", "") ?: "") }
+    var birthDate by remember(phone) { mutableStateOf(prefs.getString("birthDate_$phone", "") ?: "") }
+    var editProfile by remember { mutableStateOf(false) }
+    var savingProfile by remember { mutableStateOf(false) }
+    var profileMessage by remember { mutableStateOf("") }
     var photoUri by remember(phone) { mutableStateOf(prefs.getString("photoUri_$phone", null)) }
     var avatarUrl by remember(phone) { mutableStateOf(prefs.getString("avatarUrl_$phone", null)) }
     var cloudAvatar by remember(phone) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
@@ -1451,13 +1458,28 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onLogou
     if (galleryStatus.isNotBlank()) Text(galleryStatus, color = Neon, fontSize = 12.sp)
     galleryPhotos.forEach { GalleryPhotoTile(it) }
     Spacer(Modifier.height(18.dp))
-    Text("حساب کاربری", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-    Text("نام: " + (prefs.getString("firstName_" + phone, "—") ?: "—"), color = White, fontSize = 15.sp)
-    Text("نام خانوادگی: " + (prefs.getString("lastName_" + phone, "—") ?: "—"), color = White, fontSize = 15.sp)
-    Text("نام مستعار: " + (prefs.getString("nickname_" + phone, "—") ?: "—"), color = White, fontSize = 15.sp)
-    Text("تاریخ تولد: " + (prefs.getString("birthDate_" + phone, "—") ?: "—"), color = White, fontSize = 15.sp)
-    Text("ایمیل: " + (prefs.getString("email_" + phone, "—") ?: "—"), color = White, fontSize = 15.sp)
-    Text("شماره موبایل: +$phone", color = White, fontSize = 15.sp)
+    Text("پروفایل کاربری", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        shape = RoundedCornerShape(22.dp),
+        color = Color(0xFF191225),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.30f))
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            ProfileInfoRow("نام و نام خانوادگی", "$firstName $lastName".trim().ifBlank { "تکمیل نشده" })
+            ProfileInfoRow("نام مستعار", nickname.ifBlank { "تکمیل نشده" })
+            ProfileInfoRow("تاریخ تولد", birthDate.ifBlank { "تکمیل نشده" })
+            ProfileInfoRow("شماره موبایل", "+$phone")
+            ProfileInfoRow("شناسه کاربر", session.uid)
+            Button(
+                onClick = { editProfile = true },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Purple),
+                shape = RoundedCornerShape(14.dp)
+            ) { Text("ویرایش مشخصات") }
+            if (profileMessage.isNotBlank()) Text(profileMessage, color = Neon, fontSize = 12.sp)
+        }
+    }
     Spacer(Modifier.height(15.dp))
     val ownInviteCode = prefs.getString("inviteCode_" + phone, "—") ?: "—"
     GameCard("کد دعوت اختصاصی", ownInviteCode)
@@ -1483,5 +1505,70 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onLogou
     Spacer(Modifier.height(16.dp))
     Button(onClick = onLogout, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B3030))) {
         Text("خروج از حساب")
+    }
+
+    if (editProfile) {
+        AlertDialog(
+            onDismissRequest = { if (!savingProfile) editProfile = false },
+            containerColor = Color(0xFF21152F),
+            title = { Text("ویرایش اطلاعات کاربری", color = White, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = firstName, onValueChange = { firstName = it }, label = { Text("نام") }, singleLine = true)
+                    OutlinedTextField(value = lastName, onValueChange = { lastName = it }, label = { Text("نام خانوادگی") }, singleLine = true)
+                    OutlinedTextField(value = nickname, onValueChange = { nickname = it }, label = { Text("نام مستعار") }, singleLine = true)
+                    OutlinedTextField(value = birthDate, onValueChange = { birthDate = it }, label = { Text("تاریخ تولد") }, singleLine = true)
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !savingProfile && firstName.isNotBlank() && lastName.isNotBlank() && nickname.isNotBlank() && birthDate.isNotBlank(),
+                    onClick = {
+                        savingProfile = true
+                        profileMessage = "در حال ذخیره اطلاعات..."
+                        Thread {
+                            try {
+                                saveCloudProfile(
+                                    session, firstName.trim(), lastName.trim(), nickname.trim(), birthDate.trim(),
+                                    prefs.getString("email_$phone", "") ?: "",
+                                    prefs.getString("inviteCode_$phone", "") ?: "",
+                                    avatarUrl ?: "",
+                                    registerInviteCode = false
+                                )
+                                prefs.edit()
+                                    .putString("firstName_$phone", firstName.trim())
+                                    .putString("lastName_$phone", lastName.trim())
+                                    .putString("nickname_$phone", nickname.trim())
+                                    .putString("birthDate_$phone", birthDate.trim())
+                                    .apply()
+                                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                    savingProfile = false
+                                    profileMessage = "اطلاعات با موفقیت ذخیره شد."
+                                    editProfile = false
+                                }
+                            } catch (e: Exception) {
+                                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                    savingProfile = false
+                                    profileMessage = e.message ?: "ذخیره اطلاعات ناموفق بود."
+                                }
+                            }
+                        }.start()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Purple)
+                ) { Text(if (savingProfile) "در حال ذخیره..." else "ذخیره تغییرات") }
+            },
+            dismissButton = {
+                TextButton(onClick = { editProfile = false }, enabled = !savingProfile) { Text("انصراف", color = White) }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ProfileInfoRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text(label, color = White.copy(alpha = 0.65f), fontSize = 12.sp)
+        Spacer(Modifier.width(12.dp))
+        Text(value, color = White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End)
     }
 }
