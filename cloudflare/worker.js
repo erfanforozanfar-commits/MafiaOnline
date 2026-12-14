@@ -289,7 +289,7 @@ async function roomsApi(request, env, origin, url) {
       if (existing[uid]) throw Object.assign(new Error("انتخاب شما قبلاً ثبت شده است."), { status: 409 });
       const nextBucket = { ...existing, [uid]: { stringValue: targetUid } };
       const writes = [{
-        update: { name: baseGame, fields: { actions: { mapValue: { fields: { [bucket]: { mapValue: { fields: nextBucket } } } }, updatedAt: { timestampValue: now } } },
+        update: { name: baseGame, fields: { actions: { mapValue: { fields: { [bucket]: { mapValue: { fields: nextBucket } } } } }, updatedAt: { timestampValue: now } } },
         updateMask: { fieldPaths: ["actions." + bucket, "updatedAt"] },
         currentDocument: { updateTime: gameDoc.updateTime }
       }];
