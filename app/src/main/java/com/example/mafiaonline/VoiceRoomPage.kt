@@ -45,11 +45,11 @@ fun VoiceRoomPage(room: OnlineRoom, session: LoginSession, isHost: Boolean, onBa
         while (gameState == null) {
             try {
                 val result = withContext(Dispatchers.IO) {
-                    val connection = (URL("https://mafia-online-ai.erfanforozanfar.workers.dev/rooms/\u0024{room.id}?action=state").openConnection() as HttpURLConnection).apply {
+                    val connection = (URL("https://mafia-online-ai.erfanforozanfar.workers.dev/rooms/${room.id}?action=state").openConnection() as HttpURLConnection).apply {
                         requestMethod = "GET"
                         connectTimeout = 15000
                         readTimeout = 15000
-                        setRequestProperty("Authorization", "Bearer \u0024{session.idToken}")
+                        setRequestProperty("Authorization", "Bearer ${session.idToken}")
                         setRequestProperty("Content-Type", "application/json")
                     }
                     try {
@@ -115,7 +115,7 @@ fun VoiceRoomPage(room: OnlineRoom, session: LoginSession, isHost: Boolean, onBa
                         color = VoiceText, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        "دور \u0024{gameState?.optInt("round", 1) ?: 1} • مرحله \u0024{if (gameState?.optString("phase") == "night") "شب" else "روز"}",
+                        "دور ${gameState?.optInt("round", 1) ?: 1} • مرحله ${if (gameState?.optString("phase") == "night") "شب" else "روز"}",
                         color = VoiceText.copy(alpha = 0.72f), fontSize = 12.sp
                     )
                     Text(
