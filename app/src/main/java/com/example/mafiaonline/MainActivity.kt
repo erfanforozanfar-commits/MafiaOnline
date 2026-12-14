@@ -409,13 +409,20 @@ private fun syncCloudProfileToLocal(session: LoginSession, context: android.cont
     if (value("username").isBlank()) {
         firestoreCall("PATCH", "users/${session.uid}", session.idToken, JSONObject().put("fields", JSONObject().put("username", firestoreString(stableUsername))))
     }
-    val publicFields = JSONObject().put("nickname", firestoreString(value("nickname"))).put("avatarUrl", firestoreString(value("avatarUrl"))).put("username", firestoreString(stableUsername))
+    val publicFields = JSONObject()
+        .put("nickname", firestoreString(value("nickname")))
+        .put("avatarUrl", firestoreString(value("avatarUrl")))
+        .put("username", firestoreString(stableUsername))
+        .put("bio", firestoreString(value("bio")))
+        .put("favoriteRole", firestoreString(value("favoriteRole").ifBlank { "فرقی ندارد" }))
     firestoreCall("PATCH", "publicProfiles/${session.uid}", session.idToken, JSONObject().put("fields", publicFields))
     val prefs = context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE)
     prefs.edit()
         .putString("firstName_" + session.phone, value("firstName"))
         .putString("lastName_" + session.phone, value("lastName"))
         .putString("nickname_" + session.phone, value("nickname"))
+        .putString("bio_" + session.phone, value("bio"))
+        .putString("favoriteRole_" + session.phone, value("favoriteRole").ifBlank { "فرقی ندارد" })
         .putString("birthDate_" + session.phone, value("birthDate"))
         .putString("email_" + session.phone, value("email"))
         .putString("inviteCode_" + session.phone, value("inviteCode"))
@@ -2641,8 +2648,11 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
     var firstName by remember(phone) { mutableStateOf(prefs.getString("firstName_$phone", "") ?: "") }
     var lastName by remember(phone) { mutableStateOf(prefs.getString("lastName_$phone", "") ?: "") }
     var nickname by remember(phone) { mutableStateOf(prefs.getString("nickname_$phone", "") ?: "") }
+    var bio by remember(phone) { mutableStateOf(prefs.getString("bio_$phone", "") ?: "") }
+    var favoriteRole by remember(phone) { mutableStateOf(prefs.getString("favoriteRole_$phone", "فرقی ندارد") ?: "فرقی ندارد") }
     var birthDate by remember(phone) { mutableStateOf(prefs.getString("birthDate_$phone", "") ?: "") }
     var editProfile by remember { mutableStateOf(false) }
+    var roleMenuExpanded by remember { mutableStateOf(false) }
     var savingProfile by remember { mutableStateOf(false) }
     var profileMessage by remember { mutableStateOf("") }
     var photoUri by remember(phone) { mutableStateOf(prefs.getString("photoUri_$phone", null)) }
@@ -2653,6 +2663,11 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
     var galleryPhotos by remember { mutableStateOf<List<GalleryPhoto>>(emptyList()) }
     var galleryBusy by remember { mutableStateOf(false) }
     var galleryStatus by remember { mutableStateOf("") }
+    LaunchedEffect(session.uid) {
+        withContext(Dispatchers.IO) { try { syncCloudProfileToLocal(session, context) } catch (_: Exception) { } }
+        bio = prefs.getString("bio_$phone", "") ?: ""
+        favoriteRole = prefs.getString("favoriteRole_$phone", "فرقی ندارد") ?: "فرقی ندارد"
+    }
     var walletBalance by remember(session.uid) { mutableIntStateOf(prefs.getInt("coins_$phone", 0)) }
     var walletLoading by remember { mutableStateOf(false) }
     var walletError by remember { mutableStateOf("") }
@@ -2853,6 +2868,12 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
                             }
                         }
                     }
+                    Text(
+                        "نقش موردعلاقه: $favoriteRole",
+                        color = Neon.copy(alpha = 0.92f),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(9.dp)
@@ -2895,6 +2916,32 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
                         ) { Text("ویرایش پروفایل", fontSize = 12.sp) }
                     }
                 }
+            }
+        }
+        val profileCompletion = MafiaUserProfileEngine.completionPercent(
+            firstName, lastName, nickname, birthDate, bio,
+            !photoUri.isNullOrBlank() || !avatarUrl.isNullOrBlank()
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = Color(0xFF191225),
+            shape = RoundedCornerShape(16.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.25f))
+        ) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("تکمیل پروفایل", color = White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Spacer(Modifier.weight(1f))
+                    Text("$profileCompletion٪", color = Gold, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                }
+                LinearProgressIndicator(
+                    progress = { profileCompletion / 100f },
+                    modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(8.dp)),
+                    color = Gold,
+                    trackColor = White.copy(alpha = 0.12f)
+                )
+                Text("با افزودن معرفی کوتاه و تکمیل مشخصات، پروفایلت کامل‌تر می‌شود.",
+                    color = White.copy(alpha = 0.62f), fontSize = 10.sp)
             }
         }
         if (photoError.isNotBlank()) {
@@ -2951,6 +2998,8 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
             ProfileInfoRow("نام کاربری", usernameForUid(session.uid))
             ProfileInfoRow("شناسه کاربر (UID)", session.uid)
             ProfileInfoRow("نام مستعار", nickname.ifBlank { "تکمیل نشده" })
+            ProfileInfoRow("درباره من", bio.ifBlank { "هنوز معرفی کوتاهی ثبت نشده است." })
+            ProfileInfoRow("نقش موردعلاقه", favoriteRole)
             Divider(color = White.copy(alpha = 0.08f))
             ProfileInfoRow("تاریخ تولد", birthDate.ifBlank { "تکمیل نشده" })
             Divider(color = White.copy(alpha = 0.08f))
@@ -3023,6 +3072,27 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
                     OutlinedTextField(value = firstName, onValueChange = { firstName = it }, label = { Text("نام") }, singleLine = true)
                     OutlinedTextField(value = lastName, onValueChange = { lastName = it }, label = { Text("نام خانوادگی") }, singleLine = true)
                     OutlinedTextField(value = nickname, onValueChange = { nickname = it }, label = { Text("نام مستعار") }, singleLine = true)
+                    OutlinedTextField(
+                        value = bio,
+                        onValueChange = { bio = MafiaUserProfileEngine.sanitizeBio(it) },
+                        label = { Text("معرفی کوتاه (حداکثر ۱۲۰ نویسه)") },
+                        supportingText = { Text("${bio.length}/120") },
+                        minLines = 2,
+                        maxLines = 3
+                    )
+                    Box {
+                        OutlinedButton(onClick = { roleMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text("نقش موردعلاقه: $favoriteRole")
+                        }
+                        DropdownMenu(expanded = roleMenuExpanded, onDismissRequest = { roleMenuExpanded = false }) {
+                            MafiaUserProfileEngine.favoriteRoles.forEach { role ->
+                                DropdownMenuItem(
+                                    text = { Text(role) },
+                                    onClick = { favoriteRole = role; roleMenuExpanded = false }
+                                )
+                            }
+                        }
+                    }
                     OutlinedTextField(value = birthDate, onValueChange = { birthDate = it }, label = { Text("تاریخ تولد") }, singleLine = true)
                 }
             },
@@ -3041,7 +3111,15 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
                                     avatarUrl ?: "",
                                     registerInviteCode = false
                                 )
+                                val safeBio = MafiaUserProfileEngine.sanitizeBio(bio)
+                                val extraProfileFields = JSONObject()
+                                    .put("bio", firestoreString(safeBio))
+                                    .put("favoriteRole", firestoreString(favoriteRole))
+                                firestoreCall("PATCH", "users/${session.uid}", session.idToken, JSONObject().put("fields", extraProfileFields))
+                                firestoreCall("PATCH", "publicProfiles/${session.uid}", session.idToken, JSONObject().put("fields", extraProfileFields))
                                 prefs.edit()
+                                    .putString("bio_$phone", safeBio)
+                                    .putString("favoriteRole_$phone", favoriteRole)
                                     .putString("firstName_$phone", firstName.trim())
                                     .putString("lastName_$phone", lastName.trim())
                                     .putString("nickname_$phone", nickname.trim())
