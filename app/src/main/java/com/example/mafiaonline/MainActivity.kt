@@ -554,7 +554,7 @@ fun MafiaApp() {
                     "خانه" -> HomePage(settings) { page = it }
                     "بازی" -> RoomsPage(session!!, context, settings)
                     "چت" -> ChatPage(session!!)
-                    "فروشگاه" -> ShopPage()
+                    "فروشگاه" -> ShopPage(session!!, context)
                     "پروفایل" -> ProfilePage(session!!, context) {
                         clearSession(context)
                         session = null
@@ -1572,12 +1572,162 @@ fun ChatPage(session: LoginSession) {
     }
 }
 
+private data class StoreProduct(
+    val id: String, val name: String, val description: String,
+    val category: String, val icon: String, val priceCoins: Int, val imageUrl: String
+)
+
+private data class StorePurchase(
+    val productName: String, val priceCoins: Int, val createdAt: String, val status: String
+)
+
+private fun storeHttp(session: LoginSession, path: String, method: String = "GET"): JSONObject {
+    val connection = (URL("https://mafia-online-ai.erfanforozanfar.workers.dev" + path).openConnection() as HttpURLConnection).apply {
+        requestMethod = method
+        connectTimeout = 20000
+        readTimeout = 20000
+        setRequestProperty("Authorization", "Bearer ${session.idToken}")
+        setRequestProperty("Content-Type", "application/json")
+    }
+    return try {
+        val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+        val text = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
+        val result = if (text.isBlank()) JSONObject() else JSONObject(text)
+        if (connection.responseCode !in 200..299) throw IllegalStateException(result.optString("error", "درخواست فروشگاه ناموفق بود."))
+        result
+    } finally { connection.disconnect() }
+}
+
+private fun fetchStoreBalance(session: LoginSession): Int {
+    val user = firestoreCall("GET", "users/${session.uid}", session.idToken)
+    return user.optJSONObject("fields")?.optJSONObject("coins")?.optString("integerValue", "0")?.toIntOrNull() ?: 0
+}
+
 @Composable
-fun ShopPage() {
-    Header("فروشگاه")
-    GameCard("🪙 بسته سکه", "خرید سکه برای حساب")
-    GameCard("👑 آواتار VIP", "انتخاب آواتار ویژه")
-    GameCard("🎁 استیکرها", "مجموعه استیکرهای بازی")
+fun ShopPage(session: LoginSession, context: android.content.Context) {
+    var products by remember(session.uid) { mutableStateOf<List<StoreProduct>>(emptyList()) }
+    var purchases by remember(session.uid) { mutableStateOf<List<StorePurchase>>(emptyList()) }
+    var balance by remember(session.uid) { mutableIntStateOf(0) }
+    var loading by remember { mutableStateOf(false) }
+    var buyingId by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val prefs = remember(session.phone) {
+        context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE)
+    }
+
+    fun refreshStore() {
+        if (loading) return
+        loading = true
+        message = ""
+        scope.launch {
+            try {
+                val data = withContext(Dispatchers.IO) {
+                    val catalog = storeHttp(session, "/store/catalog")
+                    val history = storeHttp(session, "/store/my-purchases")
+                    val coins = fetchStoreBalance(session)
+                    Triple(catalog, history, coins)
+                }
+                val array = data.first.optJSONArray("products") ?: org.json.JSONArray()
+                products = (0 until array.length()).mapNotNull { index ->
+                    val p = array.optJSONObject(index) ?: return@mapNotNull null
+                    StoreProduct(p.optString("id"), p.optString("name"), p.optString("description"),
+                        p.optString("category", "other"), p.optString("icon", "🎁"), p.optInt("priceCoins"), p.optString("imageUrl"))
+                }
+                val historyArray = data.second.optJSONArray("purchases") ?: org.json.JSONArray()
+                purchases = (0 until historyArray.length()).mapNotNull { index ->
+                    val p = historyArray.optJSONObject(index) ?: return@mapNotNull null
+                    StorePurchase(p.optString("productName"), p.optInt("priceCoins"), p.optString("createdAt"), p.optString("status"))
+                }
+                balance = data.third
+                prefs.edit().putInt("coins_" + session.phone, balance).apply()
+            } catch (e: Exception) {
+                message = e.message ?: "دریافت فروشگاه ناموفق بود."
+            }
+            loading = false
+        }
+    }
+
+    fun buyProduct(product: StoreProduct) {
+        if (buyingId.isNotBlank()) return
+        buyingId = product.id
+        message = ""
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    storeHttp(session, "/store/purchase/" + java.net.URLEncoder.encode(product.id, "UTF-8"), "POST")
+                }
+                balance = result.optInt("coins", balance - product.priceCoins)
+                prefs.edit().putInt("coins_" + session.phone, balance).apply()
+                message = "خرید «${product.name}» با موفقیت انجام شد."
+                refreshStore()
+            } catch (e: Exception) {
+                message = e.message ?: "خرید انجام نشد."
+            }
+            buyingId = ""
+        }
+    }
+
+    LaunchedEffect(session.uid) { refreshStore() }
+
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Header("فروشگاه")
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
+            Row(modifier = Modifier.fillMaxWidth().padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column {
+                    Text("موجودی کیف پول", color = White.copy(alpha = .7f), fontSize = 12.sp)
+                    Text("$balance سکه", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                }
+                Text("🪙", fontSize = 30.sp)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text("محصولات فروشگاه", color = White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text("⟳ بروزرسانی", color = Neon, modifier = Modifier.clickable { refreshStore() }.padding(8.dp))
+        }
+        if (loading && products.isEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Neon)
+        else if (products.isEmpty()) Text("فعلاً محصول فعالی در فروشگاه وجود ندارد.", color = White.copy(alpha = .65f), fontSize = 13.sp)
+        products.forEach { product ->
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(product.icon, fontSize = 32.sp)
+                    Column(Modifier.weight(1f)) {
+                        Text(product.name, color = White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        if (product.description.isNotBlank()) Text(product.description, color = White.copy(alpha = .65f), fontSize = 12.sp)
+                        Text("${product.priceCoins} سکه", color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                    Button(onClick = { buyProduct(product) }, enabled = buyingId.isBlank() && !loading,
+                        colors = ButtonDefaults.buttonColors(containerColor = Purple, contentColor = White),
+                        shape = RoundedCornerShape(12.dp)) {
+                        Text(if (buyingId == product.id) "..." else "خرید")
+                    }
+                }
+            }
+        }
+        if (message.isNotBlank()) Text(message,
+            color = if (message.contains("موفقیت")) Color(0xFF82D9A2) else Color(0xFFFF8B9B), fontSize = 12.sp)
+        Text("سوابق خرید من", color = White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        if (purchases.isEmpty()) Text("هنوز خریدی ثبت نشده است.", color = White.copy(alpha = .6f), fontSize = 12.sp)
+        else purchases.take(20).forEach { purchase ->
+            Row(Modifier.fillMaxWidth().background(SurfaceDark, RoundedCornerShape(12.dp)).padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(purchase.productName, color = White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(purchase.createdAt.take(10), color = White.copy(alpha = .5f), fontSize = 10.sp)
+                }
+                Text("${purchase.priceCoins} سکه", color = Gold, fontSize = 12.sp)
+            }
+        }
+    }
 }
 
 @Composable
