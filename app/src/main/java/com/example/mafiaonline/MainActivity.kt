@@ -2470,7 +2470,7 @@ fun ChatPage(session: LoginSession) {
     var draft by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    var showPeople by remember { mutableStateOf(false) }
+    var selectedTab by remember { mutableStateOf("گفتگوها") }
     var showReportDialog by remember { mutableStateOf(false) }
     var reportDetails by remember { mutableStateOf("") }
     var reportCategory by remember { mutableStateOf("abuse") }
@@ -2481,151 +2481,297 @@ fun ChatPage(session: LoginSession) {
         busy = true
         try {
             val result = withContext(Dispatchers.IO) { Pair(fetchChatUsers(session), fetchChatConversations(session)) }
-            users = result.first; conversations = result.second
+            users = result.first
+            conversations = result.second
         } catch (e: Exception) { error = e.message ?: "اتصال به پیام‌رسان برقرار نشد." }
         busy = false
     }
     LaunchedEffect(active?.id) {
         val selected = active ?: return@LaunchedEffect
         while (true) {
-            try { messages = withContext(Dispatchers.IO) { fetchChatMessages(session, selected.id) }; error = "" }
-            catch (e: Exception) { error = e.message ?: "دریافت پیام‌ها ناموفق بود." }
-            kotlinx.coroutines.delay(4000)
+            try {
+                messages = withContext(Dispatchers.IO) { fetchChatMessages(session, selected.id) }
+                error = ""
+            } catch (e: Exception) { error = e.message ?: "دریافت پیام‌ها ناموفق بود." }
+            kotlinx.coroutines.delay(3500)
+        }
+    }
+    LaunchedEffect(active?.id) {
+        if (active == null) {
+            while (true) {
+                try { conversations = withContext(Dispatchers.IO) { fetchChatConversations(session) } }
+                catch (_: Exception) { }
+                kotlinx.coroutines.delay(12000)
+            }
         }
     }
 
+    val ink = Color(0xFF302442)
+    val muted = Color(0xFF81768F)
+    val lavender = Color(0xFFF0EAFE)
+    val line = Color(0xFFE7DDF7)
+    val purple = Color(0xFF7540B8)
+
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 14.dp, vertical = 10.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text(if (active == null) "پیام‌رسان" else active!!.title.ifBlank { "گفتگو" },
-                    color = Color(0xFF302442), fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                if (active != null) Text("گزارش تخلف", color = Color(0xFFFFA36B), fontSize = 12.sp, modifier = Modifier.clickable { showReportDialog = true }.padding(horizontal = 6.dp))
-                if (active != null) Text("بازگشت", color = Neon, modifier = Modifier.clickable {
-                    active = null; messages = emptyList(); draft = ""; error = ""
-                }.padding(10.dp))
-                else Text("＋", color = Neon, fontSize = 27.sp, modifier = Modifier.clickable {
-                    showPeople = !showPeople; search = ""
-                }.padding(8.dp))
-            }
-            Spacer(Modifier.height(12.dp))
+        Column(Modifier.fillMaxSize().background(Color(0xFFFAF8FE)).padding(horizontal = 14.dp, vertical = 10.dp)) {
             if (active == null) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("پیام‌رسان", color = ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        Text("ارتباط با بازیکنان مافیا", color = muted, fontSize = 12.sp)
+                    }
+                    Box(Modifier.size(44.dp).background(lavender, CircleShape).clickable {
+                        search = ""
+                        selectedTab = "کاربران"
+                    }, contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Text("＋", color = purple, fontSize = 27.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Row(Modifier.fillMaxWidth().background(Color(0xFFF1ECF8), RoundedCornerShape(16.dp)).padding(4.dp)) {
+                    listOf("گفتگوها", "کاربران").forEach { tab ->
+                        Box(Modifier.weight(1f).background(
+                            if (selectedTab == tab) Color.White else Color.Transparent,
+                            RoundedCornerShape(12.dp)
+                        ).clickable { selectedTab = tab }.padding(vertical = 11.dp),
+                            contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            Text(tab, color = if (selectedTab == tab) purple else muted,
+                                fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium, fontSize = 14.sp)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
                 BasicTextField(search, { search = it },
-                    Modifier.fillMaxWidth().background(Color(0xFFF0EAFE), RoundedCornerShape(18.dp)).padding(15.dp),
-                    textStyle = TextStyle(color = Color(0xFF302442), fontSize = 14.sp), cursorBrush = SolidColor(Neon),
-                    decorationBox = { inner -> if (search.isEmpty()) Text("جست‌وجوی گفتگو یا کاربر...", color = Color(0xFF8B8497)); inner() })
+                    Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(15.dp))
+                        .border(1.dp, line, RoundedCornerShape(15.dp)).padding(horizontal = 14.dp, vertical = 13.dp),
+                    textStyle = TextStyle(color = ink, fontSize = 14.sp), cursorBrush = SolidColor(purple),
+                    decorationBox = { inner ->
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text("⌕", color = muted, fontSize = 20.sp)
+                            Spacer(Modifier.width(8.dp))
+                            Box(Modifier.weight(1f)) {
+                                if (search.isEmpty()) Text(
+                                    if (selectedTab == "کاربران") "جست‌وجوی بازیکن..." else "جست‌وجوی گفتگو...",
+                                    color = muted, fontSize = 13.sp
+                                )
+                                inner()
+                            }
+                            if (search.isNotEmpty()) Text("×", color = muted, modifier = Modifier.clickable { search = "" })
+                        }
+                    })
                 Spacer(Modifier.height(10.dp))
-                if (showPeople) {
-                    Text("شروع گفتگوی جدید", color = Neon, fontWeight = FontWeight.Bold)
-                    users.filter { it.nickname.contains(search, true) }.forEach { user ->
-                        Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable {
-                            busy = true; error = ""
-                            scope.launch {
-                                try {
-                                    val conversation = withContext(Dispatchers.IO) { createChat(session, user) }
-                                    active = conversation; showPeople = false
-                                    conversations = withContext(Dispatchers.IO) { fetchChatConversations(session) }
-                                } catch (e: Exception) { error = e.message ?: "ساخت گفتگو ناموفق بود." }
-                                busy = false
+
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    if (selectedTab == "گفتگوها") {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text("آخرین گفتگوها", color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text("⟳ تازه‌سازی", color = purple, fontSize = 12.sp, modifier = Modifier.clickable {
+                                scope.launch {
+                                    busy = true
+                                    try { conversations = withContext(Dispatchers.IO) { fetchChatConversations(session) }; error = "" }
+                                    catch (e: Exception) { error = e.message ?: "بروزرسانی انجام نشد." }
+                                    busy = false
+                                }
+                            }.padding(8.dp))
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        val filtered = conversations.filter { c ->
+                            val other = users.firstOrNull { it.uid in c.memberIds && it.uid != session.uid }?.nickname
+                                ?: c.title.ifBlank { "گفتگوی خصوصی" }
+                            other.contains(search, true) || c.lastMessage.contains(search, true)
+                        }
+                        filtered.forEach { conversation ->
+                            val other = users.firstOrNull { it.uid in conversation.memberIds && it.uid != session.uid }?.nickname
+                                ?: conversation.title.ifBlank { "گفتگوی خصوصی" }
+                            Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable {
+                                active = conversation
+                                messages = emptyList()
+                            }, colors = CardDefaults.cardColors(containerColor = Color.White),
+                                shape = RoundedCornerShape(18.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, line)) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 13.dp),
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    Box(Modifier.size(48.dp).background(lavender, CircleShape),
+                                        contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                        Text(other.firstOrNull()?.toString() ?: "م", color = purple, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(other, color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(conversation.lastMessage.ifBlank { "هنوز پیامی ارسال نشده است" },
+                                            color = muted, fontSize = 12.sp, maxLines = 1)
+                                    }
+                                    Text("›", color = purple, fontSize = 25.sp)
+                                }
                             }
-                        }, colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(18.dp)) {
-                            Text(user.nickname, color = Color(0xFF302442), modifier = Modifier.padding(16.dp))
                         }
-                    }
-                    if (users.isEmpty() && !busy) Text("کاربری برای نمایش پیدا نشد.", color = Color(0xFF625873))
-                } else {
-                    conversations.filter { c ->
-                        val title = c.title.ifBlank { users.firstOrNull { it.uid in c.memberIds && it.uid != session.uid }?.nickname ?: "گفتگوی خصوصی" }
-                        title.contains(search, true) || c.lastMessage.contains(search, true)
-                    }.forEach { conversation ->
-                        val title = conversation.title.ifBlank {
-                            users.firstOrNull { it.uid in conversation.memberIds && it.uid != session.uid }?.nickname ?: "گفتگوی خصوصی"
-                        }
-                        Card(Modifier.fillMaxWidth().padding(vertical = 5.dp).clickable { active = conversation },
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF)),
-                            shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = .35f))) {
-                            Column(Modifier.fillMaxWidth().padding(15.dp)) {
-                                Text(title, color = Color(0xFF302442), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Spacer(Modifier.height(5.dp))
-                                Text(conversation.lastMessage.ifBlank { "گفتگو را شروع کنید" }, color = Color(0xFF625873), fontSize = 13.sp, maxLines = 1)
+                        if (filtered.isEmpty() && !busy) {
+                            Column(Modifier.fillMaxWidth().padding(vertical = 38.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                                Box(Modifier.size(68.dp).background(lavender, CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                    Text("✉", color = purple, fontSize = 30.sp)
+                                }
+                                Spacer(Modifier.height(12.dp))
+                                Text(if (search.isBlank()) "هنوز گفتگویی نداری" else "گفتگویی پیدا نشد", color = ink, fontWeight = FontWeight.Bold)
+                                Text("برای شروع، وارد بخش کاربران شو و یک بازیکن را انتخاب کن.", color = muted, fontSize = 12.sp)
                             }
                         }
+                    } else {
+                        Text("بازیکنان Mafia Online", color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(7.dp))
+                        users.filter { it.nickname.contains(search, true) }.forEach { user ->
+                            Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable {
+                                busy = true
+                                error = ""
+                                scope.launch {
+                                    try {
+                                        val conversation = withContext(Dispatchers.IO) { createChat(session, user) }
+                                        conversations = withContext(Dispatchers.IO) { fetchChatConversations(session) }
+                                        active = conversation
+                                        messages = emptyList()
+                                    } catch (e: Exception) { error = e.message ?: "ساخت گفتگو ناموفق بود." }
+                                    busy = false
+                                }
+                            }, colors = CardDefaults.cardColors(containerColor = Color.White),
+                                shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, line)) {
+                                Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    Box(Modifier.size(44.dp).background(lavender, CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                        Text(user.nickname.firstOrNull()?.toString() ?: "م", color = purple, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                    }
+                                    Spacer(Modifier.width(11.dp))
+                                    Text(user.nickname, color = ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                    Text("پیام", color = purple, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        if (users.isEmpty() && !busy) Text("کاربری برای نمایش پیدا نشد.", color = muted, modifier = Modifier.padding(18.dp))
                     }
-                    if (conversations.isEmpty() && !busy) Text("هنوز گفتگویی نداری؛ برای شروع روی ＋ بزن.", color = Color(0xFF302442).copy(alpha = .6f), modifier = Modifier.padding(18.dp))
                 }
             } else {
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Box(Modifier.size(40.dp).background(lavender, CircleShape).clickable {
+                        active = null
+                        messages = emptyList()
+                        draft = ""
+                        error = ""
+                    }, contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Text("‹", color = purple, fontSize = 27.sp)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Box(Modifier.size(42.dp).background(lavender, CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Text(active!!.title.firstOrNull()?.toString() ?: "م", color = purple, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(active!!.title.ifBlank { "گفتگوی خصوصی" }, color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text("گفتگوی خصوصی", color = muted, fontSize = 11.sp)
+                    }
+                    Text("⋮", color = purple, fontSize = 23.sp, modifier = Modifier.clickable { showReportDialog = true }.padding(8.dp))
+                }
+                Spacer(Modifier.height(10.dp))
+                Column(Modifier.weight(1f).fillMaxWidth().background(Color.White, RoundedCornerShape(20.dp))
+                    .border(1.dp, line, RoundedCornerShape(20.dp)).padding(10.dp).verticalScroll(rememberScrollState())) {
+                    if (messages.isEmpty() && !busy) {
+                        Text("گفتگو را با ارسال اولین پیام شروع کنید.", color = muted, fontSize = 12.sp,
+                            modifier = Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally).padding(20.dp))
+                    }
                     messages.forEach { message ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement =
-                            if (message.senderUid == session.uid) Arrangement.Start else Arrangement.End) {
-                            Card(colors = CardDefaults.cardColors(containerColor =
-                                if (message.senderUid == session.uid) Color(0xFF49236B) else Color(0xFFF0EAFE)),
-                                shape = RoundedCornerShape(18.dp), modifier = Modifier.widthIn(max = 300.dp).padding(vertical = 4.dp)) {
-                                Text(message.text, color = if (message.senderUid == session.uid) Color.White else Color(0xFF302442), modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+                        val mine = message.senderUid == session.uid
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.Start else Arrangement.End) {
+                            Column(Modifier.widthIn(max = 290.dp).padding(vertical = 4.dp)
+                                .background(if (mine) purple else lavender,
+                                    RoundedCornerShape(18.dp, 18.dp, if (mine) 5.dp else 18.dp, if (mine) 18.dp else 5.dp))
+                                .padding(horizontal = 13.dp, vertical = 10.dp)) {
+                                Text(message.text, color = if (mine) Color.White else ink, fontSize = 14.sp)
                             }
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().background(Color(0xFFF0EAFE), RoundedCornerShape(22.dp)).padding(8.dp),
+                Spacer(Modifier.height(9.dp))
+                Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(24.dp))
+                    .border(1.dp, line, RoundedCornerShape(24.dp)).padding(horizontal = 8.dp, vertical = 5.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     BasicTextField(draft, { if (it.length <= 4000) draft = it },
-                        Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 9.dp),
-                        textStyle = TextStyle(color = Color(0xFF302442), fontSize = 14.sp), cursorBrush = SolidColor(Neon),
-                        decorationBox = { inner -> if (draft.isEmpty()) Text("پیام بنویس...", color = Color(0xFF302442).copy(alpha = .45f)); inner() })
-                    Text("➤", color = Neon, fontSize = 22.sp, modifier = Modifier.clickable {
-                        val selected = active; val outgoing = draft.trim()
+                        Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 10.dp),
+                        textStyle = TextStyle(color = ink, fontSize = 14.sp), cursorBrush = SolidColor(purple),
+                        decorationBox = { inner ->
+                            if (draft.isEmpty()) Text("پیام خود را بنویسید...", color = muted, fontSize = 13.sp)
+                            inner()
+                        })
+                    Box(Modifier.size(40.dp).background(purple, CircleShape).clickable {
+                        val selected = active
+                        val outgoing = draft.trim()
                         if (selected != null && outgoing.isNotEmpty() && !busy) {
-                            busy = true; error = ""; draft = ""
+                            busy = true
+                            error = ""
+                            draft = ""
                             scope.launch {
                                 try {
                                     withContext(Dispatchers.IO) { sendChat(session, selected, outgoing) }
                                     messages = withContext(Dispatchers.IO) { fetchChatMessages(session, selected.id) }
                                     conversations = withContext(Dispatchers.IO) { fetchChatConversations(session) }
-                                } catch (e: Exception) { draft = outgoing; error = e.message ?: "ارسال پیام ناموفق بود." }
+                                } catch (e: Exception) {
+                                    draft = outgoing
+                                    error = e.message ?: "ارسال پیام ناموفق بود."
+                                }
                                 busy = false
                             }
                         }
-                    }.padding(8.dp))
+                    }, contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Text("➤", color = Color.White, fontSize = 19.sp)
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Text("گزارش گفتگو", color = muted, fontSize = 11.sp, modifier = Modifier.clickable { showReportDialog = true }.padding(6.dp))
                 }
             }
-            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = Neon)
-            if (error.isNotBlank()) Text(error.take(240), color = Color(0xFFFF8B9B), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 7.dp), color = purple)
+            if (error.isNotBlank()) Text(error.take(240), color = Color(0xFFB3264A), fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
         }
     }
     if (showReportDialog) {
         val targetUid = active?.memberIds?.firstOrNull { it != session.uid }.orEmpty()
         AlertDialog(
             onDismissRequest = { if (!reportBusy) showReportDialog = false },
-            containerColor = Color(0xFFFFFFFF),
-            title = { Text("گزارش تخلف کاربر", color = Color(0xFF302442), fontWeight = FontWeight.Bold) },
+            containerColor = Color.White,
+            title = { Text("گزارش تخلف کاربر", color = ink, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("نوع تخلف را انتخاب کنید", color = Purple)
+                    Text("نوع تخلف را انتخاب کنید", color = purple)
                     listOf("abuse" to "توهین و آزار", "cheating" to "تقلب", "harassment" to "مزاحمت", "privacy" to "نقض حریم خصوصی", "other" to "سایر").forEach { (value, label) ->
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { reportCategory = value }) {
                             RadioButton(selected = reportCategory == value, onClick = { reportCategory = value })
-                            Text(label, color = Color(0xFF302442), fontSize = 13.sp)
+                            Text(label, color = ink, fontSize = 13.sp)
                         }
                     }
-                    OutlinedTextField(value = reportDetails, onValueChange = { if (it.length <= 1000) reportDetails = it }, label = { Text("شرح تخلف") }, minLines = 3, maxLines = 5, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color(0xFF302442), unfocusedTextColor = Color(0xFF302442), focusedBorderColor = Neon, unfocusedBorderColor = Purple))
-                    if (reportStatus.isNotBlank()) Text(reportStatus, color = Color(0xFFFFA36B), fontSize = 12.sp)
+                    OutlinedTextField(value = reportDetails, onValueChange = { if (it.length <= 1000) reportDetails = it },
+                        label = { Text("شرح تخلف") }, minLines = 3, maxLines = 5,
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = ink, unfocusedTextColor = ink, focusedBorderColor = purple, unfocusedBorderColor = line))
+                    if (reportStatus.isNotBlank()) Text(reportStatus, color = purple, fontSize = 12.sp)
                 }
             },
             confirmButton = {
                 TextButton(enabled = !reportBusy && reportDetails.trim().length >= 8 && targetUid.isNotBlank(), onClick = {
-                    reportBusy = true; reportStatus = "در حال ثبت گزارش..."
+                    reportBusy = true
+                    reportStatus = "در حال ثبت گزارش..."
                     scope.launch {
                         try {
                             withContext(Dispatchers.IO) { submitViolationReport(session, targetUid, reportCategory, reportDetails.trim(), "پیام‌رسان") }
-                            reportDetails = ""; reportBusy = false; showReportDialog = false; error = "گزارش شما با موفقیت ثبت شد."
-                        } catch (e: Exception) { reportStatus = e.message ?: "ثبت گزارش ناموفق بود."; reportBusy = false }
+                            reportDetails = ""
+                            reportBusy = false
+                            showReportDialog = false
+                            error = "گزارش شما با موفقیت ثبت شد."
+                        } catch (e: Exception) {
+                            reportStatus = e.message ?: "ثبت گزارش ناموفق بود."
+                            reportBusy = false
+                        }
                     }
-                }) { Text("ارسال گزارش", color = Neon) }
+                }) { Text("ارسال گزارش", color = purple) }
             },
-            dismissButton = { TextButton(enabled = !reportBusy, onClick = { showReportDialog = false }) { Text("انصراف", color = Color(0xFF302442)) } }
+            dismissButton = { TextButton(enabled = !reportBusy, onClick = { showReportDialog = false }) { Text("انصراف", color = ink) } }
         )
     }
 }
-
 private data class StoreProduct(
     val id: String, val name: String, val description: String,
     val category: String, val icon: String, val priceCoins: Int, val imageUrl: String
