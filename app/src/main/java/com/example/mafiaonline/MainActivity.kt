@@ -600,6 +600,7 @@ fun MafiaApp() {
     var accent by remember { mutableStateOf(Neon) }
     var updateAvailable by remember { mutableStateOf<String?>(null) }
     var homeAvatar by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    val performanceProfile = rememberMafiaPerformanceProfile()
     var selectedVoiceRoom by remember { mutableStateOf<OnlineRoom?>(null) }
 
     LaunchedEffect(session?.uid, page) {
@@ -736,7 +737,7 @@ fun MafiaApp() {
     val navUi = settings.navUi
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Box(modifier = Modifier.fillMaxSize()) {
-            CinematicBackground()
+            CinematicBackground(profile = performanceProfile)
             Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = Color.Transparent,
@@ -1553,7 +1554,7 @@ fun HomePage(settings: AppSettings, session: LoginSession, onNavigate: (String) 
                     }
                 }
             }
-            MafiaCharacterShowcase(Modifier.padding(top = 2.dp))
+            MafiaCharacterShowcase(profile = performanceProfile, modifier = Modifier.padding(top = 2.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 LobbyActionTile("اعلان‌ها", "خبرها و اطلاعیه‌های بازی", "◉", Modifier.weight(1f)) { onNavigate("اعلان‌ها") }
                 LobbyActionTile("قوانین", "راهنمای رسمی مسابقه", "⚖", Modifier.weight(1f)) { onNavigate("قوانین") }
