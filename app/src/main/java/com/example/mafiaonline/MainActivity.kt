@@ -492,7 +492,7 @@ fun MafiaApp() {
                 }
                 when (page) {
                     "خانه" -> HomePage(settings) { page = it }
-                    "بازی" -> RoomsPage()
+                    "بازی" -> RoomsPage(session!!, context)
                     "چت" -> ChatPage()
                     "فروشگاه" -> ShopPage()
                     "پروفایل" -> ProfilePage(session!!, context) {
@@ -947,8 +947,319 @@ fun HomePage(settings: AppSettings, onNavigate: (String) -> Unit) {
     }
 }
 
+data class OnlineRoom(
+    val id: String,
+    val name: String,
+    val hostUid: String,
+    val hostNickname: String,
+    val capacity: Int,
+    val players: List<String>,
+    val status: String
+) {
+    val playerCount: Int get() = players.size
+}
+
+private const val ROOMS_API = "https://mafia-online-ai.erfanforozanfar.workers.dev"
+
+private fun roomApiRequest(method: String, path: String, session: LoginSession, body: JSONObject? = null): JSONObject {
+    val connection = (URL(ROOMS_API + path).openConnection() as HttpURLConnection).apply {
+        requestMethod = method
+        connectTimeout = 15000
+        readTimeout = 15000
+        setRequestProperty("Authorization", "Bearer ${session.idToken}")
+        setRequestProperty("Content-Type", "application/json")
+        if (body != null) doOutput = true
+    }
+    return try {
+        if (body != null) connection.outputStream.bufferedWriter().use { it.write(body.toString()) }
+        val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+        val text = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
+        val json = JSONObject(text)
+        if (connection.responseCode !in 200..299) {
+            throw IllegalStateException(json.optString("error", "ارتباط با سرور اتاق‌ها ناموفق بود."))
+        }
+        json
+    } finally { connection.disconnect() }
+}
+
+private fun parseOnlineRoom(json: JSONObject): OnlineRoom {
+    val playersJson = json.optJSONArray("players") ?: org.json.JSONArray()
+    val players = (0 until playersJson.length()).mapNotNull { playersJson.optString(it).takeIf { value -> value.isNotBlank() } }
+    return OnlineRoom(
+        id = json.optString("id"),
+        name = json.optString("name", "اتاق مافیا"),
+        hostUid = json.optString("hostUid"),
+        hostNickname = json.optString("hostNickname", "بازیکن"),
+        capacity = json.optInt("capacity", 10),
+        players = players,
+        status = json.optString("status", "waiting")
+    )
+}
+
 @Composable
-fun RoomsPage() {
+fun RoomsPage(session: LoginSession, context: android.content.Context) {
+    var rooms by remember { mutableStateOf<List<OnlineRoom>>(emptyList()) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf("") }
+    var showCreateDialog by remember { mutableStateOf(false) }
+    var newRoomName by remember { mutableStateOf("") }
+    var newRoomCapacity by remember { mutableStateOf(10) }
+    var selectedRoom by remember { mutableStateOf<OnlineRoom?>(null) }
+
+    fun refreshRooms() {
+        Thread {
+            try {
+                val result = roomApiRequest("GET", "/rooms", session)
+                val array = result.optJSONArray("rooms") ?: org.json.JSONArray()
+                val loaded = (0 until array.length()).map { parseOnlineRoom(array.getJSONObject(it)) }
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    rooms = loaded
+                    error = ""
+                }
+            } catch (e: Exception) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    error = e.message ?: "دریافت اتاق‌ها ناموفق بود."
+                }
+            }
+        }.start()
+    }
+
+    LaunchedEffect(session.uid) {
+        while (true) {
+            try {
+                val result = withContext(Dispatchers.IO) { roomApiRequest("GET", "/rooms", session) }
+                val array = result.optJSONArray("rooms") ?: org.json.JSONArray()
+                rooms = (0 until array.length()).map { parseOnlineRoom(array.getJSONObject(it)) }
+                error = ""
+            } catch (e: Exception) {
+                error = e.message ?: "اتصال به سرور اتاق‌ها برقرار نشد."
+            }
+            kotlinx.coroutines.delay(5000)
+        }
+    }
+
+    fun performRoomAction(path: String, body: JSONObject? = null, successMessage: String) {
+        if (busy) return
+        busy = true
+        error = ""
+        Thread {
+            try {
+                roomApiRequest("POST", path, session, body)
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    busy = false
+                    notice = successMessage
+                    refreshRooms()
+                }
+            } catch (e: Exception) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    busy = false
+                    error = e.message ?: "عملیات اتاق ناموفق بود."
+                }
+            }
+        }.start()
+    }
+
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 14.dp)
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+            shape = RoundedCornerShape(26.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF28133F)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.55f))
+        ) {
+            Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                Text("♟  MAFIA ARENA", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(9.dp))
+                Text("اتاق‌های آنلاین مافیا", color = White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.height(6.dp))
+                Text("اتاق بساز، دوستانت را دعوت کن یا به یک بازی بپیوند.",
+                    color = White.copy(alpha = 0.72f), fontSize = 12.sp)
+                Spacer(Modifier.height(15.dp))
+                Button(
+                    onClick = { showCreateDialog = true; notice = ""; error = "" },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Purple)
+                ) {
+                    Text("＋  ساخت اتاق جدید", color = White, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text("اتاق‌های فعال", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Text("${rooms.size} اتاق", color = Neon, fontSize = 12.sp)
+            IconButton(onClick = { refreshRooms() }, enabled = !busy) {
+                Text("↻", color = Neon, fontSize = 22.sp)
+            }
+        }
+
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Neon, trackColor = White.copy(alpha = 0.10f))
+        if (error.isNotBlank()) {
+            Text(error, color = Color(0xFFFF8585), fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
+        }
+        if (notice.isNotBlank()) {
+            Text(notice, color = Gold, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
+        }
+
+        if (rooms.isEmpty() && error.isBlank()) {
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF191225))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                    Text("♟", fontSize = 34.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text("هنوز اتاق فعالی وجود ندارد", color = White, fontWeight = FontWeight.Bold)
+                    Text("اولین اتاق را بساز و دوستانت را دعوت کن.", color = White.copy(alpha = 0.62f), fontSize = 11.sp)
+                }
+            }
+        }
+
+        rooms.forEach { room ->
+            val isMember = room.players.contains(session.uid)
+            val isHost = room.hostUid == session.uid
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF191225)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, if (isMember) Neon.copy(alpha = 0.55f) else Purple.copy(alpha = 0.35f))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Surface(shape = RoundedCornerShape(14.dp), color = Purple.copy(alpha = 0.20f)) {
+                            Text("♟", fontSize = 22.sp, modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp), color = Neon)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(room.name, color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text("سازنده: ${room.hostNickname}", color = White.copy(alpha = 0.62f), fontSize = 11.sp)
+                        }
+                        Surface(color = Neon.copy(alpha = 0.12f), shape = RoundedCornerShape(50.dp)) {
+                            Text(if (isMember) "عضو هستی" else "عمومی", color = Neon, fontSize = 10.sp,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(13.dp))
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text("کد اتاق: ${room.id}", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        Text("${room.playerCount} / ${room.capacity} بازیکن", color = Neon, fontSize = 11.sp)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    LinearProgressIndicator(
+                        progress = room.playerCount.toFloat() / room.capacity.coerceAtLeast(1).toFloat(),
+                        modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(10.dp)),
+                        color = Neon, trackColor = White.copy(alpha = 0.10f)
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (isMember) {
+                            OutlinedButton(
+                                onClick = { performRoomAction("/rooms/${room.id}?action=leave", successMessage = if (isHost) "اتاق بسته شد." else "از اتاق خارج شدی.") },
+                                enabled = !busy,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(13.dp)
+                            ) { Text(if (isHost) "بستن اتاق" else "خروج از اتاق", color = White, fontSize = 12.sp) }
+                        } else {
+                            Button(
+                                onClick = { performRoomAction("/rooms/${room.id}?action=join", successMessage = "با موفقیت وارد اتاق شدی.") },
+                                enabled = !busy && room.playerCount < room.capacity,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(13.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Purple)
+                            ) { Text(if (room.playerCount >= room.capacity) "ظرفیت تکمیل" else "ورود به اتاق", color = White, fontSize = 12.sp) }
+                        }
+                        OutlinedButton(
+                            onClick = { selectedRoom = room },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(13.dp)
+                        ) { Text("جزئیات", color = Neon, fontSize = 12.sp) }
+                    }
+                }
+            }
+        }
+        Text("فهرست اتاق‌ها هر ۵ ثانیه از سرور به‌روزرسانی می‌شود.", color = White.copy(alpha = 0.45f), fontSize = 10.sp,
+            modifier = Modifier.padding(top = 12.dp))
+    }
+
+    if (showCreateDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) showCreateDialog = false },
+            containerColor = Color(0xFF21152F),
+            title = { Text("ساخت اتاق آنلاین", color = White, fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = newRoomName,
+                        onValueChange = { newRoomName = it.take(32) },
+                        singleLine = true,
+                        label = { Text("نام اتاق") },
+                        placeholder = { Text("مثلاً شب مافیا") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text("ظرفیت بازیکنان", color = Neon, fontSize = 12.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        listOf(8, 10, 12).forEach { count ->
+                            FilterChip(
+                                selected = newRoomCapacity == count,
+                                onClick = { newRoomCapacity = count },
+                                label = { Text(count.toString()) }
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !busy && newRoomName.trim().isNotBlank(),
+                    onClick = {
+                        val body = JSONObject().put("name", newRoomName.trim()).put("capacity", newRoomCapacity)
+                        showCreateDialog = false
+                        performRoomAction("/rooms", body, "اتاق آنلاین ساخته شد.")
+                        newRoomName = ""
+                        newRoomCapacity = 10
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Purple)
+                ) { Text(if (busy) "در حال ساخت..." else "ساخت اتاق") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreateDialog = false }, enabled = !busy) { Text("انصراف", color = White) }
+            }
+        )
+    }
+
+    selectedRoom?.let { room ->
+        AlertDialog(
+            onDismissRequest = { selectedRoom = null },
+            containerColor = Color(0xFF21152F),
+            title = { Text(room.name, color = White, fontWeight = FontWeight.Bold) },
+            text = {
+                Text("کد دعوت اتاق: ${room.id}\nسازنده: ${room.hostNickname}\nبازیکنان: ${room.playerCount} از ${room.capacity}\n\nکد اتاق را برای دوستانت بفرست تا بتوانند آن را در فهرست اتاق‌ها پیدا کنند.",
+                    color = White.copy(alpha = 0.78f), lineHeight = 22.sp)
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val share = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(android.content.Intent.EXTRA_TEXT, "به اتاق ${room.name} در Mafia Online بپیوند. کد اتاق: ${room.id}")
+                    }
+                    context.startActivity(android.content.Intent.createChooser(share, "دعوت دوستان"))
+                }) { Text("دعوت دوستان", color = Neon) }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedRoom = null }) { Text("بستن", color = White) }
+            }
+        )
+    }
+}
+
     data class RoomItem(val name: String, val mode: String, val players: Int, val capacity: Int, val locked: Boolean = false)
 
     val rooms = remember {
