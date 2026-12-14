@@ -82,6 +82,23 @@ private fun CoinMark(size: androidx.compose.ui.unit.Dp = 24.dp) {
     }
 }
 
+data class UiPageSettings(
+    val pageTitle: String = "",
+    val primary: String = "#843BE8",
+    val accent: String = "#E7B85B",
+    val background: String = "#09070D",
+    val cardColor: String = "#191225",
+    val cardRadius: Int = 18,
+    val buttonStyle: String = "gradient",
+    val textScale: Float = 1f,
+    val backgroundImage: String = ""
+) {
+    fun backgroundColor(): Color = try { Color(AndroidColor.parseColor(background)) } catch (_: Exception) { Background }
+    fun primaryColor(): Color = try { Color(AndroidColor.parseColor(primary)) } catch (_: Exception) { Purple }
+    fun accentColor(): Color = try { Color(AndroidColor.parseColor(accent)) } catch (_: Exception) { Gold }
+    fun cardColorValue(): Color = try { Color(AndroidColor.parseColor(cardColor)) } catch (_: Exception) { SurfaceDark }
+}
+
 data class AppSettings(
     val appName: String = "Mafia Online",
     val primaryColor: String = "#843BE8",
@@ -98,7 +115,8 @@ data class AppSettings(
     val maintenanceMessage: String = "برنامه موقتاً غیرفعال است. لطفاً بعداً دوباره تلاش کنید.",
     val roomsEnabled: Boolean = true,
     val allowRoomCreation: Boolean = true,
-    val allowRoomJoining: Boolean = true
+    val allowRoomJoining: Boolean = true,
+    val pageUi: Map<String, UiPageSettings> = emptyMap()
 )
 
 private fun readString(fields: JSONObject, key: String, fallback: String): String =
@@ -117,6 +135,23 @@ private fun fetchAppSettings(): AppSettings {
     return try {
         val response = connection.inputStream.bufferedReader().use { it.readText() }
         val fields = JSONObject(response).optJSONObject("fields") ?: return AppSettings()
+        val pageUiFields = fields.optJSONObject("pageUi")?.optJSONObject("mapValue")?.optJSONObject("fields")
+        val pageUi = mutableMapOf<String, UiPageSettings>()
+        pageUiFields?.keys()?.forEach { pageKey ->
+            val values = pageUiFields.optJSONObject(pageKey)?.optJSONObject("mapValue")?.optJSONObject("fields") ?: return@forEach
+            fun uiString(key: String, fallback: String) = readString(values, key, fallback)
+            pageUi[pageKey] = UiPageSettings(
+                pageTitle = uiString("pageTitle", ""),
+                primary = uiString("primary", "#843BE8"),
+                accent = uiString("accent", "#E7B85B"),
+                background = uiString("background", "#09070D"),
+                cardColor = uiString("cardColor", "#191225"),
+                cardRadius = uiString("cardRadius", "18").toIntOrNull()?.coerceIn(8, 36) ?: 18,
+                buttonStyle = uiString("buttonStyle", "gradient"),
+                textScale = uiString("textScale", "1").toFloatOrNull()?.coerceIn(0.8f, 1.3f) ?: 1f,
+                backgroundImage = uiString("backgroundImage", "")
+            )
+        }
         AppSettings(
             appName = readString(fields, "appName", "Mafia Online"),
             primaryColor = readString(fields, "primaryColor", "#843BE8"),
@@ -137,7 +172,8 @@ private fun fetchAppSettings(): AppSettings {
             maintenanceMessage = readString(fields, "maintenanceMessage", "برنامه موقتاً غیرفعال است. لطفاً بعداً دوباره تلاش کنید."),
             roomsEnabled = readBoolean(fields, "roomsEnabled", true),
             allowRoomCreation = readBoolean(fields, "allowRoomCreation", true),
-            allowRoomJoining = readBoolean(fields, "allowRoomJoining", true)
+            allowRoomJoining = readBoolean(fields, "allowRoomJoining", true),
+            pageUi = pageUi
         )
     } finally {
         connection.disconnect()
@@ -523,9 +559,17 @@ fun MafiaApp() {
     if (page == "چت" && !settings.showChat) page = "خانه"
     if (page == "فروشگاه" && !settings.showShop) page = "خانه"
 
+    val activePageKey = when (page) {
+        "پروفایل" -> "profile"
+        "فروشگاه" -> "shop"
+        "چت" -> "chat"
+        "بازی" -> "rooms"
+        else -> "home"
+    }
+    val activePageUi = settings.pageUi[activePageKey] ?: UiPageSettings()
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Scaffold(
-            containerColor = Background,
+            containerColor = activePageUi.backgroundColor(),
             bottomBar = {
                 Surface(
                     modifier = Modifier.fillMaxWidth()
@@ -547,20 +591,20 @@ fun MafiaApp() {
                             val (route, label, icon) = item
                             val selected = page == route
                             val tileColor by androidx.compose.animation.animateColorAsState(
-                                targetValue = if (selected) Color(0xFF38204F) else Color.Transparent,
+                                targetValue = if (selected) activePageUi.primaryColor().copy(alpha = 0.24f) else Color.Transparent,
                                 label = "nav-tile"
                             )
                             val iconColor by androidx.compose.animation.animateColorAsState(
-                                targetValue = if (selected) Color(0xFFFFE2A0) else Color(0xFFB5A5C5),
+                                targetValue = if (selected) activePageUi.accentColor() else Color(0xFFB5A5C5),
                                 label = "nav-icon"
                             )
                             val labelColor by androidx.compose.animation.animateColorAsState(
-                                targetValue = if (selected) Color(0xFFFFF8E9) else Color(0xFF9D90AA),
+                                targetValue = if (selected) White else Color(0xFF9D90AA),
                                 label = "nav-label"
                             )
                             Column(
                                 modifier = Modifier.weight(1f).fillMaxHeight()
-                                    .clip(RoundedCornerShape(21.dp))
+                                    .clip(RoundedCornerShape(activePageUi.cardRadius.coerceIn(12, 32).dp))
                                     .background(tileColor)
                                     .clickable { page = route }
                                     .animateContentSize()
@@ -607,7 +651,7 @@ fun MafiaApp() {
                                         .height(3.dp)
                                         .clip(RoundedCornerShape(4.dp))
                                         .background(
-                                            if (selected) Color(0xFFFFD477) else Color.Transparent
+                                            if (selected) activePageUi.accentColor() else Color.Transparent
                                         )
                                 )
                             }
@@ -617,15 +661,15 @@ fun MafiaApp() {
             }
         ) { padding ->
             Column(
-                modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)
+                modifier = Modifier.fillMaxSize().background(activePageUi.backgroundColor()).padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                 ) {
-                    Text("MAFIA ONLINE", color = Neon.copy(alpha = 0.78f),
-                        fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(activePageUi.pageTitle.ifBlank { "MAFIA ONLINE" }, color = activePageUi.accentColor().copy(alpha = 0.9f),
+                        fontSize = (11f * activePageUi.textScale).sp, fontWeight = FontWeight.Bold)
                     Surface(
                         modifier = Modifier.size(46.dp).clickable { page = "پروفایل" },
                         shape = androidx.compose.foundation.shape.CircleShape,
