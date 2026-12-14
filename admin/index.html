@@ -288,8 +288,22 @@
   <div class="panel table-panel"><h3>آخرین خریدهای کاربران</h3><div class="table-scroll"><table class="data-table"><thead><tr><th>محصول</th><th>شناسه کاربر</th><th>مبلغ سکه</th><th>زمان</th><th>وضعیت</th></tr></thead><tbody id="storePurchasesBody"><tr><td colspan="5">هنوز اطلاعاتی دریافت نشده است.</td></tr></tbody></table></div></div>
   <p class="footnote">خرید محصولات از موجودی سکه داخل برنامه کم می‌کند. شارژ سکه با پول واقعی تا اتصال درگاه پرداخت فعال نمی‌شود.</p>
 </section>
-          <section class="page" id="page-messages"><div class="placeholder panel"><div class="placeholder-icon">✉</div><h2>پیام‌ها و اطلاعیه‌ها</h2><p>انتشار اطلاعیه عمومی و مدیریت پیام‌های پشتیبانی.</p><span class="status-pill">در انتظار ساخت سامانه پیام‌رسانی</span></div></section>
-          <section class="page" id="page-reports"><div class="placeholder panel"><div class="placeholder-icon">⚑</div><h2>گزارش تخلفات</h2><p>بررسی گزارش‌ها، ثبت نتیجه رسیدگی و سوابق اقدامات مدیریتی.</p><span class="status-pill">در انتظار اتصال گزارش‌های بازی</span></div></section>
+          <section class="page" id="page-messages">
+ <div class="page-heading"><div><p class="eyebrow">ارتباط با بازیکنان</p><h2>پیام‌ها و اطلاعیه‌ها</h2><p class="muted">اطلاعیه عمومی برای نمایش در اپلیکیشن کاربران</p></div><button id="refreshAnnouncementsBtn" class="secondary" type="button">بروزرسانی</button></div>
+ <div class="panel inner-panel"><h3>انتشار اطلاعیه جدید</h3><form id="announcementForm" class="settings-grid">
+  <label>عنوان اطلاعیه<input id="announcementTitle" maxlength="100" required placeholder="مثلاً بروزرسانی جدید"></label>
+  <label>نوع اطلاعیه<select id="announcementType"><option value="info">اطلاع‌رسانی</option><option value="warning">هشدار</option><option value="event">رویداد</option></select></label>
+  <label class="wide">متن اطلاعیه<textarea id="announcementMessage" rows="4" maxlength="1500" required placeholder="متن پیام برای کاربران..."></textarea></label>
+  <label class="toggle-row"><span><b>نمایش برای کاربران</b><small>پس از انتشار در صفحه اصلی اپ نمایش داده می‌شود</small></span><input id="announcementActive" type="checkbox" checked></label>
+  <div class="wide actions"><button type="submit">انتشار اطلاعیه</button><span id="announcementStatus" class="muted" aria-live="polite"></span></div>
+ </form></div>
+ <div class="panel table-panel"><div class="users-toolbar"><h3>اطلاعیه‌های منتشرشده</h3><span id="announcementsListStatus" class="muted">برای دریافت، بروزرسانی را بزن.</span></div><div id="announcementsList" class="admin-announcement-list"></div></div>
+</section>
+          <section class="page" id="page-reports">
+ <div class="page-heading"><div><p class="eyebrow">امنیت و نظارت</p><h2>گزارش تخلفات</h2><p class="muted">بررسی گزارش کاربران و ثبت نتیجه رسیدگی</p></div><button id="refreshReportsBtn" class="secondary" type="button">بروزرسانی گزارش‌ها</button></div>
+ <div class="panel users-toolbar"><span id="reportsStatus" class="muted">برای دریافت گزارش‌ها، بروزرسانی را بزن.</span></div>
+ <div class="panel table-panel"><div class="table-scroll"><table class="data-table"><thead><tr><th>زمان</th><th>دسته</th><th>گزارش‌دهنده</th><th>کاربر گزارش‌شده</th><th>شرح</th><th>وضعیت</th><th>رسیدگی</th></tr></thead><tbody id="reportsBody"><tr><td colspan="7">هنوز گزارشی دریافت نشده است.</td></tr></tbody></table></div></div>
+</section>
           <section class="page" id="page-analytics"><div class="placeholder panel"><div class="placeholder-icon">▥</div><h2>آمار و گزارش‌ها</h2><p>نمایش کاربران فعال، تعداد بازی‌ها و گزارش عملکرد سامانه.</p><span class="status-pill">در انتظار جمع‌آوری داده‌ها</span></div></section>
         </div>
       </div>
