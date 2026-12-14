@@ -1778,7 +1778,31 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onLogou
     var galleryPhotos by remember { mutableStateOf<List<GalleryPhoto>>(emptyList()) }
     var galleryBusy by remember { mutableStateOf(false) }
     var galleryStatus by remember { mutableStateOf("") }
+    var walletBalance by remember(session.uid) { mutableIntStateOf(prefs.getInt("coins_$phone", 0)) }
+    var walletLoading by remember { mutableStateOf(false) }
+    var walletError by remember { mutableStateOf("") }
+    fun refreshWallet() {
+        if (walletLoading) return
+        walletLoading = true
+        walletError = ""
+        Thread {
+            try {
+                val latestBalance = fetchStoreBalance(session)
+                prefs.edit().putInt("coins_$phone", latestBalance).apply()
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    walletBalance = latestBalance
+                    walletLoading = false
+                }
+            } catch (e: Exception) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    walletLoading = false
+                    walletError = e.message ?: "دریافت موجودی کیف پول ناموفق بود."
+                }
+            }
+        }.start()
+    }
     LaunchedEffect(session.uid) {
+        refreshWallet()
         galleryPhotos = withContext(Dispatchers.IO) { try { fetchPublicGallery(session) } catch (_: Exception) { emptyList() } }
     }
     val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
@@ -1985,7 +2009,28 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onLogou
     if (cloudError.isNotBlank()) Text("همگام‌سازی: $cloudError", color = Color(0xFFFF7777), fontSize = 12.sp)
     val referralStatus = prefs.getString("referralStatus_" + phone, "") ?: ""
     if (referralStatus.isNotBlank()) Text(referralStatus, color = Gold, fontSize = 13.sp)
-    GameCard("سکه‌ها", prefs.getInt("coins_" + phone, 0).toString() + " سکه")
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.28f))
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("کیف پول سکه", color = White.copy(alpha = 0.72f), fontSize = 12.sp)
+                Text("$walletBalance سکه", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                if (walletError.isNotBlank()) Text(walletError, color = Color(0xFFFF8B9B), fontSize = 10.sp)
+            }
+            Text(
+                if (walletLoading) "..." else "⟳ بروزرسانی",
+                color = Neon,
+                modifier = Modifier.clickable(enabled = !walletLoading) { refreshWallet() }.padding(8.dp)
+            )
+        }
+    }
     GameCard("کد معرف ثبت‌شده", prefs.getString("usedInvite_" + phone, "بدون کد معرف")?.ifBlank { "بدون کد معرف" } ?: "بدون کد معرف")
     GameCard("سطح بازیکن", "سطح ۱")
     GameCard("تنظیمات", "مدیریت حساب کاربری")
