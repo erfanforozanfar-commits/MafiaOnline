@@ -600,6 +600,7 @@ fun MafiaApp() {
     var accent by remember { mutableStateOf(Neon) }
     var updateAvailable by remember { mutableStateOf<String?>(null) }
     var homeAvatar by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    var selectedVoiceRoom by remember { mutableStateOf<OnlineRoom?>(null) }
 
     LaunchedEffect(session?.uid, page) {
         val activeSession = session
@@ -728,7 +729,7 @@ fun MafiaApp() {
         "پروفایل" -> "profile"
         "فروشگاه" -> "shop"
         "چت" -> "chat"
-        "بازی" -> "rooms"
+        "بازی", "اتاق صوتی" -> "rooms"
         else -> "home"
     }
     val activePageUi = settings.pageUi[activePageKey] ?: UiPageSettings()
@@ -933,7 +934,16 @@ fun MafiaApp() {
                     "سناریوها" -> ScenariosPage()
                     "آموزش" -> TutorialPage()
                     "انتخاب بازی" -> GameHubPage(settings, onBack = { page = "خانه" }, onNavigate = { page = it })
-                    "بازی" -> RoomsPage(session!!, context, settings)
+                    "بازی" -> RoomsPage(session!!, context, settings) { room ->
+                        selectedVoiceRoom = room
+                        page = "اتاق صوتی"
+                    }
+                    "اتاق صوتی" -> selectedVoiceRoom?.let { room ->
+                        VoiceRoomPage(room, isHost = room.hostUid == session!!.uid) {
+                            selectedVoiceRoom = null
+                            page = "بازی"
+                        }
+                    }
                     "چت" -> ChatPage(session!!)
                     "فروشگاه" -> ShopPage(session!!, context)
                     "پروفایل" -> ProfilePage(session!!, context, onSettings = { page = "تنظیمات" }) {
@@ -1862,7 +1872,7 @@ private fun parseOnlineRoom(json: JSONObject): OnlineRoom {
 }
 
 @Composable
-fun RoomsPage(session: LoginSession, context: android.content.Context, settings: AppSettings) {
+fun RoomsPage(session: LoginSession, context: android.content.Context, settings: AppSettings, onOpenVoiceRoom: (OnlineRoom) -> Unit) {
     var rooms by remember { mutableStateOf<List<OnlineRoom>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -2083,7 +2093,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                     Spacer(Modifier.height(12.dp))
                     Text("ظرفیت بازیکنان", color = Neon, fontSize = 12.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        listOf(8, 10, 12).forEach { count ->
+                        listOf(8, 10, 12, 16, 20).forEach { count ->
                             FilterChip(
                                 selected = newRoomCapacity == count,
                                 onClick = { newRoomCapacity = count },
@@ -2122,14 +2132,19 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                     color = White.copy(alpha = 0.78f), lineHeight = 22.sp)
             },
             confirmButton = {
-                TextButton(onClick = {
-                    val share = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(android.content.Intent.EXTRA_TEXT, "به اتاق ${room.name} در Mafia Online بپیوند. کد اتاق: ${room.id}")
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    TextButton(onClick = { selectedRoom = null; onOpenVoiceRoom(room) }) {
+                        Text("ورود به اتاق صوتی", color = Gold)
                     }
-                    context.startActivity(android.content.Intent.createChooser(share, "دعوت دوستان"))
-                }) { Text("دعوت دوستان", color = Neon) }
-            },
+                    TextButton(onClick = {
+                        val share = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(android.content.Intent.EXTRA_TEXT, "به اتاق ${room.name} در Mafia Online بپیوند. کد اتاق: ${room.id}")
+                        }
+                        context.startActivity(android.content.Intent.createChooser(share, "دعوت دوستان"))
+                    }) { Text("دعوت دوستان", color = Neon) }
+                }
+            }
             dismissButton = {
                 TextButton(onClick = { selectedRoom = null }) { Text("بستن", color = White) }
             }
