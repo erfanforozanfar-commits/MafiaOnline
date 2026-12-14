@@ -489,16 +489,20 @@ fun MafiaApp() {
         return
     }
 
+    // نوار اصلی چهار مقصد دارد؛ ترتیب آن از تنظیمات مدیریتی خوانده می‌شود.
+    // تنظیمات شخصی همچنان از صفحه پروفایل در دسترس است.
     val navDefinitions = mapOf(
         "home" to Triple("خانه", settings.navHomeLabel, settings.navHomeIcon),
         "game" to Triple("بازی", settings.navGameLabel, settings.navGameIcon),
-        "chat" to Triple("چت", settings.navChatLabel, settings.navChatIcon),
+        "chat" to Triple("چت", "پیام‌رسان", settings.navChatIcon),
         "shop" to Triple("فروشگاه", settings.navShopLabel, settings.navShopIcon)
     )
-    val navigationItems = settings.navOrder.split(",").map { it.trim() }
-        .filter { it in navDefinitions.keys }
+    val configuredOrder = settings.navOrder.split(",")
+        .map { it.trim() }
+        .filter { it in navDefinitions }
         .distinct()
-        .let { ordered -> (ordered + navDefinitions.keys.filterNot { it in ordered }).distinct() }
+    val navigationItems = (configuredOrder + listOf("home", "game", "chat", "shop"))
+        .distinct()
         .filter { key -> key != "chat" || settings.showChat }
         .filter { key -> key != "shop" || settings.showShop }
         .mapNotNull { navDefinitions[it] }
@@ -513,55 +517,84 @@ fun MafiaApp() {
                 Surface(
                     modifier = Modifier.fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                        .border(1.dp, Color(0xFF30213F), RoundedCornerShape(22.dp)),
-                    color = Color(0xF5100C16),
-                    shape = RoundedCornerShape(22.dp),
-                    shadowElevation = 14.dp
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .border(1.dp, Color(0xFF654487).copy(alpha = 0.72f), RoundedCornerShape(28.dp)),
+                    color = Color(0xF5100B18),
+                    shape = RoundedCornerShape(28.dp),
+                    shadowElevation = 22.dp
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(64.dp)
-                            .padding(horizontal = 8.dp, vertical = 5.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        modifier = Modifier.fillMaxWidth()
+                            .height(82.dp)
+                            .padding(horizontal = 7.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
                         navigationItems.forEach { item ->
-                            val (route, _, icon) = item
+                            val (route, label, icon) = item
                             val selected = page == route
+                            val tileColor by androidx.compose.animation.animateColorAsState(
+                                targetValue = if (selected) Color(0xFF38204F) else Color.Transparent,
+                                label = "nav-tile"
+                            )
+                            val iconColor by androidx.compose.animation.animateColorAsState(
+                                targetValue = if (selected) Color(0xFFFFE2A0) else Color(0xFFB5A5C5),
+                                label = "nav-icon"
+                            )
+                            val labelColor by androidx.compose.animation.animateColorAsState(
+                                targetValue = if (selected) Color(0xFFFFF8E9) else Color(0xFF9D90AA),
+                                label = "nav-label"
+                            )
                             Column(
                                 modifier = Modifier.weight(1f).fillMaxHeight()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable { page = route },
+                                    .clip(RoundedCornerShape(21.dp))
+                                    .background(tileColor)
+                                    .clickable { page = route }
+                                    .animateContentSize()
+                                    .padding(horizontal = 2.dp, vertical = 4.dp),
                                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 Box(
-                                    modifier = Modifier
-                                        .width(48.dp)
-                                        .height(34.dp)
-                                        .clip(RoundedCornerShape(12.dp))
+                                    modifier = Modifier.size(if (selected) 36.dp else 31.dp)
+                                        .clip(RoundedCornerShape(if (selected) 13.dp else 11.dp))
                                         .background(
-                                            if (selected) Color(0xFF39204F)
-                                            else Color.Transparent
+                                            if (selected) androidx.compose.ui.graphics.Brush.verticalGradient(
+                                                listOf(Color(0xFF76509A), Color(0xFF4A2A68))
+                                            ) else androidx.compose.ui.graphics.Brush.verticalGradient(
+                                                listOf(Color.Transparent, Color.Transparent)
+                                            )
+                                        )
+                                        .then(
+                                            if (selected) Modifier.border(
+                                                1.dp, Color(0xFFD8B5FF).copy(alpha = 0.55f),
+                                                RoundedCornerShape(13.dp)
+                                            ) else Modifier
                                         ),
                                     contentAlignment = androidx.compose.ui.Alignment.Center
                                 ) {
                                     Text(
                                         icon,
-                                        color = if (selected) Color(0xFFD8B2FF)
-                                            else Color(0xFF9B8AA9),
-                                        fontSize = 25.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                        color = iconColor,
+                                        fontSize = if (selected) 23.sp else 20.sp,
+                                        fontWeight = FontWeight.ExtraBold
                                     )
                                 }
                                 Spacer(Modifier.height(3.dp))
+                                Text(
+                                    label,
+                                    color = labelColor,
+                                    fontSize = if (selected) 10.sp else 9.sp,
+                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                                Spacer(Modifier.height(4.dp))
                                 Box(
-                                    Modifier.width(if (selected) 16.dp else 4.dp)
-                                        .height(2.dp)
-                                        .clip(RoundedCornerShape(2.dp))
+                                    Modifier.width(if (selected) 22.dp else 4.dp)
+                                        .height(3.dp)
+                                        .clip(RoundedCornerShape(4.dp))
                                         .background(
-                                            if (selected) Color(0xFFB879F5)
-                                            else Color.Transparent
+                                            if (selected) Color(0xFFFFD477) else Color.Transparent
                                         )
                                 )
                             }
@@ -634,6 +667,7 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
     var lastName by remember { mutableStateOf("") }
     var nickname by remember { mutableStateOf("") }
     var birthDate by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
     var referralCode by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -782,6 +816,8 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                             Spacer(Modifier.height(10.dp))
                             AuthGlassField(birthDate, { birthDate = it; error = "" }, "تاریخ تولد (مثلاً ۱۳۸۰/۰۵/۲۱)", false)
                             Spacer(Modifier.height(10.dp))
+                            AuthGlassField(email, { email = it.trim(); error = "" }, "ایمیل واقعی", false)
+                            Spacer(Modifier.height(10.dp))
                             AuthGlassField(referralCode, { referralCode = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(10); error = "" }, "کد معرف (اختیاری)", false)
                             Spacer(Modifier.height(10.dp))
                         }
@@ -819,6 +855,8 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                                     createAccount && lastName.isBlank() -> error = "نام خانوادگی را وارد کنید."
                                     createAccount && nickname.isBlank() -> error = "نام مستعار را وارد کنید."
                                     createAccount && birthDate.isBlank() -> error = "تاریخ تولد را وارد کنید."
+                                    createAccount && email.isBlank() -> error = "ایمیل را وارد کنید."
+                                    createAccount && !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> error = "ایمیل معتبر وارد کنید."
                                     createAccount && password != confirmPassword -> error = "تکرار رمز عبور یکسان نیست."
                                     else -> {
                                         busy = true
@@ -829,7 +867,7 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                                                 if (createAccount) {
                                                     val generatedCode = "MF" + java.util.UUID.randomUUID()
                                                         .toString().replace("-", "").take(8).uppercase()
-                                                    val profileEmail = phoneLoginEmail(result.phone)
+                                                    val profileEmail = email.trim()
                                                     var avatarUrl = ""
                                                     selectedPhotoUri?.let { uri ->
                                                         try { avatarUrl = uploadProfilePhoto(context, result, uri) }
