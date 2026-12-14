@@ -7,6 +7,7 @@ on:
     branches: [main, redesign-lobby-v1-9, release-v2-0-polish]
     paths:
       - "app/**"
+      - "admin/**"
       - ".github/workflows/build-apk.yml"
 
 permissions:
