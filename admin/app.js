@@ -204,10 +204,26 @@ async function loadCoinTransactions(){
  }catch(error){body.innerHTML='<tr><td colspan="5">دریافت سوابق ناموفق بود.</td></tr>';status.textContent="خطا: "+error.message;}
 }
 
+const pageTitles={overview:"نمای کلی",design:"طراحی برنامه","ui-studio":"استودیوی رابط کاربری","ai-design":"استودیوی هوش مصنوعی",users:"کاربران",rooms:"اتاق‌ها و بازی",moderators:"ناظران",economy:"سکه و VIP",store:"فروشگاه و خریدها",messages:"پیام‌ها و اطلاعیه‌ها",reports:"گزارش تخلفات",analytics:"آمار و گزارش‌ها"};
+function filterAdminNavigation(query){
+ const q=query.trim().toLocaleLowerCase("fa");let visible=0;
+ document.querySelectorAll(".nav-item").forEach(button=>{const match=!q||button.textContent.toLocaleLowerCase("fa").includes(q);button.hidden=!match;if(match)visible++;});
+ document.querySelector("#adminSearchStatus").textContent=q?(visible?visible+" بخش پیدا شد. برای ورود روی نام بخش بزن.":"بخشی با این عبارت پیدا نشد."):"برای رفتن سریع به هر بخش، نام آن را جست‌وجو کن.";
+}
 function openPage(name){
  document.querySelectorAll(".page").forEach(page=>page.classList.toggle("active",page.id==="page-"+name));
  document.querySelectorAll(".nav-item").forEach(button=>button.classList.toggle("active",button.dataset.page===name));
+ document.querySelector("#currentPageTitle").textContent=pageTitles[name]||"مدیریت";
+ document.querySelector("#adminQuickSearch").value="";filterAdminNavigation("");
+ document.querySelector(".admin-layout").classList.remove("sidebar-open");
 }
+document.querySelector("#adminQuickSearch").addEventListener("input",event=>filterAdminNavigation(event.target.value));
+document.querySelector("#clearAdminSearch").addEventListener("click",()=>{document.querySelector("#adminQuickSearch").value="";filterAdminNavigation("");document.querySelector("#adminQuickSearch").focus();});
+document.querySelector("#sidebarToggle").addEventListener("click",()=>document.querySelector(".admin-layout").classList.toggle("sidebar-open"));
+document.addEventListener("keydown",event=>{
+ if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();document.querySelector("#adminQuickSearch").focus();}
+ if(event.key==="Escape"){document.querySelector("#adminQuickSearch").value="";filterAdminNavigation("");document.querySelector(".admin-layout").classList.remove("sidebar-open");}
+});
 document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{openPage(button.dataset.page);if(button.dataset.page==="users")loadAdminUsers();if(button.dataset.page==="store")loadStoreAdmin();if(button.dataset.page==="economy")loadCoinTransactions();}));
 document.querySelector("#refreshUsersBtn").addEventListener("click",loadAdminUsers);
 document.querySelector("#refreshCoinTransactionsBtn").addEventListener("click",loadCoinTransactions);
@@ -216,7 +232,7 @@ document.querySelector("#refreshCoinTransactionsBtn").addEventListener("click",l
  document.querySelector("#storeProductForm").addEventListener("submit",async event=>{event.preventDefault();const status=document.querySelector("#storeProductStatus"),id=document.querySelector("#storeProductId").value;const priceCoins=Number(document.querySelector("#storeProductPrice").value);if(!Number.isSafeInteger(priceCoins)||priceCoins<1){status.textContent="قیمت سکه معتبر نیست.";return;}const body={name:document.querySelector("#storeProductName").value.trim(),category:document.querySelector("#storeProductCategory").value,priceCoins,icon:document.querySelector("#storeProductIcon").value.trim()||"🎁",description:document.querySelector("#storeProductDescription").value.trim(),imageUrl:document.querySelector("#storeProductImage").value.trim(),active:document.querySelector("#storeProductActive").checked};status.textContent="در حال ذخیره محصول...";try{await storeRequest(id?"/admin/store/products/"+encodeURIComponent(id):"/admin/store/products",id?"PATCH":"POST",body);status.textContent="محصول با موفقیت ذخیره شد.";resetStoreForm();await loadStoreAdmin();}catch(e){status.textContent="ذخیره ناموفق بود: "+e.message;}});
 let usersSearchTimer;
 document.querySelector("#userSearch").addEventListener("input",()=>{clearTimeout(usersSearchTimer);usersSearchTimer=setTimeout(loadAdminUsers,350);});
-document.querySelectorAll("[data-goto]").forEach(button=>button.addEventListener("click",()=>openPage(button.dataset.goto)));
+document.querySelectorAll("[data-goto]").forEach(button=>button.addEventListener("click",()=>{const name=button.dataset.goto;openPage(name);if(name==="users")loadAdminUsers();if(name==="store")loadStoreAdmin();if(name==="economy")loadCoinTransactions();}));
 ["appName","primaryColor","announcement","bannerUrl","showShop","showChat","navHomeLabel","navHomeIcon","navGameLabel","navGameIcon","navChatLabel","navChatIcon","navShopLabel","navShopIcon"].forEach(id=>{
  const field=document.querySelector("#"+id);
  field.addEventListener("input",syncDesignPreview);
