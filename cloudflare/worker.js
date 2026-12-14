@@ -172,7 +172,9 @@ async function roomsApi(request, env, origin, url) {
     const responseList = await fetch(base + "/gameRooms?pageSize=100", { headers: { authorization: "Bearer " + accessToken } });
     const data = await responseList.json();
     if (!responseList.ok) throw new Error(data.error?.message || "دریافت اتاق‌ها ناموفق بود.");
-    const rooms = (data.documents || []).map(roomJson).filter(room => room.status === "waiting");
+    const rooms = (data.documents || []).map(roomJson).filter(room =>
+      room.status === "waiting" || (room.status === "active" && room.players.includes(uid))
+    );
     return response({ rooms }, 200, origin);
   }
 
