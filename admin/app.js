@@ -22,6 +22,8 @@ function setFormValues(data={}) {
  document.querySelector("#announcement").value=data.announcement??"";
  document.querySelector("#showShop").checked=data.showShop??true;
  document.querySelector("#showChat").checked=data.showChat??true;
+ document.querySelector("#referralInviterRewardCoins").value=data.referralInviterRewardCoins??500;
+ document.querySelector("#referralNewUserRewardCoins").value=data.referralNewUserRewardCoins??500;
  document.querySelector("#appEnabled").checked=data.appEnabled??true;
  document.querySelector("#roomsEnabled").checked=data.roomsEnabled??true;
  document.querySelector("#allowRoomCreation").checked=data.allowRoomCreation??true;
@@ -259,6 +261,14 @@ else{
  document.querySelector("#saveAppStatusBtn").addEventListener("click",async()=>{
   const status=document.querySelector("#appStatusSave");status.textContent="در حال ذخیره...";
   try{await setDoc(settingsRef,{appEnabled:document.querySelector("#appEnabled").checked,updatedAt:serverTimestamp()},{merge:true});status.textContent="وضعیت برنامه ذخیره شد.";}catch(error){status.textContent="ذخیره ناموفق بود: "+error.message;}
+ });
+ document.querySelector("#saveReferralRewardsBtn").addEventListener("click",async()=>{
+  const status=document.querySelector("#referralRewardsStatus");
+  const inviter=Number(document.querySelector("#referralInviterRewardCoins").value),newUser=Number(document.querySelector("#referralNewUserRewardCoins").value);
+  if(!Number.isSafeInteger(inviter)||inviter<1||inviter>10000||!Number.isSafeInteger(newUser)||newUser<1||newUser>10000){status.textContent="هر دو پاداش باید عدد صحیح بین ۱ تا ۱۰٬۰۰۰ باشند.";return;}
+  status.textContent="در حال ذخیره...";
+  try{await setDoc(settingsRef,{referralInviterRewardCoins:inviter,referralNewUserRewardCoins:newUser,updatedAt:serverTimestamp()},{merge:true});status.textContent="پاداش‌های دعوت ذخیره شدند.";}
+  catch(error){status.textContent="ذخیره ناموفق بود: "+error.message;}
  });
  document.querySelector("#saveRoomControlsBtn").addEventListener("click",async()=>{
   const status=document.querySelector("#roomControlsSave");status.textContent="در حال ذخیره...";
