@@ -3049,198 +3049,143 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
         val profileCanvas = Color(0xFFF5F5F7)
         val profileCard = Color.White
         Column(
-            modifier = Modifier.fillMaxSize().background(profileCanvas).verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxSize().background(profileCanvas),
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             Row(
-                Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 16.dp, vertical = 13.dp),
+                Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
             ) {
-                Surface(
-                    modifier = Modifier.size(40.dp).clickable { onSettings() },
-                    shape = androidx.compose.foundation.shape.CircleShape, color = Color(0xFFE9E8ED)
-                ) { Box(contentAlignment = androidx.compose.ui.Alignment.Center) { Text("⚙", color = profileText, fontSize = 21.sp) } }
-                Spacer(Modifier.weight(1f))
-                Text("پروفایل", color = profileText, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
-                Spacer(Modifier.weight(1f))
-                Surface(
-                    modifier = Modifier.size(40.dp).clickable { editProfile = true },
-                    shape = androidx.compose.foundation.shape.CircleShape, color = Color(0xFFE9E8ED)
-                ) { Box(contentAlignment = androidx.compose.ui.Alignment.Center) { Text("✎", color = profileText, fontSize = 20.sp) } }
-            }
-
-            Box(Modifier.fillMaxWidth().height(166.dp)) {
-                Box(
-                    Modifier.fillMaxSize().background(
-                        brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            listOf(Color(0xFF21132F), Color(0xFF493064), Color(0xFF21132F))
-                        )
-                    )
-                )
-                Text("♠   ♥     ♦      ♣       ♠   ♦", color = Color.White.copy(alpha = .16f),
-                    fontSize = 27.sp, modifier = Modifier.align(androidx.compose.ui.Alignment.Center))
-                Surface(
-                    modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(12.dp),
-                    color = Color(0xFF655A78), shape = RoundedCornerShape(18.dp)
-                ) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text("♛", color = Gold, fontSize = 18.sp)
-                        Spacer(Modifier.width(6.dp))
-                        Text("بازیکن عادی", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
+                Surface(Modifier.size(34.dp).clickable { onSettings() }, shape = androidx.compose.foundation.shape.CircleShape, color = Color(0xFFE9E8ED)) {
+                    Box(contentAlignment = androidx.compose.ui.Alignment.Center) { Text("⚙", color = profileText, fontSize = 18.sp) }
                 }
-                Surface(
-                    modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(12.dp)
-                        .clickable { photoPicker.launch(arrayOf("image/*")) },
-                    color = Color.White, shape = androidx.compose.foundation.shape.CircleShape
-                ) { Box(Modifier.size(38.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { Text("✎", color = profileText, fontSize = 19.sp) } }
+                Spacer(Modifier.weight(1f))
+                Text("پروفایل", color = profileText, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.weight(1f))
+                Surface(Modifier.size(34.dp).clickable { editProfile = true }, shape = androidx.compose.foundation.shape.CircleShape, color = Color(0xFFE9E8ED)) {
+                    Box(contentAlignment = androidx.compose.ui.Alignment.Center) { Text("✎", color = profileText, fontSize = 18.sp) }
+                }
             }
-
+            Box(Modifier.fillMaxWidth().height(88.dp)) {
+                Box(Modifier.fillMaxSize().background(
+                    brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        listOf(Color(0xFF21132F), Color(0xFF493064), Color(0xFF21132F))
+                    )
+                ))
+                Text("♠   ♥     ♦      ♣", color = Color.White.copy(alpha = .18f), fontSize = 23.sp,
+                    modifier = Modifier.align(androidx.compose.ui.Alignment.Center))
+                Surface(Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(8.dp),
+                    color = Color(0xFF655A78), shape = RoundedCornerShape(16.dp)) {
+                    Text("♛ بازیکن عادی", color = Color.White, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp))
+                }
+            }
             Column(
-                Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 18.dp),
+                Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 12.dp),
                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
             ) {
-                Box(Modifier.fillMaxWidth().height(76.dp), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+                Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
                     Surface(
-                        modifier = Modifier.offset(y = (-58).dp).size(132.dp),
-                        shape = androidx.compose.foundation.shape.CircleShape,
-                        color = Color.White,
-                        border = androidx.compose.foundation.BorderStroke(5.dp, Color.White),
-                        shadowElevation = 4.dp
+                        modifier = Modifier.offset(y = (-42).dp).size(88.dp).clickable { photoPicker.launch(arrayOf("image/*")) },
+                        shape = androidx.compose.foundation.shape.CircleShape, color = Color.White,
+                        border = androidx.compose.foundation.BorderStroke(4.dp, Color.White), shadowElevation = 3.dp
                     ) {
-                        Box(Modifier.padding(4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFFEAE7EE)),
+                        Box(Modifier.padding(3.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFFEAE7EE)),
                             contentAlignment = androidx.compose.ui.Alignment.Center) {
                             if (shownAvatar != null) Image(shownAvatar, contentDescription = "تصویر پروفایل",
                                 modifier = Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.CircleShape), contentScale = ContentScale.Crop)
-                            else Text("♟", color = Purple, fontSize = 52.sp)
+                            else Text("♟", color = Purple, fontSize = 38.sp)
                         }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text("✎  ویرایش", color = profileText, fontSize = 13.sp,
-                        modifier = Modifier.clickable { editProfile = true }.padding(8.dp))
-                    Text("☷  مخاطبان", color = profileText, fontSize = 13.sp,
-                        modifier = Modifier.clickable { onSettings() }.padding(8.dp))
+                    Text("ویرایش پروفایل", color = profileText, fontSize = 11.sp,
+                        modifier = Modifier.clickable { editProfile = true }.padding(4.dp))
+                    Text("مخاطبان", color = profileText, fontSize = 11.sp,
+                        modifier = Modifier.clickable { onSettings() }.padding(4.dp))
                 }
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(displayName, color = profileText, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                    Surface(color = Color(0xFFE5F9E9), shape = RoundedCornerShape(8.dp)) {
-                        Text("☺  امتیاز", color = Color(0xFF2E9D50), fontSize = 11.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp))
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(displayName, color = profileText, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                    Surface(color = Color(0xFFE5F9E9), shape = RoundedCornerShape(7.dp)) {
+                        Text("☺ امتیاز", color = Color(0xFF2E9D50), fontSize = 10.sp, modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp))
                     }
                 }
-                Text("@${session.uid.take(10).uppercase()}", color = Color(0xFF5795BC), fontSize = 13.sp)
-                Spacer(Modifier.height(24.dp))
-                Row(Modifier.fillMaxWidth().padding(horizontal = 40.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Text("@${session.uid.take(10).uppercase()}", color = Color(0xFF5795BC), fontSize = 11.sp)
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                     Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                        Text("—", color = profileText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Text("دنبال می‌کنم", color = profileMuted, fontSize = 12.sp)
+                        Text("—", color = profileText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text("دنبال می‌کنم", color = profileMuted, fontSize = 10.sp)
                     }
-                    Box(Modifier.width(1.dp).height(48.dp).background(Color(0xFFE7E5EA)))
                     Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                        Text("—", color = profileText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Text("دنبال‌کننده", color = profileMuted, fontSize = 12.sp)
+                        Text("—", color = profileText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text("دنبال‌کننده", color = profileMuted, fontSize = 10.sp)
+                    }
+                    Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                        Text(if (walletLoading) "…" else walletBalance.toString(), color = profileText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text("سکه", color = profileMuted, fontSize = 10.sp)
                     }
                 }
-                Spacer(Modifier.height(14.dp))
             }
-
-            Row(
-                Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                listOf("ویترین", "درآمد", "دستاوردها", "درباره من").forEach { tab ->
-                    Column(
-                        Modifier.weight(1f).clickable { selectedProfileTab = tab }.padding(top = 12.dp),
-                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
-                    ) {
+            Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                listOf("درباره من", "دستاوردها").forEach { tab ->
+                    Column(Modifier.weight(1f).clickable { selectedProfileTab = tab }.padding(top = 8.dp),
+                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                         Text(tab, color = if (selectedProfileTab == tab) profileText else profileMuted,
-                            fontSize = 13.sp, fontWeight = if (selectedProfileTab == tab) FontWeight.Bold else FontWeight.Normal)
-                        Spacer(Modifier.height(10.dp))
-                        Box(Modifier.width(58.dp).height(3.dp).clip(RoundedCornerShape(3.dp))
+                            fontSize = 12.sp, fontWeight = if (selectedProfileTab == tab) FontWeight.Bold else FontWeight.Normal)
+                        Spacer(Modifier.height(6.dp))
+                        Box(Modifier.width(54.dp).height(2.dp).clip(RoundedCornerShape(3.dp))
                             .background(if (selectedProfileTab == tab) Color(0xFF393342) else Color.Transparent))
                     }
                 }
             }
-
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                when (selectedProfileTab) {
-                    "درباره من" -> {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Surface(Modifier.weight(1f).clickable {
-                                val share = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "به Mafia Online بپیوند! کد دعوت من: $ownInviteCode") }
-                                context.startActivity(Intent.createChooser(share, "دعوت دوستان"))
-                            }, color = profileCard, shape = RoundedCornerShape(16.dp)) {
-                                Text("👑  +  دعوت دوست", color = profileText, modifier = Modifier.padding(15.dp), textAlign = TextAlign.Center, fontSize = 13.sp)
-                            }
-                            Surface(Modifier.weight(1f).clickable { editProfile = true }, color = profileCard, shape = RoundedCornerShape(16.dp)) {
-                                Text("👑  +  تکمیل پروفایل", color = profileText, modifier = Modifier.padding(15.dp), textAlign = TextAlign.Center, fontSize = 13.sp)
-                            }
-                        }
-                        Surface(Modifier.fillMaxWidth(), color = profileCard, shape = RoundedCornerShape(22.dp)) {
-                            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(17.dp)) {
-                                Text("بیوگرافی", color = profileText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                Text(bio.ifBlank { "هنوز بیوگرافی‌ای ثبت نکرده‌ای..." }, color = profileMuted, fontSize = 13.sp)
-                                Divider(color = Color(0xFFE8E6EB))
-                                ProfileInfoRow("شناسه کاربری", session.uid.take(16).uppercase())
-                                ProfileInfoRow("شماره موبایل", maskedPhone)
-                                ProfileInfoRow("عضو شده در", joinedLabel)
-                                ProfileInfoRow("کد معرف", ownInviteCode)
-                                ProfileInfoRow("نقش موردعلاقه", favoriteRole)
-                                ProfileInfoRow("وضعیت حساب", accountStatus)
-                            }
-                        }
-                        Text("گالری عمومی کاربران", color = profileText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MafiaAnimatedButton(onClick = { galleryPicker.launch("image/*") }, enabled = !galleryBusy,
-                                colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
-                                Text(if (galleryBusy) "در حال بارگذاری..." else "افزودن عکس")
-                            }
-                            if (galleryStatus.isNotBlank()) Text(galleryStatus, color = profileMuted, fontSize = 10.sp, modifier = Modifier.weight(1f))
-                        }
-                        if (galleryPhotos.isEmpty()) Text("هنوز عکسی در گالری عمومی ثبت نشده است.", color = profileMuted, fontSize = 12.sp)
-                        else galleryPhotos.forEach { GalleryPhotoTile(it) }
-                    }
-                    "ویترین" -> {
-                        Surface(Modifier.fillMaxWidth(), color = profileCard, shape = RoundedCornerShape(20.dp)) {
-                            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("ویترین من", color = profileText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                                Text("عکس‌ها و محتوای عمومی پروفایل در این بخش نمایش داده می‌شوند.", color = profileMuted, fontSize = 12.sp)
-                                if (galleryPhotos.isEmpty()) Text("هنوز محتوایی برای نمایش ثبت نشده است.", color = profileMuted, fontSize = 12.sp)
-                                else galleryPhotos.forEach { GalleryPhotoTile(it) }
-                                MafiaAnimatedButton(onClick = { galleryPicker.launch("image/*") }, enabled = !galleryBusy,
-                                    colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
-                                    Text(if (galleryBusy) "در حال بارگذاری..." else "افزودن عکس به ویترین")
-                                }
-                            }
+            Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (selectedProfileTab == "درباره من") {
+                    Surface(Modifier.fillMaxWidth().weight(1f), color = profileCard, shape = RoundedCornerShape(14.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.SpaceEvenly) {
+                            Text("درباره من", color = profileText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(bio.ifBlank { "هنوز بیوگرافی‌ای ثبت نکرده‌ای..." }, color = profileMuted, fontSize = 10.sp, maxLines = 2)
+                            Divider(color = Color(0xFFE8E6EB))
+                            ProfileInfoRow("شناسه کاربری", session.uid.take(14).uppercase())
+                            ProfileInfoRow("شماره موبایل", maskedPhone)
+                            ProfileInfoRow("عضویت", joinedLabel)
+                            ProfileInfoRow("کد معرف", ownInviteCode)
+                            ProfileInfoRow("نقش موردعلاقه", favoriteRole)
+                            ProfileInfoRow("وضعیت حساب", accountStatus)
                         }
                     }
-                    "درآمد" -> {
-                        ProfileSummaryCard("کیف پول من", "$walletBalance سکه", "◈", walletLoading, walletError) { refreshWallet() }
-                        Text("سوابق درآمد و تراکنش‌ها پس از اتصال گزارش مالی نمایش داده می‌شود.", color = profileMuted, fontSize = 12.sp)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("گالری عمومی", color = profileText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(if (galleryBusy) "در حال بارگذاری..." else "＋ افزودن عکس",
+                            color = Purple, fontSize = 11.sp, modifier = Modifier.clickable(enabled = !galleryBusy) { galleryPicker.launch("image/*") })
                     }
-                    "دستاوردها" -> {
-                        Surface(Modifier.fillMaxWidth(), color = profileCard, shape = RoundedCornerShape(20.dp)) {
-                            Column(Modifier.padding(20.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("🏆", fontSize = 38.sp)
-                                Text("دستاوردهای من", color = profileText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                                Text("با انجام بازی‌ها و ثبت نتایج واقعی، دستاوردهایت اینجا نمایش داده می‌شوند.",
-                                    color = profileMuted, fontSize = 12.sp, textAlign = TextAlign.Center)
-                            }
+                    if (galleryPhotos.isNotEmpty()) {
+                        Row(Modifier.fillMaxWidth().height(54.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            galleryPhotos.take(4).forEach { GalleryPhotoTile(it) }
+                        }
+                    } else {
+                        Text("هنوز عکسی در گالری ثبت نشده است.", color = profileMuted, fontSize = 10.sp)
+                    }
+                } else {
+                    Surface(Modifier.fillMaxWidth().weight(1f), color = profileCard, shape = RoundedCornerShape(14.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center) {
+                            Text("🏆", fontSize = 30.sp)
+                            Text("دستاوردهای من", color = profileText, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("با ثبت نتایج واقعی بازی‌ها، دستاوردهایت اینجا نمایش داده می‌شوند.",
+                                color = profileMuted, fontSize = 10.sp, textAlign = TextAlign.Center)
                         }
                     }
                 }
-                Surface(Modifier.fillMaxWidth(), color = profileCard, shape = RoundedCornerShape(18.dp)) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("تنظیمات و حریم خصوصی", color = profileText, fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                            modifier = Modifier.clickable { onSettings() })
-                        Text("مدیریت حریم خصوصی، اعلان‌ها و نمایش گالری", color = profileMuted, fontSize = 11.sp)
-                    }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("تنظیمات و حریم خصوصی", color = profileMuted, fontSize = 10.sp,
+                        modifier = Modifier.clickable { onSettings() })
+                    Text("خروج از حساب", color = Color(0xFF9B3434), fontSize = 10.sp,
+                        modifier = Modifier.clickable { onLogout() })
                 }
-                MafiaAnimatedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B3030))) { Text("خروج از حساب") }
-                if (profileMessage.isNotBlank()) Text(profileMessage, color = Purple, fontSize = 12.sp)
+                if (profileMessage.isNotBlank()) Text(profileMessage, color = Purple, fontSize = 10.sp)
+                if (walletError.isNotBlank()) Text(walletError, color = Color(0xFF9B3434), fontSize = 9.sp)
             }
         }
     }
