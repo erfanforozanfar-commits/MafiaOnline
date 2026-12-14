@@ -204,6 +204,43 @@ async function loadCoinTransactions(){
  }catch(error){body.innerHTML='<tr><td colspan="5">دریافت سوابق ناموفق بود.</td></tr>';status.textContent="خطا: "+error.message;}
 }
 
+
+async function loadAnnouncements(){
+ const host=document.querySelector("#announcementsList"),status=document.querySelector("#announcementsListStatus");
+ status.textContent="در حال دریافت اطلاعیه‌ها...";host.replaceChildren();
+ try{const data=await storeRequest("/admin/announcements");if(!data.announcements.length){host.textContent="هنوز اطلاعیه‌ای ثبت نشده است.";}
+  data.announcements.forEach(a=>{const card=document.createElement("article");card.className="admin-announcement-card";
+   const title=document.createElement("strong");title.textContent=a.title;const body=document.createElement("p");body.textContent=a.message;
+   const meta=document.createElement("small");meta.textContent=(a.active?"فعال":"غیرفعال")+" · "+a.type+" · "+(a.createdAt||"");
+   const btn=document.createElement("button");btn.type="button";btn.className="secondary";btn.textContent=a.active?"غیرفعال‌کردن":"فعال‌کردن";
+   btn.addEventListener("click",async()=>{try{await storeRequest("/admin/announcements/"+encodeURIComponent(a.id),"PATCH",{active:!a.active});await loadAnnouncements();}catch(e){status.textContent="خطا: "+e.message;}});
+   card.append(title,body,meta,btn);host.appendChild(card);
+  });status.textContent=data.announcements.length+" اطلاعیه";
+ }catch(e){status.textContent="خطا: "+e.message;}
+}
+async function loadReports(){
+ const body=document.querySelector("#reportsBody"),status=document.querySelector("#reportsStatus");
+ status.textContent="در حال دریافت گزارش‌ها...";body.replaceChildren();
+ try{const data=await storeRequest("/admin/reports");if(!data.reports.length){body.innerHTML='<tr><td colspan="7">گزارشی ثبت نشده است.</td></tr>';}
+ data.reports.forEach(r=>{const tr=document.createElement("tr");
+  const values=[r.createdAt,r.category,r.reporterUid,r.targetUid,r.details,r.status];
+  values.forEach(v=>{const td=document.createElement("td");td.textContent=v||"—";tr.appendChild(td);});
+  const action=document.createElement("td"),select=document.createElement("select");
+  [["new","جدید"],["reviewing","در حال بررسی"],["resolved","رسیدگی شد"],["rejected","رد شد"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;select.appendChild(o);});
+  select.value=r.status;const note=document.createElement("input");note.placeholder="یادداشت مدیر";note.value=r.adminNote||"";
+  const save=document.createElement("button");save.type="button";save.textContent="ثبت";save.addEventListener("click",async()=>{save.disabled=true;try{await storeRequest("/admin/reports/"+encodeURIComponent(r.id),"PATCH",{status:select.value,adminNote:note.value});status.textContent="نتیجه رسیدگی ثبت شد.";await loadReports();}catch(e){status.textContent="خطا: "+e.message;save.disabled=false;}});
+  action.append(select,note,save);tr.appendChild(action);body.appendChild(tr);
+ });status.textContent=data.reports.length+" گزارش دریافت شد.";
+ }catch(e){body.innerHTML='<tr><td colspan="7">دریافت گزارش‌ها ناموفق بود.</td></tr>';status.textContent="خطا: "+e.message;}
+}
+document.querySelector("#announcementForm").addEventListener("submit",async e=>{e.preventDefault();const status=document.querySelector("#announcementStatus");status.textContent="در حال انتشار...";
+ try{await storeRequest("/admin/announcements","POST",{title:document.querySelector("#announcementTitle").value.trim(),message:document.querySelector("#announcementMessage").value.trim(),type:document.querySelector("#announcementType").value,active:document.querySelector("#announcementActive").checked});
+ document.querySelector("#announcementForm").reset();document.querySelector("#announcementActive").checked=true;status.textContent="اطلاعیه منتشر شد.";await loadAnnouncements();
+ }catch(error){status.textContent="انتشار ناموفق بود: "+error.message;}
+});
+document.querySelector("#refreshAnnouncementsBtn").addEventListener("click",loadAnnouncements);
+document.querySelector("#refreshReportsBtn").addEventListener("click",loadReports);
+
 const pageTitles={overview:"نمای کلی",design:"طراحی برنامه","ui-studio":"استودیوی رابط کاربری","ai-design":"استودیوی هوش مصنوعی",users:"کاربران",rooms:"اتاق‌ها و بازی",moderators:"ناظران",economy:"سکه و VIP",store:"فروشگاه و خریدها",messages:"پیام‌ها و اطلاعیه‌ها",reports:"گزارش تخلفات",analytics:"آمار و گزارش‌ها"};
 function filterAdminNavigation(query){
  const q=query.trim().toLocaleLowerCase("fa");let visible=0;
@@ -232,7 +269,7 @@ document.querySelector("#refreshCoinTransactionsBtn").addEventListener("click",l
  document.querySelector("#storeProductForm").addEventListener("submit",async event=>{event.preventDefault();const status=document.querySelector("#storeProductStatus"),id=document.querySelector("#storeProductId").value;const priceCoins=Number(document.querySelector("#storeProductPrice").value);if(!Number.isSafeInteger(priceCoins)||priceCoins<1){status.textContent="قیمت سکه معتبر نیست.";return;}const body={name:document.querySelector("#storeProductName").value.trim(),category:document.querySelector("#storeProductCategory").value,priceCoins,icon:document.querySelector("#storeProductIcon").value.trim()||"🎁",description:document.querySelector("#storeProductDescription").value.trim(),imageUrl:document.querySelector("#storeProductImage").value.trim(),active:document.querySelector("#storeProductActive").checked};status.textContent="در حال ذخیره محصول...";try{await storeRequest(id?"/admin/store/products/"+encodeURIComponent(id):"/admin/store/products",id?"PATCH":"POST",body);status.textContent="محصول با موفقیت ذخیره شد.";resetStoreForm();await loadStoreAdmin();}catch(e){status.textContent="ذخیره ناموفق بود: "+e.message;}});
 let usersSearchTimer;
 document.querySelector("#userSearch").addEventListener("input",()=>{clearTimeout(usersSearchTimer);usersSearchTimer=setTimeout(loadAdminUsers,350);});
-document.querySelectorAll("[data-goto]").forEach(button=>button.addEventListener("click",()=>{const name=button.dataset.goto;openPage(name);if(name==="users")loadAdminUsers();if(name==="store")loadStoreAdmin();if(name==="economy")loadCoinTransactions();}));
+document.querySelectorAll("[data-goto]").forEach(button=>button.addEventListener("click",()=>{const name=button.dataset.goto;openPage(name);if(name==="users")loadAdminUsers();if(name==="store")loadStoreAdmin();if(name==="economy")loadCoinTransactions();if(name==="messages")loadAnnouncements();if(name==="reports")loadReports();}));
 ["appName","primaryColor","announcement","bannerUrl","showShop","showChat","navHomeLabel","navHomeIcon","navGameLabel","navGameIcon","navChatLabel","navChatIcon","navShopLabel","navShopIcon"].forEach(id=>{
  const field=document.querySelector("#"+id);
  field.addEventListener("input",syncDesignPreview);
