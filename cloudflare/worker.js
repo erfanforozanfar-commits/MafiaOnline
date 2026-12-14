@@ -476,6 +476,49 @@ async function adminStoreApi(request,env,origin,url){
  throw Object.assign(new Error("مسیر مدیریت فروشگاه پیدا نشد."),{status:404});
 }
 
+async function adminCoinTransactionsApi(request, env, origin) {
+ await adminAuthenticatedUid(request, env);
+ if (request.method !== "GET") throw Object.assign(new Error("روش درخواست پشتیبانی نمی‌شود."), { status: 405 });
+ const token = await googleAccessToken(env);
+ const base = "https://firestore.googleapis.com/v1/projects/" + FIREBASE_PROJECT_ID + "/databases/(default)/documents";
+ async function list(name) {
+  const r = await fetch(base + "/" + name + "?pageSize=1000", { headers: { authorization: "Bearer " + token } });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error?.message || "دریافت سوابق سکه ناموفق بود.");
+  return d.documents || [];
+ }
+ const [audits, purchases, claims] = await Promise.all([
+  list("adminAudit"), list("storePurchases"), list("referralClaims")
+ ]);
+ const transactions = [];
+ for (const doc of audits) {
+  const f = doc.fields || {};
+  if (f.action?.stringValue !== "coin_adjustment") continue;
+  transactions.push({
+   id: doc.name.split("/").pop(), type: "adjustment", uid: f.targetUid?.stringValue || "",
+   delta: Number(f.delta?.integerValue || 0), reason: f.reason?.stringValue || "تغییر توسط مدیر",
+   createdAt: f.createdAt?.timestampValue || ""
+  });
+ }
+ for (const doc of purchases) {
+  const f = doc.fields || {};
+  transactions.push({
+   id: doc.name.split("/").pop(), type: "purchase", uid: f.uid?.stringValue || "",
+   delta: -Number(f.priceCoins?.integerValue || 0), reason: "خرید: " + (f.productName?.stringValue || "محصول فروشگاه"),
+   createdAt: f.createdAt?.timestampValue || ""
+  });
+ }
+ for (const doc of claims) {
+  const f = doc.fields || {}, reward = Number(f.rewardCoins?.integerValue || 0);
+  const createdAt = f.createdAt?.timestampValue || "", claimId = doc.name.split("/").pop();
+  const newUid = f.newUserUid?.stringValue || "", inviterUid = f.inviterUid?.stringValue || "";
+  if (newUid) transactions.push({ id: claimId + "-new", type: "referral", uid: newUid, delta: reward, reason: "پاداش دعوت (دعوت‌شونده)", createdAt });
+  if (inviterUid) transactions.push({ id: claimId + "-inviter", type: "referral", uid: inviterUid, delta: reward, reason: "پاداش دعوت (معرف)", createdAt });
+ }
+ transactions.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
+ return response({ transactions: transactions.slice(0, 500), total: transactions.length }, 200, origin);
+}
+
 function response(body, status, origin) {
   return new Response(JSON.stringify(body), {
     status,
@@ -514,6 +557,10 @@ export default {
     if (url.pathname === "/admin/users" || url.pathname.startsWith("/admin/users/")) { try { return await adminUsersApi(request, env, ALLOWED_ORIGIN, url); } catch (error) { return response({ error: error.message || "خطای مدیریت کاربران." }, error.status || 500, ALLOWED_ORIGIN); } }
     if (url.pathname.startsWith("/admin/store/")) { try { return await adminStoreApi(request, env, ALLOWED_ORIGIN, url); } catch (error) { return response({ error: error.message || "خطای مدیریت فروشگاه." }, error.status || 500, ALLOWED_ORIGIN); } }
     if (url.pathname.startsWith("/store/")) { try { return await storeApi(request, env, ALLOWED_ORIGIN, url); } catch (error) { return response({ error: error.message || "خطای فروشگاه." }, error.status || 500, ALLOWED_ORIGIN); } }
+    if (url.pathname === "/admin/coin-transactions") {
+      try { return await adminCoinTransactionsApi(request, env, ALLOWED_ORIGIN); }
+      catch (error) { return response({ error: error.message || "خطای سوابق سکه." }, error.status || 500, ALLOWED_ORIGIN); }
+    }
     if (url.pathname === "/gallery/public") {
       try { return await publicGalleryApi(request, env, ALLOWED_ORIGIN); }
       catch (error) { return response({ error: error.message || "خطای گالری عمومی." }, error.status || 500, ALLOWED_ORIGIN); }
