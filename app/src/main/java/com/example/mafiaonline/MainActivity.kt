@@ -1523,7 +1523,7 @@ private fun LobbyActionTile(title: String, subtitle: String, symbol: String, mod
 }
 
 @Composable
-fun HomePage(settings: AppSettings, session: LoginSession, profile: MafiaPerformanceProfile, onNavigate: (String) -> Unit) {
+private fun HomePage(settings: AppSettings, session: LoginSession, profile: MafiaPerformanceProfile, onNavigate: (String) -> Unit) {
     var announcements by remember(session.uid) { mutableStateOf<List<PublicAnnouncement>>(emptyList()) }
     LaunchedEffect(session.uid) {
         announcements = withContext(Dispatchers.IO) {
