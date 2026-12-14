@@ -7,7 +7,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.Crossfade
 import androidx.compose.ui.graphics.graphicsLayer
 import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
