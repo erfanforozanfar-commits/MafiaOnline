@@ -634,6 +634,7 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
     var lastName by remember { mutableStateOf("") }
     var nickname by remember { mutableStateOf("") }
     var birthDate by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
     var referralCode by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -782,6 +783,8 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                             Spacer(Modifier.height(10.dp))
                             AuthGlassField(birthDate, { birthDate = it; error = "" }, "تاریخ تولد (مثلاً ۱۳۸۰/۰۵/۲۱)", false)
                             Spacer(Modifier.height(10.dp))
+                            AuthGlassField(email, { email = it.trim(); error = "" }, "ایمیل واقعی", false)
+                            Spacer(Modifier.height(10.dp))
                             AuthGlassField(referralCode, { referralCode = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(10); error = "" }, "کد معرف (اختیاری)", false)
                             Spacer(Modifier.height(10.dp))
                         }
@@ -819,6 +822,8 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                                     createAccount && lastName.isBlank() -> error = "نام خانوادگی را وارد کنید."
                                     createAccount && nickname.isBlank() -> error = "نام مستعار را وارد کنید."
                                     createAccount && birthDate.isBlank() -> error = "تاریخ تولد را وارد کنید."
+                                    createAccount && email.isBlank() -> error = "ایمیل را وارد کنید."
+                                    createAccount && !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> error = "ایمیل معتبر وارد کنید."
                                     createAccount && password != confirmPassword -> error = "تکرار رمز عبور یکسان نیست."
                                     else -> {
                                         busy = true
@@ -829,7 +834,7 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                                                 if (createAccount) {
                                                     val generatedCode = "MF" + java.util.UUID.randomUUID()
                                                         .toString().replace("-", "").take(8).uppercase()
-                                                    val profileEmail = phoneLoginEmail(result.phone)
+                                                    val profileEmail = email.trim()
                                                     var avatarUrl = ""
                                                     selectedPhotoUri?.let { uri ->
                                                         try { avatarUrl = uploadProfilePhoto(context, result, uri) }
