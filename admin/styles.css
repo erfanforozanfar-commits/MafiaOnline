@@ -73,3 +73,13 @@
 @media(max-width:900px){.ui-phone-preview{max-width:360px}}
 
 .nav-button-studio{margin-top:18px}.nav-button-studio .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.nav-button-studio .settings-grid label{display:flex;flex-direction:column;gap:7px;font-size:13px}.nav-button-studio input:not([type=checkbox]),.nav-button-studio select{width:100%;min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:#100b18;color:#fff}.nav-button-studio .toggle-row{flex-direction:row;align-items:center;justify-content:space-between}.nav-button-studio .toggle-row input{width:auto}.nav-ui-live-preview{display:flex;justify-content:space-around;gap:6px;margin-top:18px;padding:12px 8px;border:1px solid var(--line);border-radius:24px;background:#100b18}.nav-ui-preview-item{display:flex;min-width:0;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:4px;padding:8px 2px;color:#9d90aa;font-size:9px}.nav-ui-preview-item b{font-size:23px}.nav-ui-preview-item.selected{background:#76509a33;border-radius:12px;color:#fff}.nav-ui-preview-item.selected b{color:#e7b85b}.nav-ui-preview-item i{width:22px;height:3px;border-radius:5px;background:#e7b85b}@media(max-width:650px){.nav-button-studio .settings-grid{grid-template-columns:1fr}}
+
+
+/* Per-page table and information-row designer */
+.ui-table-preview{display:grid;gap:8px;padding:12px;border:1px solid #49345e;border-radius:12px;background:#241a32}
+.ui-table-preview-heading{font-size:12px;font-weight:800;color:#e7b85b;padding:2px 4px 8px}
+.ui-table-preview-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid #49345e;border-radius:12px;background:#241a32}
+.ui-table-preview-row small{font-size:10px;color:#bfa4e8}.ui-table-preview-row b{font-size:12px;color:#fff;overflow-wrap:anywhere}
+.ui-table-preview.table-mode{gap:0}.ui-table-preview.table-mode .ui-table-preview-row{border-radius:0;border-left:0;border-right:0}
+.ui-table-preview.list-mode{border-color:transparent;background:transparent;padding:0}.ui-table-preview.list-mode .ui-table-preview-row{border-color:transparent;border-bottom:1px solid #49345e!important;border-radius:0;background:transparent}
+.ui-phone-table-preview{margin:8px 0}

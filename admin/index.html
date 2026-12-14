@@ -145,6 +145,25 @@
                 <label class="toggle-row"><span><b>دکمه‌های میان‌بر</b><small>نمایش عملیات سریع</small></span><input id="uiShowShortcuts" type="checkbox" checked></label>
                 <label class="toggle-row"><span><b>اطلاعات تکمیلی پروفایل</b><small>نمایش مشخصات کاربر</small></span><input id="uiShowDetails" type="checkbox" checked></label>
                 <label class="toggle-row"><span><b>تنظیمات و حریم خصوصی</b><small>نمایش دسترسی به تنظیمات</small></span><input id="uiShowPrivacy" type="checkbox" checked></label>
+                <div class="wide field-heading"><strong>طراحی جدول‌ها و ردیف‌های اطلاعاتی</strong><span>ظاهر جدول پروفایل، فهرست گفتگوها، فروشگاه، اتاق‌ها و کیف پول را برای هر صفحه جداگانه تنظیم کن</span></div>
+                <label>نوع نمایش ردیف‌ها<select id="uiTableStyle"><option value="cards">کارت‌های جداگانه</option><option value="table">جدول فشرده</option><option value="list">فهرست ساده</option></select></label>
+                <label>رنگ پس‌زمینه ردیف<input id="uiRowBackground" type="text" value="#241A32" pattern="#[0-9A-Fa-f]{6}"></label>
+                <label>رنگ حاشیه ردیف<input id="uiRowBorder" type="text" value="#49345E" pattern="#[0-9A-Fa-f]{6}"></label>
+                <label>رنگ عنوان ستون / برچسب<input id="uiRowLabelColor" type="text" value="#BFA4E8" pattern="#[0-9A-Fa-f]{6}"></label>
+                <label>رنگ مقدار / متن اصلی<input id="uiRowValueColor" type="text" value="#FFFFFF" pattern="#[0-9A-Fa-f]{6}"></label>
+                <label>گردی گوشه ردیف<select id="uiRowRadius"><option value="8">کم</option><option value="12" selected>متوسط</option><option value="18">زیاد</option><option value="24">بسیار گرد</option></select></label>
+                <label>فاصله بین ردیف‌ها<select id="uiRowSpacing"><option value="4">فشرده</option><option value="8" selected>معمولی</option><option value="14">باز</option><option value="20">خیلی باز</option></select></label>
+                <label>فاصله داخلی ردیف<select id="uiRowPadding"><option value="8">کم</option><option value="12" selected>متوسط</option><option value="16">زیاد</option><option value="20">خیلی زیاد</option></select></label>
+                <label class="toggle-row"><span><b>نمایش جداکننده ردیف‌ها</b><small>خط ظریف بین اطلاعات</small></span><input id="uiRowDivider" type="checkbox" checked></label>
+                <label class="toggle-row"><span><b>نمایش عنوان جدول</b><small>سربرگ جدول یا فهرست</small></span><input id="uiTableHeader" type="checkbox" checked></label>
+                <label class="toggle-row"><span><b>نمایش برچسب هر ردیف</b><small>مانند نام، شناسه و تاریخ</small></span><input id="uiRowLabels" type="checkbox" checked></label>
+                <div class="wide field-heading"><strong>پیش‌نمایش جدول</strong><span>نمونه بر اساس تنظیمات همین صفحه</span></div>
+                <div class="wide ui-table-preview" id="uiTablePreview">
+                  <div class="ui-table-preview-heading" id="uiTablePreviewHeading">اطلاعات بازیکن</div>
+                  <div class="ui-table-preview-row"><small>نام کاربری</small><b>Shadow Player</b></div>
+                  <div class="ui-table-preview-row"><small>شناسه</small><b>MO-2048</b></div>
+                  <div class="ui-table-preview-row"><small>وضعیت</small><b>آنلاین</b></div>
+                </div>
                 <div class="wide field-heading"><strong>متن و ترتیب میان‌برها</strong><span>نام دکمه‌های کاربردی</span></div>
                 <label>دکمه ویرایش پروفایل<input id="uiEditLabel" maxlength="24" value="ویرایش پروفایل"></label>
                 <label>دکمه گالری<input id="uiGalleryLabel" maxlength="24" value="گالری من"></label>
@@ -158,6 +177,7 @@
                   <div class="phone-top"><span>9:41</span><span>● ● ●</span></div>
                   <div class="ui-preview-header" id="uiPreviewHeader"><span class="preview-mark">♠</span><div><strong id="uiPreviewTitle">پروفایل بازیکن</strong><small>MAFIA ONLINE</small></div></div>
                   <div class="ui-preview-identity" id="uiPreviewIdentity"><b>بازیکن نمونه</b><small>شناسه بازیکن: MO-2048</small></div>
+                  <div class="ui-table-preview ui-phone-table-preview" id="uiPreviewTable"><div class="ui-table-preview-heading">اطلاعات صفحه</div><div class="ui-table-preview-row"><small>عنوان</small><b>مقدار نمونه</b></div><div class="ui-table-preview-row"><small>وضعیت</small><b>فعال</b></div></div>
                   <div class="ui-preview-wallet" id="uiPreviewWallet">🪙 کیف پول <b>۱۲٬۵۰۰ سکه</b></div>
                   <div class="ui-preview-level" id="uiPreviewLevel">نشان بازیکن · سطح ۱</div>
                   <div class="ui-preview-gallery" id="uiPreviewGallery">▦ گالری تصاویر</div>
