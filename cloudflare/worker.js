@@ -196,6 +196,7 @@ async function roomsApi(request, env, origin, url) {
     return response({
       success: true, roomId, status: roomValue(gameFields, "status", "active"),
       phase: roomValue(gameFields, "phase", "night"), round: roomValue(gameFields, "round", 1),
+      phaseDeadline: gameFields.phaseDeadline?.timestampValue || "",
       ownRole, isHost: room.hostUid === uid, playerCount: room.players.length,
       players: room.players,
       alivePlayers: room.players.filter(player => !(gameFields.eliminated?.arrayValue?.values || []).some(value => value.stringValue === player)),
@@ -319,6 +320,7 @@ async function roomsApi(request, env, origin, url) {
       }
       const updates = {
         phase: { stringValue: "day" },
+        phaseDeadline: { timestampValue: new Date(Date.now() + 180000).toISOString() },
         eliminated: { arrayValue: { values: nextEliminated.map(value => ({ stringValue: value })) } },
         privateResults: { mapValue: { fields: privateResults } },
         lastNightResult: { stringValue: killed ? "یک بازیکن در شب حذف شد." : "در شب کسی حذف نشد." },
@@ -333,7 +335,7 @@ async function roomsApi(request, env, origin, url) {
         eliminated: nextEliminated, lastNightResult: updates.lastNightResult.stringValue }, 200, origin);
     }
     if (phase === "day") {
-      await commit([{ update: { name: baseGame, fields: { phase: { stringValue: "voting" }, updatedAt: { timestampValue: now } } },
+      await commit([{ update: { name: baseGame, fields: { phase: { stringValue: "voting" }, phaseDeadline: { timestampValue: new Date(Date.now() + 60000).toISOString() }, updatedAt: { timestampValue: now } } },
         updateMask: { fieldPaths: ["phase", "updatedAt"] }, currentDocument: { updateTime: gameDoc.updateTime } }]);
       return response({ success: true, phase: "voting" }, 200, origin);
     }
@@ -352,6 +354,7 @@ async function roomsApi(request, env, origin, url) {
       const finished = mafiaAlive === 0 || mafiaAlive >= townAlive;
       const updates = {
         phase: { stringValue: finished ? "finished" : "night" },
+        phaseDeadline: { timestampValue: finished ? now : new Date(Date.now() + 90000).toISOString() },
         round: { integerValue: String(round + 1) },
         eliminated: { arrayValue: { values: nextEliminated.map(value => ({ stringValue: value })) } },
         lastVoteResult: { stringValue: eliminatedByVote ? "یک بازیکن با رأی‌گیری حذف شد." : "رأی‌گیری مساوی شد و کسی حذف نشد." },
@@ -404,6 +407,7 @@ async function roomsApi(request, env, origin, url) {
         roleAssignments: { mapValue: { fields: roleAssignments } },
         status: { stringValue: "active" },
         phase: { stringValue: "night" },
+        phaseDeadline: { timestampValue: new Date(Date.now() + 90000).toISOString() },
         round: { integerValue: "1" },
         createdAt: { timestampValue: now },
         updatedAt: { timestampValue: now }
