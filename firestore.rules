@@ -112,6 +112,19 @@ service cloud.firestore {
       }
     }
 
+
+    // Store catalog is public to signed-in players; all writes go through the trusted Worker.
+    match /storeProducts/{productId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // Purchase receipts are private to their owner; only the trusted Worker writes them.
+    match /storePurchases/{purchaseId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
     // Referral claims and coin balances are server-managed only.
     match /referralClaims/{uid} {
       allow read, write: if false;
