@@ -56,11 +56,14 @@ jobs:
           MAFIA_KEY_PASSWORD: ${{ secrets.MAFIA_KEYSTORE_PASSWORD }}
         run: gradle :app:assembleRelease
 
+      - name: Prepare stable APK filename
+        run: cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/MafiaOnline.apk
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Mafia-Online-APK-v${{ steps.app_version.outputs.name }}
-          path: app/build/outputs/apk/release/app-release.apk
+          path: app/build/outputs/apk/release/MafiaOnline.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -77,7 +80,7 @@ jobs:
 
             Download the APK below. The permanent latest-download link is:
             https://github.com/${{ github.repository }}/releases/latest/download/MafiaOnline.apk
-          files: app/build/outputs/apk/release/app-release.apk
+          files: app/build/outputs/apk/release/MafiaOnline.apk
           fail_on_unmatched_files: true
           overwrite_files: true
           make_latest: true
