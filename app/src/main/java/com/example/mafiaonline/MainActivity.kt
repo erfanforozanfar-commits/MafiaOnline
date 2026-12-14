@@ -2144,7 +2144,7 @@ fun RoomsPage(session: LoginSession, context: android.content.Context, settings:
                         context.startActivity(android.content.Intent.createChooser(share, "دعوت دوستان"))
                     }) { Text("دعوت دوستان", color = Neon) }
                 }
-            }
+            },
             dismissButton = {
                 TextButton(onClick = { selectedRoom = null }) { Text("بستن", color = White) }
             }
