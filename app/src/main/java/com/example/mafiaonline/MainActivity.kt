@@ -615,7 +615,25 @@ private fun isNewerVersion(latest: String, current: String): Boolean {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MafiaApp() }
+        setContent {
+            MaterialTheme(
+                colorScheme = lightColorScheme(
+                    primary = Color(0xFF7C3AED),
+                    onPrimary = Color.White,
+                    secondary = Color(0xFF8B5CF6),
+                    onSecondary = Color.White,
+                    background = Color(0xFFF7F5FC),
+                    onBackground = Color(0xFF302442),
+                    surface = Color.White,
+                    onSurface = Color(0xFF302442),
+                    surfaceVariant = Color(0xFFEDE5FC),
+                    onSurfaceVariant = Color(0xFF625873),
+                    outline = Color(0xFFD9CCF2)
+                )
+            ) {
+                MafiaApp()
+            }
+        }
     }
 }
 
@@ -939,7 +957,7 @@ fun MafiaApp() {
                             }
                         }
                     }
-                } else if (page != "پروفایل") {
+                } else if (page != "پروفایل" && page != "تنظیمات") {
                     Text(activePageUi.pageTitle.ifBlank { "MAFIA ONLINE" }, color = activePageUi.accentColor().copy(alpha = 0.9f),
                         fontSize = (11f * activePageUi.textScale).sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
