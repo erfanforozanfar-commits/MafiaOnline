@@ -2774,6 +2774,7 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
         }
     }
 
+    // Keep the full profile content in one bounded scroll container inside the page viewport.
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp)
