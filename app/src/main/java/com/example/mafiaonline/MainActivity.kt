@@ -2976,6 +2976,63 @@ fun ProfilePage(session: LoginSession, context: android.content.Context, onSetti
 
 }
 
+
+@Composable
+private fun ProfileEditField(label: String, value: String, onValueChange: (String) -> Unit, placeholder: String) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text(placeholder, color = White.copy(alpha = .35f)) },
+            singleLine = label != "بیوگرافی",
+            minLines = if (label == "بیوگرافی") 2 else 1,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = White,
+                unfocusedTextColor = White,
+                focusedBorderColor = Neon,
+                unfocusedBorderColor = White.copy(alpha = .35f),
+                focusedLabelColor = Neon,
+                unfocusedLabelColor = White.copy(alpha = .55f),
+                cursorColor = Neon
+            ),
+            shape = RoundedCornerShape(14.dp)
+        )
+    }
+}
+
+@Composable
+private fun ProfileSummaryCard(
+    title: String,
+    value: String,
+    icon: String,
+    loading: Boolean,
+    error: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        color = Color(0xFF17111F),
+        shape = RoundedCornerShape(19.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = .28f))
+    ) {
+        Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Surface(shape = androidx.compose.foundation.shape.CircleShape, color = Purple.copy(alpha = .18f)) {
+                Box(Modifier.size(54.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    Text(icon, color = Neon, fontSize = 25.sp)
+                }
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, color = White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(if (loading) "در حال بروزرسانی..." else value, color = Neon, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                if (error.isNotBlank()) Text(error, color = Color(0xFFFF8B9B), fontSize = 10.sp)
+            }
+            Text("‹", color = Gold, fontSize = 27.sp)
+        }
+    }
+}
+
 @Composable
 private fun ProfileInfoRow(label: String, value: String) {
     Surface(
