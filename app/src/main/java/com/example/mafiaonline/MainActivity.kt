@@ -482,60 +482,193 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
     var email by remember { mutableStateOf("") }
     var inviteCode by remember { mutableStateOf("") }
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = Neon, unfocusedBorderColor = Color(0xFF514064),
+        focusedBorderColor = Neon, unfocusedBorderColor = Color(0xFF68428E),
         focusedLabelColor = Neon, cursorColor = Neon,
-        focusedTextColor = White, unfocusedTextColor = White
+        focusedTextColor = White, unfocusedTextColor = White,
+        focusedContainerColor = Color(0xB8140D20),
+        unfocusedContainerColor = Color(0xA9100B19)
+    )
+    val glow = androidx.compose.animation.core.rememberInfiniteTransition(label = "mafiaGlow")
+    val glowAlpha by glow.animateFloat(
+        initialValue = 0.18f, targetValue = 0.42f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(1800),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+        ), label = "glowAlpha"
     )
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Box(
             Modifier.fillMaxSize().background(
                 androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color(0xFF09060F), Color(0xFF1B0D2B), Color(0xFF09060F))
+                    listOf(Color(0xFF08050F), Color(0xFF1C0B31), Color(0xFF08050F))
                 )
-            ),
-            contentAlignment = androidx.compose.ui.Alignment.Center
+            )
         ) {
+            Box(
+                Modifier.align(androidx.compose.ui.Alignment.TopCenter)
+                    .size(310.dp)
+                    .background(
+                        androidx.compose.ui.graphics.Brush.radialGradient(
+                            listOf(Neon.copy(alpha = glowAlpha), Color.Transparent)
+                        )
+                    )
+            )
             Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 30.dp),
-                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 22.dp),
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
             ) {
-                Surface(
-                    shape = RoundedCornerShape(28.dp), color = SurfaceDark,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.55f))
+                Row(
+                    Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                 ) {
-                    Column(Modifier.padding(horizontal = 26.dp, vertical = 18.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                        Text("♛", color = Gold, fontSize = 42.sp)
-                        Text("MAFIA ONLINE", color = Neon, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("شب‌های پر رمز و راز، بازی باهوش‌ها", color = White.copy(alpha = 0.78f), fontSize = 12.sp)
+                    Text("⚙", color = Neon, fontSize = 23.sp)
+                    Text("شب‌های مافیا", color = White.copy(alpha = 0.68f), fontSize = 11.sp)
+                }
+                Box(
+                    Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 10.dp),
+                    contentAlignment = androidx.compose.ui.Alignment.Center
+                ) {
+                    Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                        Text("🌕   ♛   🌙", fontSize = 32.sp)
+                        Text(
+                            "MAFIA", color = Color(0xFFE9D9FF), fontSize = 39.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                        Text(
+                            "ONLINE", color = Neon, fontSize = 25.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text("به شهر سایه‌ها خوش آمدی", color = White.copy(alpha = 0.72f), fontSize = 12.sp)
                     }
                 }
-                Spacer(Modifier.height(22.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xEE171021)),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(alpha = 0.65f))
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                        .background(Color(0xAA130B20), RoundedCornerShape(28.dp))
+                        .padding(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(if (createAccount) "ساخت حساب کاربری" else "خوش برگشتی!", color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                        Text(if (createAccount) "برای ورود به شهر مافیا ثبت‌نام کن" else "اطلاعات حسابت را وارد کن", color = Neon, fontSize = 13.sp)
-                        OutlinedTextField(value = phone, onValueChange = { phone = it; error = "" }, modifier = Modifier.fillMaxWidth(), label = { Text("شماره موبایل (مثلاً 09123456789)") }, singleLine = true, colors = fieldColors)
-                        if (createAccount) {
-                            OutlinedTextField(value = firstName, onValueChange = { firstName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نام") }, singleLine = true, colors = fieldColors)
-                            OutlinedTextField(value = lastName, onValueChange = { lastName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نام خانوادگی") }, singleLine = true, colors = fieldColors)
-                            OutlinedTextField(value = nickname, onValueChange = { nickname = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نام مستعار") }, singleLine = true, colors = fieldColors)
-                            OutlinedTextField(value = birthDate, onValueChange = { birthDate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ تولد") }, singleLine = true, colors = fieldColors)
-                            OutlinedTextField(value = email, onValueChange = { email = it.trim() }, modifier = Modifier.fillMaxWidth(), label = { Text("ایمیل") }, singleLine = true, colors = fieldColors)
-                            OutlinedTextField(value = inviteCode, onValueChange = { inviteCode = it.uppercase().trim() }, modifier = Modifier.fillMaxWidth(), label = { Text("کد معرف (اختیاری)") }, singleLine = true, colors = fieldColors)
+                    listOf(true to "ثبت نام", false to "ورود به حساب").forEach { (register, label) ->
+                        Surface(
+                            onClick = { createAccount = register; error = "" },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(24.dp),
+                            color = if (createAccount == register) Purple else Color.Transparent,
+                            border = if (createAccount == register)
+                                androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.8f)) else null
+                        ) {
+                            Text(
+                                label, modifier = Modifier.padding(vertical = 12.dp),
+                                color = White, fontWeight = FontWeight.Bold,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
                         }
-                        OutlinedTextField(value = password, onValueChange = { password = it; error = "" }, modifier = Modifier.fillMaxWidth(), label = { Text("رمز عبور") }, singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), colors = fieldColors)
-                        if (createAccount) OutlinedTextField(value = confirmPassword, onValueChange = { confirmPassword = it; error = "" }, modifier = Modifier.fillMaxWidth(), label = { Text("تکرار رمز عبور") }, singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), colors = fieldColors)
-                        if (error.isNotBlank()) Text(error, color = Color(0xFFFF7777), fontSize = 13.sp)
+                    }
+                }
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(27.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xE8171022)),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Neon.copy(alpha = 0.45f))
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(17.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            if (createAccount) "ساخت حساب کاربری" else "خوش برگشتی!",
+                            color = White, fontSize = 21.sp, fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            if (createAccount) "مشخصاتت را وارد کن و وارد بازی شو" else "برای ادامه، اطلاعات حسابت را وارد کن",
+                            color = Neon, fontSize = 12.sp
+                        )
+                        if (createAccount) {
+                            Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                Surface(
+                                    modifier = Modifier.size(74.dp),
+                                    shape = RoundedCornerShape(50),
+                                    color = Color(0xFF302047),
+                                    border = androidx.compose.foundation.BorderStroke(2.dp, Neon)
+                                ) {
+                                    Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                        Text("👤", fontSize = 34.sp)
+                                    }
+                                }
+                            }
+                            OutlinedTextField(
+                                value = nickname, onValueChange = { nickname = it },
+                                modifier = Modifier.fillMaxWidth(), label = { Text("نام کاربری دلخواه") },
+                                leadingIcon = { Text("♟", color = Neon) },
+                                singleLine = true, shape = RoundedCornerShape(24.dp), colors = fieldColors
+                            )
+                            OutlinedTextField(
+                                value = phone, onValueChange = { phone = it; error = "" },
+                                modifier = Modifier.fillMaxWidth(), label = { Text("شماره موبایل") },
+                                leadingIcon = { Text("▣", color = Neon) },
+                                singleLine = true, shape = RoundedCornerShape(24.dp), colors = fieldColors
+                            )
+                            OutlinedTextField(
+                                value = firstName, onValueChange = { firstName = it },
+                                modifier = Modifier.fillMaxWidth(), label = { Text("نام") },
+                                singleLine = true, shape = RoundedCornerShape(24.dp), colors = fieldColors
+                            )
+                            OutlinedTextField(
+                                value = lastName, onValueChange = { lastName = it },
+                                modifier = Modifier.fillMaxWidth(), label = { Text("نام خانوادگی") },
+                                singleLine = true, shape = RoundedCornerShape(24.dp), colors = fieldColors
+                            )
+                            OutlinedTextField(
+                                value = birthDate, onValueChange = { birthDate = it },
+                                modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ تولد") },
+                                singleLine = true, shape = RoundedCornerShape(24.dp), colors = fieldColors
+                            )
+                            OutlinedTextField(
+                                value = email, onValueChange = { email = it.trim() },
+                                modifier = Modifier.fillMaxWidth(), label = { Text("ایمیل") },
+                                singleLine = true, shape = RoundedCornerShape(24.dp), colors = fieldColors
+                            )
+                            OutlinedTextField(
+                                value = inviteCode, onValueChange = { inviteCode = it.uppercase().trim() },
+                                modifier = Modifier.fillMaxWidth(), label = { Text("کد معرف (اختیاری)") },
+                                singleLine = true, shape = RoundedCornerShape(24.dp), colors = fieldColors
+                            )
+                        } else {
+                            OutlinedTextField(
+                                value = phone, onValueChange = { phone = it; error = "" },
+                                modifier = Modifier.fillMaxWidth(), label = { Text("شماره موبایل") },
+                                leadingIcon = { Text("▣", color = Neon) },
+                                singleLine = true, shape = RoundedCornerShape(24.dp), colors = fieldColors
+                            )
+                        }
+                        OutlinedTextField(
+                            value = password, onValueChange = { password = it; error = "" },
+                            modifier = Modifier.fillMaxWidth(), label = { Text("رمز عبور") },
+                            leadingIcon = { Text("♙", color = Neon) },
+                            singleLine = true,
+                            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                            shape = RoundedCornerShape(24.dp), colors = fieldColors
+                        )
+                        if (createAccount) {
+                            OutlinedTextField(
+                                value = confirmPassword, onValueChange = { confirmPassword = it; error = "" },
+                                modifier = Modifier.fillMaxWidth(), label = { Text("تکرار رمز عبور") },
+                                leadingIcon = { Text("♙", color = Neon) },
+                                singleLine = true,
+                                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                                shape = RoundedCornerShape(24.dp), colors = fieldColors
+                            )
+                        }
+                        if (error.isNotBlank()) Text(error, color = Color(0xFFFF8585), fontSize = 12.sp)
                         Button(
                             onClick = {
-                                if (createAccount && (firstName.isBlank() || lastName.isBlank() || nickname.isBlank() || birthDate.isBlank() || email.isBlank())) error = "تکمیل نام، نام خانوادگی، نام مستعار، تاریخ تولد و ایمیل الزامی است."
-                                else if (createAccount && !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) error = "ایمیل معتبر وارد کنید."
-                                else if (createAccount && password != confirmPassword) error = "تکرار رمز عبور یکسان نیست."
+                                if (createAccount && (firstName.isBlank() || lastName.isBlank() || nickname.isBlank() || birthDate.isBlank() || email.isBlank()))
+                                    error = "تکمیل نام، نام خانوادگی، نام کاربری، تاریخ تولد و ایمیل الزامی است."
+                                else if (createAccount && !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches())
+                                    error = "ایمیل معتبر وارد کنید."
+                                else if (createAccount && password != confirmPassword)
+                                    error = "تکرار رمز عبور یکسان نیست."
                                 else {
                                     busy = true; error = ""
                                     Thread {
@@ -544,7 +677,14 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                                             if (createAccount) {
                                                 val profilePrefs = context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE)
                                                 val generatedCode = "MF" + java.util.UUID.randomUUID().toString().replace("-", "").take(8).uppercase()
-                                                profilePrefs.edit().putString("firstName_" + result.phone, firstName.trim()).putString("lastName_" + result.phone, lastName.trim()).putString("nickname_" + result.phone, nickname.trim()).putString("birthDate_" + result.phone, birthDate.trim()).putString("email_" + result.phone, email.trim()).putString("inviteCode_" + result.phone, generatedCode).putString("usedInvite_" + result.phone, inviteCode.trim()).putInt("coins_" + result.phone, 0).apply()
+                                                profilePrefs.edit().putString("firstName_" + result.phone, firstName.trim())
+                                                    .putString("lastName_" + result.phone, lastName.trim())
+                                                    .putString("nickname_" + result.phone, nickname.trim())
+                                                    .putString("birthDate_" + result.phone, birthDate.trim())
+                                                    .putString("email_" + result.phone, email.trim())
+                                                    .putString("inviteCode_" + result.phone, generatedCode)
+                                                    .putString("usedInvite_" + result.phone, inviteCode.trim())
+                                                    .putInt("coins_" + result.phone, 0).apply()
                                                 try {
                                                     saveCloudProfile(result, firstName.trim(), lastName.trim(), nickname.trim(), birthDate.trim(), email.trim(), generatedCode)
                                                     if (inviteCode.isNotBlank()) redeemReferral(result, inviteCode.trim(), context)
@@ -552,27 +692,39 @@ fun AuthPage(accent: Color, onAuthenticate: (LoginSession) -> Unit) {
                                                     profilePrefs.edit().putString("cloudSyncError_" + result.phone, syncError.message ?: "خطای همگام‌سازی").apply()
                                                 }
                                             } else try { syncCloudProfileToLocal(result, context) } catch (_: Exception) { }
-                                            android.os.Handler(android.os.Looper.getMainLooper()).post { busy = false; onAuthenticate(result) }
+                                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                                busy = false; onAuthenticate(result)
+                                            }
                                         } catch (e: Exception) {
-                                            android.os.Handler(android.os.Looper.getMainLooper()).post { busy = false; error = e.message ?: "ارتباط برقرار نشد؛ دوباره تلاش کنید." }
+                                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                                busy = false; error = e.message ?: "ارتباط برقرار نشد؛ دوباره تلاش کنید."
+                                            }
                                         }
                                     }.start()
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth().height(54.dp), enabled = !busy,
-                            shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = accent)
+                            modifier = Modifier.fillMaxWidth().height(55.dp),
+                            enabled = !busy, shape = RoundedCornerShape(28.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Purple)
                         ) {
-                            if (busy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = White, strokeWidth = 2.dp)
-                            else Text(if (createAccount) "ورود به دنیای مافیا" else "ورود به حساب", fontWeight = FontWeight.Bold)
+                            if (busy) CircularProgressIndicator(modifier = Modifier.size(19.dp), color = White, strokeWidth = 2.dp)
+                            else Text(if (createAccount) "♟  ثبت نام و ورود" else "ورود به حساب", fontWeight = FontWeight.Bold)
                         }
-                        TextButton(onClick = { createAccount = !createAccount; error = "" }, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (createAccount) "قبلاً حساب دارم؛ ورود" else "حساب ندارم؛ ثبت‌نام", color = Neon)
+                        Text(
+                            if (createAccount) "با ثبت‌نام، قوانین بازی را می‌پذیرم" else "حساب کاربری نداری؟ ثبت‌نام کن",
+                            modifier = Modifier.fillMaxWidth(),
+                            color = White.copy(alpha = 0.65f), fontSize = 11.sp,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                        if (!createAccount) {
+                            TextButton(onClick = { createAccount = true; error = "" }, modifier = Modifier.fillMaxWidth()) {
+                                Text("ایجاد حساب جدید", color = Neon)
+                            }
                         }
                     }
                 }
-                Spacer(Modifier.height(12.dp))
-                Text("یک بازی گروهی با حال‌وهوای شب‌های شهر", color = White.copy(alpha = 0.58f), fontSize = 11.sp)
+                Spacer(Modifier.height(18.dp))
+                Text("MAFIA ONLINE  •  بازی در سایه‌ها", color = Neon.copy(alpha = 0.8f), fontSize = 11.sp)
             }
         }
     }
