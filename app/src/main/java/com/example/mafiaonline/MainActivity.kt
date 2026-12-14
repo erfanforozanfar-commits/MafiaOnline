@@ -1659,8 +1659,8 @@ fun ShopPage(session: LoginSession, context: android.content.Context) {
                 }
                 balance = result.optInt("coins", balance - product.priceCoins)
                 prefs.edit().putInt("coins_" + session.phone, balance).apply()
-                message = "خرید «${product.name}» با موفقیت انجام شد."
                 refreshStore()
+                message = "خرید «${product.name}» با موفقیت انجام شد."
             } catch (e: Exception) {
                 message = e.message ?: "خرید انجام نشد."
             }
