@@ -1460,13 +1460,18 @@ fun HomePage(settings: AppSettings, session: LoginSession, avatar: androidx.comp
     LaunchedEffect(session.uid) {
         val prefs = context.getSharedPreferences("mafia_profile", android.content.Context.MODE_PRIVATE)
         nickname = prefs.getString("nickname_" + session.phone, null)?.takeIf { it.isNotBlank() } ?: "بازیکن مافیا"
-        announcements = withContext(Dispatchers.IO) { try { fetchPublicAnnouncements() } catch (_: Exception) { emptyList() } }
-        coins = withContext(Dispatchers.IO) { try { fetchStoreBalance(session) } catch (_: Exception) { 0 } }
+        val dashboardData = withContext(Dispatchers.IO) {
+            val latest = try { fetchPublicAnnouncements() } catch (_: Exception) { emptyList() }
+            val balance = try { fetchStoreBalance(session) } catch (_: Exception) { 0 }
+            latest to balance
+        }
+        announcements = dashboardData.first
+        coins = dashboardData.second
     }
     @Composable
     fun sideButton(title: String, symbol: String, action: String, tint: Color = LobbyTeal) {
         Card(onClick = { onNavigate(action) }, modifier = Modifier.fillMaxWidth().height(69.dp),
-            shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE8101E2B)),
+            shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE8171412)),
             border = androidx.compose.foundation.BorderStroke(1.dp, tint.copy(alpha = 0.75f)),
             elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)) {
             Column(Modifier.fillMaxSize().padding(5.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
@@ -1494,24 +1499,6 @@ fun HomePage(settings: AppSettings, session: LoginSession, avatar: androidx.comp
             verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Row(Modifier.fillMaxWidth().height(72.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Card(onClick = { onNavigate("پروفایل") }, modifier = Modifier.weight(1.35f).fillMaxHeight(),
-                    shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE812202D)),
-                    border = androidx.compose.foundation.BorderStroke(1.2.dp, LobbyTeal.copy(alpha = 0.8f))) {
-                    Row(Modifier.fillMaxSize().padding(7.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.size(53.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                            .background(LobbyPanelAlt).border(2.dp, LobbyTeal, androidx.compose.foundation.shape.CircleShape),
-                            contentAlignment = androidx.compose.ui.Alignment.Center) {
-                            if (avatar != null) Image(bitmap = avatar, contentDescription = "تصویر پروفایل",
-                                modifier = Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.CircleShape), contentScale = ContentScale.Crop)
-                            else Text("♟", color = LobbyTeal, fontSize = 25.sp)
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(nickname, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1)
-                            Text("کاربر عادی  •  ★ " + session.phone.takeLast(4), color = LobbyTeal, fontSize = 10.sp, maxLines = 1)
-                        }
-                    }
-                }
                 Card(onClick = { onNavigate("فروشگاه") }, modifier = Modifier.weight(0.9f).fillMaxHeight(),
                     shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE812202D)),
                     border = androidx.compose.foundation.BorderStroke(1.2.dp, Color(0xFFB88C48))) {
@@ -1523,11 +1510,29 @@ fun HomePage(settings: AppSettings, session: LoginSession, avatar: androidx.comp
                             Text(coins.toString(), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black)
                         }
                     }
+                }                Card(onClick = { onNavigate("پروفایل") }, modifier = Modifier.weight(1.35f).fillMaxHeight(),
+                    shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE8171412)),
+                    border = androidx.compose.foundation.BorderStroke(1.2.dp, Color(0xFFD8B56A).copy(alpha = 0.85f))) {
+                    Row(Modifier.fillMaxSize().padding(7.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.size(53.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(LobbyPanelAlt).border(2.dp, LobbyTeal, androidx.compose.foundation.shape.CircleShape),
+                            contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            if (avatar != null) Image(bitmap = avatar, contentDescription = "تصویر پروفایل",
+                                modifier = Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.CircleShape), contentScale = ContentScale.Crop)
+                            else Text("♟", color = Color(0xFFE0B75D), fontSize = 25.sp)
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(nickname, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                            Text("کاربر عادی  •  ★ " + session.phone.takeLast(4), color = Color(0xFFE0B75D), fontSize = 10.sp, maxLines = 1)
+                        }
+                    }
                 }
+
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                ribbon("قوانین", "⚖", "قوانین", Color(0xFFE45B65))
-                ribbon("اعلان‌ها", "◉", "اعلان‌ها", Color(0xFF35B88B))
+                ribbon("اعلان‌ها", "◉", "اعلان‌ها", Color(0xFF397D55))
+                ribbon("قوانین", "⚖", "قوانین", Color(0xFFB52C32))
             }
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val leftRailWidth = if (maxWidth < 350.dp) 70.dp else 82.dp
@@ -1579,7 +1584,7 @@ fun HomePage(settings: AppSettings, session: LoginSession, avatar: androidx.comp
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text("♛", color = Color(0xFFFFD978), fontSize = 22.sp)
                         Text("شروع بازی", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                        Text("❯", color = LobbyTeal, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                        Text("❯", color = Color(0xFFFFD978), fontSize = 23.sp, fontWeight = FontWeight.Black)
                     }
                 }
             }
@@ -1587,10 +1592,10 @@ fun HomePage(settings: AppSettings, session: LoginSession, avatar: androidx.comp
                 listOf(Triple("پروفایل", "♟", "پروفایل"), Triple("اتاق‌ها", "♜", "بازی"), Triple("گفت‌وگو", "✉", "چت")).forEach { item ->
                     Card(onClick = { onNavigate(item.third) }, modifier = Modifier.weight(1f).height(76.dp),
                         shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = LobbyPanel),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, LobbyTeal.copy(alpha = 0.6f))) {
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD8B56A).copy(alpha = 0.65f))) {
                         Column(Modifier.fillMaxSize(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center) {
-                            Text(item.second, color = LobbyTeal, fontSize = 25.sp)
+                            Text(item.second, color = Color(0xFFE0B75D), fontSize = 25.sp)
                             Text(item.first, color = LobbySilver, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -1599,7 +1604,7 @@ fun HomePage(settings: AppSettings, session: LoginSession, avatar: androidx.comp
             if (announcements.isNotEmpty()) {
                 Card(onClick = { onNavigate("اعلان‌ها") }, modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = LobbyPanel), shape = RoundedCornerShape(14.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, LobbyTeal.copy(alpha = 0.35f))) {
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD8B56A).copy(alpha = 0.4f))) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("آخرین اعلان  •  " + announcements.first().title, color = LobbyTeal, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         Text(announcements.first().message, color = LobbySilver.copy(alpha = 0.78f), fontSize = 10.sp, maxLines = 2)
