@@ -2237,7 +2237,7 @@ private fun UserSettingsPage(session: LoginSession, onBack: () -> Unit) {
         Text("حریم خصوصی", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         PrivacySettingRow(
             title = "نمایش گالری برای دیگران",
-            description = "با خاموش‌کردن این گزینه، عکس‌های گالری فقط برای خودت قابل مشاهده‌اند.",
+            description = "ترجیح نمایش گالری ذخیره می‌شود؛ اعمال کامل محدودیت دسترسی گالری در مرحله بعد تکمیل خواهد شد.",
             checked = privacy.galleryPublic,
             enabled = !loading && !saving
         ) { update(privacy.copy(galleryPublic = it)) }
