@@ -67,24 +67,24 @@ async function loadSettings(){const snapshot=await getDoc(settingsRef);setFormVa
 async function loadAdminUsers(){
  const status=document.querySelector("#usersStatus"),body=document.querySelector("#usersTableBody"),q=document.querySelector("#userSearch").value.trim();
  if(!currentUser){status.textContent="ابتدا وارد حساب مدیر شوید.";return;}
- status.textContent="در حال دریافت کاربران...";body.innerHTML='<tr><td colspan="7">در حال بارگذاری...</td></tr>';
+ status.textContent="در حال دریافت کاربران...";body.innerHTML='<tr><td colspan="8">در حال بارگذاری...</td></tr>';
  try{
   const token=await currentUser.getIdToken(),url=new URL("https://mafia-online-ai.erfanforozanfar.workers.dev/admin/users");
   if(q)url.searchParams.set("q",q);
   const r=await fetch(url,{headers:{Authorization:"Bearer "+token}}),d=await r.json();
   if(!r.ok)throw new Error(d.error||"دریافت اطلاعات ناموفق بود.");
   body.replaceChildren();
-  if(!d.users.length)body.innerHTML='<tr><td colspan="7">کاربری پیدا نشد.</td></tr>';
+  if(!d.users.length)body.innerHTML='<tr><td colspan="8">کاربری پیدا نشد.</td></tr>';
   d.users.forEach(u=>{
    const tr=document.createElement("tr");
    const actionCell=document.createElement("td"),action=document.createElement("button");
    action.type="button";action.className="user-coin-btn";action.textContent="تغییر سکه";
    action.addEventListener("click",()=>adjustUserCoins(u));actionCell.appendChild(action);tr.appendChild(actionCell);
-   [(u.firstName+" "+u.lastName).trim()||"—",u.nickname||"—",u.phone||"—",String(u.coins),u.inviteCode||"—",u.uid].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});
+   [(u.firstName+" "+u.lastName).trim()||"—",u.username||"—",u.nickname||"—",u.phone||"—",String(u.coins),u.inviteCode||"—",u.uid].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});
    body.appendChild(tr);
   });
-  status.textContent="نمایش "+d.filtered+" کاربر از "+d.total+" حساب (حداکثر ۱۰۰ حساب نخست).";
- }catch(e){body.innerHTML='<tr><td colspan="7">دریافت کاربران ناموفق بود.</td></tr>';status.textContent="خطا: "+e.message;}
+  status.textContent="نمایش "+d.filtered+" کاربر از "+d.total+" حساب"+(d.hasMore?"؛ بیش از ۱۰٬۰۰۰ حساب وجود دارد.":".");
+ }catch(e){body.innerHTML='<tr><td colspan="8">دریافت کاربران ناموفق بود.</td></tr>';status.textContent="خطا: "+e.message;}
 }
 
 
