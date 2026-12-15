@@ -36,6 +36,7 @@
           <button class="nav-item active" data-page="overview">◈ نمای کلی</button>
           <button class="nav-item" data-page="design">✦ طراحی برنامه</button>
           <button class="nav-item" data-page="ui-studio">✧ استودیوی رابط کاربری</button>
+          <button class="nav-item" data-page="rive-studio">◇ مدیریت موتور Rive</button>
           <button class="nav-item" data-page="ai-design">✧ استودیوی هوش مصنوعی</button>
           <button class="nav-item" data-page="users">♙ کاربران</button>
           <button class="nav-item" data-page="rooms">♟ اتاق‌ها و بازی</button>
@@ -308,6 +309,34 @@
  <div class="page-heading"><div><p class="eyebrow">امنیت و نظارت</p><h2>گزارش تخلفات</h2><p class="muted">بررسی گزارش کاربران و ثبت نتیجه رسیدگی</p></div><button id="refreshReportsBtn" class="secondary" type="button">بروزرسانی گزارش‌ها</button></div>
  <div class="panel users-toolbar"><span id="reportsStatus" class="muted">برای دریافت گزارش‌ها، بروزرسانی را بزن.</span></div>
  <div class="panel table-panel"><div class="table-scroll"><table class="data-table"><thead><tr><th>زمان</th><th>دسته</th><th>گزارش‌دهنده</th><th>کاربر گزارش‌شده</th><th>شرح</th><th>وضعیت</th><th>رسیدگی</th></tr></thead><tbody id="reportsBody"><tr><td colspan="7">هنوز گزارشی دریافت نشده است.</td></tr></tbody></table></div></div>
+</section>
+          <section class="page" id="page-rive-studio">
+  <div class="page-heading"><div><p class="eyebrow">MOTION & INTERACTION</p><h2>مدیریت موتور Rive</h2><p class="muted">بارگذاری فایل Rive، پیش‌نمایش واقعی و آماده‌سازی تنظیمات انیمیشن</p></div><span class="live-tag">پیش‌نمایش فعال</span></div>
+  <div class="panel inner-panel">
+    <h3>بارگذاری فایل انیمیشن</h3>
+    <p class="muted">فایل .riv را از گوشی یا رایانه انتخاب کن. فایل در همین مرورگر پیش‌نمایش داده می‌شود و به سرور ارسال نمی‌شود.</p>
+    <label class="wide">انتخاب فایل Rive<input id="riveFileInput" type="file" accept=".riv,application/octet-stream"></label>
+    <p id="riveFileStatus" class="muted" aria-live="polite">هنوز فایلی انتخاب نشده است.</p>
+  </div>
+  <div class="panel inner-panel">
+    <div class="users-toolbar"><h3>پیش‌نمایش انیمیشن</h3><span id="riveRuntimeStatus" class="muted">در انتظار فایل</span></div>
+    <div class="rive-preview-stage"><canvas id="rivePreviewCanvas" aria-label="پیش‌نمایش انیمیشن Rive"></canvas></div>
+    <div class="actions">
+      <button id="rivePlayBtn" type="button" disabled>پخش</button>
+      <button id="rivePauseBtn" class="secondary" type="button" disabled>توقف</button>
+      <label>انیمیشن / حالت<select id="riveAnimationSelect" disabled><option value="">انتخاب پس از بارگذاری</option></select></label>
+    </div>
+  </div>
+  <div class="panel inner-panel">
+    <h3>تنظیم محل استفاده در برنامه</h3>
+    <form id="riveConfigForm" class="settings-grid">
+      <label>محل استفاده<select id="riveTarget"><option value="home">صفحه خانه</option><option value="profile">پروفایل</option><option value="store">فروشگاه</option><option value="rankings">رتبه‌بندی</option><option value="room">اتاق بازی</option><option value="messenger">پیام‌رسان</option></select></label>
+      <label>نام نمایشی انیمیشن<input id="riveDisplayName" maxlength="60" required placeholder="مثلاً نشان اصلی Mafia"></label>
+      <label class="toggle-row"><span><b>فعال بودن در تنظیمات پیشنهادی</b><small>این گزینه فقط در فایل تنظیمات خروجی ثبت می‌شود.</small></span><input id="riveEnabled" type="checkbox" checked></label>
+      <div class="wide actions"><button type="submit">ذخیره تنظیمات محلی</button><button type="button" class="secondary" id="riveExportBtn">خروجی گرفتن JSON</button><span id="riveConfigStatus" class="muted" aria-live="polite"></span></div>
+    </form>
+  </div>
+  <p class="footnote">محدودیت فعلی: پیش‌نمایش Rive در مرورگر واقعی است؛ اما ذخیره دائمی فایل، انتشار برای همه کاربران و اعمال خودکار در اپ هنوز به فضای ذخیره‌سازی و API سرور ایرانی نیاز دارد. تنظیمات محلی به‌تنهایی برنامه کاربران را تغییر نمی‌دهد.</p>
 </section>
           <section class="page" id="page-analytics"><div class="placeholder panel"><div class="placeholder-icon">▥</div><h2>آمار و گزارش‌ها</h2><p>نمایش کاربران فعال، تعداد بازی‌ها و گزارش عملکرد سامانه.</p><span class="status-pill">در انتظار جمع‌آوری داده‌ها</span></div></section>
         </div>
