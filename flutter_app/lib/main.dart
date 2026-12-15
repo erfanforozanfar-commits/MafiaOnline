@@ -254,14 +254,15 @@ class _ActionCard extends StatelessWidget {
                   children: [
                     Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 4),
-                    Text(subtitle,
-                        style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(color: Colors.white60, fontSize: 12),
+                    ),
                   ],
                 ),
               ),
               const Icon(Icons.chevron_left_rounded, color: Colors.white54),
             ],
-            ),
           ),
         ),
       ),
@@ -299,11 +300,15 @@ class _QuickTile extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 5),
             child: Column(
-            children: [
-              Icon(icon, color: const Color(0xFFC9A4FF), size: 25),
-              const SizedBox(height: 8),
-              Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-            ],
+              children: [
+                Icon(icon, color: const Color(0xFFC9A4FF), size: 25),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
           ),
         ),
       ),
