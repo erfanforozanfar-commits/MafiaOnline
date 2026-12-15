@@ -171,8 +171,9 @@ class _HomeScreenState extends State<HomeScreen> {
         indicatorColor: purple.withValues(alpha: .22),
         selectedIndex: _selectedTab,
         onDestinationSelected: (index) {
-          setState(() => _selectedTab = index);
-          if (index == 1) {
+          if (index == 0) {
+            setState(() => _selectedTab = 0);
+          } else if (index == 1) {
             Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => const MafiaRoomScreen(),
             ));
