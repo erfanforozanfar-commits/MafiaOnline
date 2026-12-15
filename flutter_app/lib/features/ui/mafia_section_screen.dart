@@ -177,6 +177,7 @@ class _MafiaSectionScreenState extends State<MafiaSectionScreen> {
               username: _username,
               bio: _bio,
               selectedBadge: DemoPlayerState.instance.selectedBadge,
+              selectedFrame: DemoPlayerState.instance.selectedFrame,
               onEdit: _editProfile,
             ),
             const SizedBox(height: 12),
@@ -229,12 +230,14 @@ class _EditableProfileSummary extends StatelessWidget {
     required this.username,
     required this.bio,
     required this.selectedBadge,
+    required this.selectedFrame,
     required this.onEdit,
   });
   final String displayName;
   final String username;
   final String bio;
   final String selectedBadge;
+  final String selectedFrame;
   final VoidCallback onEdit;
 
   @override
@@ -251,11 +254,22 @@ class _EditableProfileSummary extends StatelessWidget {
     ),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        const CircleAvatar(
-          radius: 34,
-          backgroundColor: _gold,
-          child: CircleAvatar(
-            radius: 30,
+        Container(
+          width: 72,
+          height: 72,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: selectedFrame == 'قاب طلایی'
+                  ? _gold
+                  : selectedFrame == 'قاب سلطنتی'
+                      ? _purple
+                      : Colors.white54,
+              width: 3,
+            ),
+          ),
+          child: const CircleAvatar(
             backgroundColor: Color(0xFF382451),
             child: Icon(Icons.person_rounded, size: 36, color: Colors.white),
           ),
