@@ -261,6 +261,7 @@ class _ActionCard extends StatelessWidget {
               ),
               const Icon(Icons.chevron_left_rounded, color: Colors.white54),
             ],
+            ),
           ),
         ),
       ),
@@ -287,8 +288,7 @@ class _QuickTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 5),
+        child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             gradient: const LinearGradient(
@@ -296,7 +296,9 @@ class _QuickTile extends StatelessWidget {
             ),
             border: Border.all(color: const Color(0xFF49345C)),
           ),
-          child: Column(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 5),
+            child: Column(
             children: [
               Icon(icon, color: const Color(0xFFC9A4FF), size: 25),
               const SizedBox(height: 8),
