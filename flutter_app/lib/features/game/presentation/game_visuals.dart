@@ -155,7 +155,7 @@ class MafiaAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final first = name.trim().isEmpty ? '؟' : name.trim().characters.first;
+    final first = name.trim().isEmpty ? '؟' : name.trim()[0];
     final color = _colors[index.abs() % _colors.length];
     return Stack(
       clipBehavior: Clip.none,
