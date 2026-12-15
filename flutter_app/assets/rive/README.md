@@ -1,29 +1,10 @@
-# Rive assets for Mafia Online
+# Rive assets
 
-Export the first home-screen animation from the Rive Editor as:
+The current Flutter app uses the `rive_animated_icon` package (`^2.1.1`) for its active Rive animations.
 
-- `mafia_home_hero.riv`
+- The package bundles its own `.riv` icon-set asset; no manual download or copy into this folder is required for the home, profile, friends, messenger, store, rankings, and settings icons.
+- The package is MIT-licensed. Its README lists the original Rive animation contributors; keep the dependency and its license/attribution notices intact.
+- Flutter still renders page layouts, text, lists, forms, and navigation. Rive supplies animated interactive icons, not a replacement for the app framework.
+- Custom branded full-page Rive scenes can be added here later as separate `.riv` files after they are authored and tested in Rive Editor.
 
-Place that file in this directory. The Flutter integration looks for
-`assets/rive/mafia_home_hero.riv` and uses the built-in Flutter fallback until
-the exported Rive file is available.
-
-Suggested artboard: `MafiaHomeHero`
-Suggested state machine: `HomeHero`
-
-Keep the artboard responsive and avoid embedding user-specific data in the
-animation. Dynamic account, coin, and notification values remain owned by
-Flutter and the app's data layer.
-
-
-## Section animations
-
-The Flutter section headers are wired to these individual Rive assets:
-
-- `profile.riv` — profile identity / avatar motion
-- `friends.riv` — connected people / invite motion
-- `messenger.riv` — message bubble / notification motion
-- `store.riv` — shop item / reward motion
-- `settings.riv` — settings / control motion
-
-Place each exported file in this directory. Each file should contain an artboard at index 0 and a default state machine. Until an asset exists, the app automatically displays the matching Flutter icon; the actual Rive artwork is not included by this code change.
+This folder is intentionally kept available for future original Mafia Online animations.
