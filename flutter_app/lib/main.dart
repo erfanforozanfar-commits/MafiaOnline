@@ -1,3 +1,4 @@
+import 'features/rooms/mafia_room_screen.dart';
 import 'package:flutter/material.dart';
 
 void main() {
@@ -146,14 +147,14 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: Icons.meeting_room_rounded,
               title: 'ورود به اتاق',
               subtitle: 'پیوستن به یک بازی آنلاین',
-              onTap: () => _showMessage('بخش ورود به اتاق در حال توسعه است.'),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MafiaRoomScreen())),
             ),
             const SizedBox(height: 10),
             _ActionCard(
               icon: Icons.add_circle_outline_rounded,
               title: 'ساخت اتاق خصوصی',
               subtitle: 'ساخت اتاق و دعوت از دوستان',
-              onTap: () => _showMessage('ساخت اتاق خصوصی به‌زودی فعال می‌شود.'),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MafiaRoomScreen())),
             ),
             const SizedBox(height: 20),
             const Text('دسترسی سریع',
