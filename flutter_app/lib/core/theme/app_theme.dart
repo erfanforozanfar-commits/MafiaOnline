@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
   static const background = Color(0xFF101116);
@@ -18,7 +19,8 @@ class AppTheme {
           surface: surface,
           onSurface: text,
         ),
-        fontFamily: 'Vazirmatn',
+        textTheme: GoogleFonts.vazirmatnTextTheme(ThemeData.dark().textTheme),
+        primaryTextTheme: GoogleFonts.vazirmatnTextTheme(ThemeData.dark().primaryTextTheme),
         appBarTheme: const AppBarTheme(
           backgroundColor: background,
           foregroundColor: text,
