@@ -34,7 +34,7 @@ class RoomController extends StateNotifier<List<GameRoom>> {
 
   GameRoom? roomByCode(String code) {
     for (final room in state) {
-      if (room.code == code.trim() && !room.isPrivate && room.phase == GamePhase.lobby) return room;
+      if (room.code == code.trim() && room.phase == GamePhase.lobby) return room;
     }
     return null;
   }
