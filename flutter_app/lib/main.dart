@@ -1,5 +1,6 @@
 import 'features/rooms/mafia_room_screen.dart';
 import 'features/ui/rive_home_hero.dart';
+import 'features/ui/mafia_section_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:rive/rive.dart' as rive;
 
@@ -140,7 +141,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: _QuickTile(
                     icon: Icons.people_alt_rounded,
                     label: 'دوستان',
-                    onTap: () => _showMessage('بخش دوستان در حال توسعه است.'),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MafiaSectionScreen(section: MafiaSection.friends))),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -148,7 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: _QuickTile(
                     icon: Icons.storefront_rounded,
                     label: 'فروشگاه',
-                    onTap: () => _showMessage('فروشگاه در حال توسعه است.'),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MafiaSectionScreen(section: MafiaSection.store))),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -156,7 +157,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: _QuickTile(
                     icon: Icons.emoji_events_rounded,
                     label: 'رتبه‌بندی',
-                    onTap: () => _showMessage('رتبه‌بندی در حال توسعه است.'),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MafiaSectionScreen(section: MafiaSection.rankings))),
                   ),
                 ),
               ],
@@ -170,13 +171,18 @@ class _HomeScreenState extends State<HomeScreen> {
         selectedIndex: _selectedTab,
         onDestinationSelected: (index) {
           setState(() => _selectedTab = index);
-          if (index != 0) {
-            _showMessage(const [
-              'خانه',
-              'بازی‌ها در حال توسعه است.',
-              'رتبه‌بندی در حال توسعه است.',
-              'پروفایل در حال توسعه است.',
-            ][index]);
+          if (index == 1) {
+            Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const MafiaRoomScreen(),
+            ));
+          } else if (index == 2) {
+            Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const MafiaSectionScreen(section: MafiaSection.rankings),
+            ));
+          } else if (index == 3) {
+            Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const MafiaSectionScreen(section: MafiaSection.profile),
+            ));
           }
         },
         destinations: const [
