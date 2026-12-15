@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:image_picker/image_picker.dart';
 import '../demo/demo_player_state.dart';
 import 'package:flutter/material.dart';
 import '../store/mafia_store_content.dart';
@@ -22,6 +25,12 @@ class _MafiaSectionScreenState extends State<MafiaSectionScreen> {
   String _displayName = DemoPlayerState.instance.displayName;
   String _username = DemoPlayerState.instance.username;
   String _bio = DemoPlayerState.instance.bio;
+  String? _avatarPath;
+
+  Future<void> _pickAvatar() async {
+    final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 1024);
+    if (image != null && mounted) setState(() => _avatarPath = image.path);
+  }
 
   @override
   void initState() {
@@ -155,55 +164,36 @@ class _MafiaSectionScreenState extends State<MafiaSectionScreen> {
           title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
         body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            children: [
-              _SectionBanner(title: title, subtitle: subtitle, riveIcon: riveIcon),
-              const SizedBox(height: 18),
-              ..._content(),
-              const SizedBox(height: 12),
-              const _PrototypeNote(),
-            ],
-          ),
+          child: widget.section == MafiaSection.profile
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                  child: _CompactProfile(
+                    displayName: _displayName,
+                    username: _username,
+                    bio: _bio,
+                    avatarPath: _avatarPath,
+                    referralCode: DemoPlayerState.instance.referralCode,
+                    onEdit: _editProfile,
+                    onPickAvatar: _pickAvatar,
+                  ),
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  children: [
+                    _SectionBanner(title: title, subtitle: subtitle, riveIcon: riveIcon),
+                    const SizedBox(height: 18),
+                    ..._content(),
+                    const SizedBox(height: 12),
+                    const _PrototypeNote(),
+                  ],
+                ),
         ),
       ),
     );
   }
 
   List<Widget> _content() => switch (widget.section) {
-        MafiaSection.profile => [
-            _EditableProfileSummary(
-              displayName: _displayName,
-              username: _username,
-              bio: _bio,
-              selectedBadge: DemoPlayerState.instance.selectedBadge,
-              selectedFrame: DemoPlayerState.instance.selectedFrame,
-              onEdit: _editProfile,
-            ),
-            const SizedBox(height: 12),
-            const _ProfileProgress(),
-            const SizedBox(height: 12),
-            _MetricGrid(items: [
-              ('بازی‌ها', '${DemoPlayerState.instance.totalGames}', Icons.sports_esports_rounded),
-              ('پیروزی‌ها', '${DemoPlayerState.instance.totalWins}', Icons.workspace_premium_rounded),
-              ('امتیاز', '${DemoPlayerState.instance.totalPoints}', Icons.stars_rounded),
-              ('سطح', '۱', Icons.trending_up_rounded),
-            ]),
-            const SizedBox(height: 16),
-            const _SectionHeading(title: 'دستاوردها', subtitle: 'نشان‌های قابل دریافت در بازی'),
-            const SizedBox(height: 10),
-            const _AchievementStrip(),
-            const SizedBox(height: 16),
-            const _SectionHeading(title: 'مدیریت حساب', subtitle: 'امکانات تکمیلی در نسخه‌های بعدی'),
-            const SizedBox(height: 10),
-            const _SectionHeading(title: 'تاریخچه بازی‌ها', subtitle: 'سوابق نمونه برای آزمایش نمایش نتایج'),
-            const SizedBox(height: 10),
-            _HistoryPanel(records: DemoPlayerState.instance.gameHistory),
-            const SizedBox(height: 16),
-            const _SectionHeading(title: 'قاب و نشان پروفایل', subtitle: 'انتخاب از آیتم‌های آزمایشی خریداری‌شده'),
-            const SizedBox(height: 10),
-            const _ProfileCosmeticsPanel(),
-          ],
+        MafiaSection.profile => [],
         MafiaSection.friends => [
             const _SearchField(hint: 'جست‌وجوی بازیکن یا شناسه...'),
             const SizedBox(height: 12),
@@ -224,186 +214,126 @@ class _MafiaSectionScreenState extends State<MafiaSectionScreen> {
       };
 }
 
-class _EditableProfileSummary extends StatelessWidget {
-  const _EditableProfileSummary({
-    required this.displayName,
-    required this.username,
-    required this.bio,
-    required this.selectedBadge,
-    required this.selectedFrame,
-    required this.onEdit,
+class _CompactProfile extends StatelessWidget {
+  const _CompactProfile({
+    required this.displayName, required this.username, required this.bio,
+    required this.avatarPath, required this.referralCode,
+    required this.onEdit, required this.onPickAvatar,
   });
-  final String displayName;
-  final String username;
-  final String bio;
-  final String selectedBadge;
-  final String selectedFrame;
-  final VoidCallback onEdit;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(23),
-      gradient: const LinearGradient(
-        begin: Alignment.topRight,
-        end: Alignment.bottomLeft,
-        colors: [Color(0xFF4A2774), Color(0xFF241632), Color(0xFF171220)],
-      ),
-      border: Border.all(color: _gold.withValues(alpha: .32)),
-    ),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        Container(
-          width: 72,
-          height: 72,
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: selectedFrame == 'قاب طلایی'
-                  ? _gold
-                  : selectedFrame == 'قاب سلطنتی'
-                      ? _purple
-                      : Colors.white54,
-              width: 3,
-            ),
-          ),
-          child: const CircleAvatar(
-            backgroundColor: Color(0xFF382451),
-            child: Icon(Icons.person_rounded, size: 36, color: Colors.white),
-          ),
-        ),
-        const SizedBox(width: 13),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(displayName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 4),
-          Text('@$username', style: const TextStyle(color: Colors.white70, fontSize: 11)),
-          const SizedBox(height: 5),
-          Text('نشان: $selectedBadge', style: const TextStyle(color: _gold, fontSize: 10, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 5),
-          Text(bio.isEmpty ? 'بدون توضیحات' : bio,
-            maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Colors.white60, fontSize: 10)),
-        ])),
-      ]),
-      const SizedBox(height: 15),
-      SizedBox(
-        width: double.infinity,
-        child: OutlinedButton.icon(
-          onPressed: onEdit,
-          icon: const Icon(Icons.edit_rounded, size: 17),
-          label: const Text('ویرایش اطلاعات پروفایل'),
-        ),
-      ),
-      const Text('حالت آزمایشی: تغییرات هنوز روی سرور ذخیره نمی‌شوند.',
-        style: TextStyle(color: _gold, fontSize: 10)),
-    ]),
-  );
-}
-
-
-class _HistoryPanel extends StatelessWidget {
-  const _HistoryPanel({required this.records});
-  final List<DemoGameRecord> records;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: records.map((record) => Container(
-      margin: const EdgeInsets.only(bottom: 9),
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: _panel,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: const Color(0xFF49345C)),
-      ),
-      child: Row(children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: _purple.withValues(alpha: .16),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Icon(Icons.history_rounded, color: _gold),
-        ),
-        const SizedBox(width: 10),
-        Expanded(child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(record.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-            const SizedBox(height: 4),
-            Text('${record.date} • نقش: ${record.role}',
-              style: const TextStyle(color: Colors.white54, fontSize: 10)),
-            const SizedBox(height: 3),
-            Text(record.result, style: const TextStyle(color: Colors.white70, fontSize: 10)),
-          ],
-        )),
-        Text('+ ${record.points}',
-          style: const TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: 11)),
-      ]),
-    )).toList(),
-  );
-}
-
-class _ProfileCosmeticsPanel extends StatelessWidget {
-  const _ProfileCosmeticsPanel();
-
-  static const frames = <(String, String)>[
-    ('frame_classic', 'قاب کلاسیک'),
-    ('frame_gold', 'قاب طلایی'),
-    ('frame_purple', 'قاب سلطنتی'),
-  ];
-  static const badges = <(String, String)>[
-    ('badge_newcomer', 'تازه‌وارد'),
-    ('badge_veteran', 'کهنه‌کار'),
-    ('badge_detective', 'کارآگاه'),
-  ];
+  final String displayName, username, bio, referralCode;
+  final String? avatarPath;
+  final VoidCallback onEdit, onPickAvatar;
 
   @override
   Widget build(BuildContext context) {
     final player = DemoPlayerState.instance;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: _panel,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: const Color(0xFF49345C)),
-      ),
-      child: AnimatedBuilder(
-        animation: player,
-        builder: (context, _) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('قاب‌های من', style: TextStyle(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
-            Wrap(spacing: 7, runSpacing: 7, children: frames.where((item) => player.ownedItems.contains(item.$1)).map((item) =>
-              ChoiceChip(
-                label: Text(item.$2),
-                selected: player.selectedFrame == item.$2,
-                onSelected: (_) => player.equipFrame(item.$1, item.$2),
-                selectedColor: _purple.withValues(alpha: .3),
-                side: BorderSide(color: player.selectedFrame == item.$2 ? _gold : const Color(0xFF49345C)),
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Stack(clipBehavior: Clip.none, children: [
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: _gold, width: 3),
+              boxShadow: [BoxShadow(color: _purple.withValues(alpha: .28), blurRadius: 22)],
+            ),
+            child: CircleAvatar(
+              radius: 54,
+              backgroundColor: const Color(0xFF382451),
+              backgroundImage: avatarPath == null ? null : FileImage(File(avatarPath!)),
+              child: avatarPath == null ? const Icon(Icons.person_rounded, size: 52, color: Colors.white70) : null,
+            ),
+          ),
+          Positioned(
+            bottom: 0, right: 0,
+            child: Material(
+              color: _purple,
+              shape: const CircleBorder(side: BorderSide(color: _bg, width: 3)),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onPickAvatar,
+                child: const Padding(
+                  padding: EdgeInsets.all(10),
+                  child: Icon(Icons.edit_rounded, size: 18, color: Colors.white),
+                ),
               ),
-            ).toList()),
-            const SizedBox(height: 15),
-            const Text('نشان‌های من', style: TextStyle(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
-            Wrap(spacing: 7, runSpacing: 7, children: badges.where((item) => player.ownedItems.contains(item.$1)).map((item) =>
-              ChoiceChip(
-                label: Text(item.$2),
-                selected: player.selectedBadge == item.$2,
-                onSelected: (_) => player.equipBadge(item.$1, item.$2),
-                selectedColor: _purple.withValues(alpha: .3),
-                side: BorderSide(color: player.selectedBadge == item.$2 ? _gold : const Color(0xFF49345C)),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 14),
+        Text(displayName, textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text('@$username', style: const TextStyle(color: Colors.white54, fontSize: 11)),
+        const SizedBox(height: 22),
+        Material(
+          color: _panel, borderRadius: BorderRadius.circular(15),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(15), onTap: onEdit,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: const Color(0xFF49345C)),
               ),
-            ).toList()),
-            const SizedBox(height: 9),
-            const Text('برای آزمایش، قاب و نشان‌های جدید را از فروشگاه تهیه کن.',
-              style: TextStyle(color: Colors.white54, fontSize: 10)),
-          ],
+              child: Row(children: [
+                const Icon(Icons.badge_outlined, color: _gold, size: 21),
+                const SizedBox(width: 11),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('مشخصات کاربر', style: TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 3),
+                  Text(bio.isEmpty ? 'برای ویرایش لمس کن' : bio, maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                ])),
+                const Icon(Icons.edit_rounded, color: _purple, size: 19),
+              ]),
+            ),
+          ),
         ),
-      ),
+        const SizedBox(height: 13),
+        AnimatedBuilder(
+          animation: player,
+          builder: (context, _) => Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFF3D245C), Color(0xFF21172E)],
+                begin: Alignment.topRight, end: Alignment.bottomLeft),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: _gold.withValues(alpha: .45)),
+            ),
+            child: Row(children: [
+              const Icon(Icons.account_balance_wallet_rounded, color: _gold, size: 25),
+              const SizedBox(width: 12),
+              const Expanded(child: Text('کیف پول کاربر', style: TextStyle(fontWeight: FontWeight.w800))),
+              Text('${player.coins} سکه',
+                style: const TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: 16)),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 13),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: _panel, borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: const Color(0xFF49345C)),
+          ),
+          child: Row(children: [
+            const Icon(Icons.card_giftcard_rounded, color: _purple, size: 22),
+            const SizedBox(width: 11),
+            const Expanded(child: Text('کد معرف', style: TextStyle(fontWeight: FontWeight.w800))),
+            SelectableText(referralCode,
+              style: const TextStyle(color: _gold, fontWeight: FontWeight.w900, letterSpacing: 1)),
+          ]),
+        ),
+        const SizedBox(height: 15),
+        const Text('نسخه آزمایشی • اطلاعات هنوز روی سرور ذخیره نمی‌شود',
+          textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 10)),
+      ],
     );
   }
 }
@@ -538,74 +468,6 @@ class _SectionBanner extends StatelessWidget {
   }
 }
 
-
-class _ProfileProgress extends StatelessWidget {
-  const _ProfileProgress();
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF38264F))),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Row(children: [
-        Expanded(child: Text('پیشرفت سطح', style: TextStyle(fontWeight: FontWeight.w800))),
-        Text('۰ / ۱۰۰ XP', style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w700)),
-      ]),
-      const SizedBox(height: 11),
-      ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: const LinearProgressIndicator(value: .04, minHeight: 8, backgroundColor: Color(0xFF30223E), valueColor: AlwaysStoppedAnimation<Color>(_purple)),
-      ),
-      const SizedBox(height: 8),
-      const Text('با شرکت در بازی‌ها تجربه کسب کن و سطح خودت را بالا ببر.', style: TextStyle(color: Colors.white54, fontSize: 10)),
-    ]),
-  );
-}
-
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({required this.title, required this.subtitle});
-  final String title;
-  final String subtitle;
-  @override
-  Widget build(BuildContext context) => Row(children: [
-    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-      const SizedBox(height: 3),
-      Text(subtitle, style: const TextStyle(color: Colors.white54, fontSize: 10)),
-    ])),
-    const Icon(Icons.auto_awesome, color: _gold, size: 17),
-  ]);
-}
-
-class _AchievementStrip extends StatelessWidget {
-  const _AchievementStrip();
-  @override
-  Widget build(BuildContext context) => const Row(children: [
-    Expanded(child: _AchievementBadge(icon: Icons.waving_hand_rounded, title: 'خوش‌آمد', detail: 'شروع مسیر')),
-    SizedBox(width: 8),
-    Expanded(child: _AchievementBadge(icon: Icons.groups_rounded, title: 'هم‌تیمی', detail: 'بازی گروهی')),
-    SizedBox(width: 8),
-    Expanded(child: _AchievementBadge(icon: Icons.visibility_rounded, title: 'ناظر', detail: 'تماشای بازی')),
-  ]);
-}
-
-class _AchievementBadge extends StatelessWidget {
-  const _AchievementBadge({required this.icon, required this.title, required this.detail});
-  final IconData icon;
-  final String title;
-  final String detail;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 5),
-    decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFF453052))),
-    child: Column(children: [
-      Icon(icon, color: _gold, size: 24),
-      const SizedBox(height: 7),
-      Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 10)),
-      const SizedBox(height: 3),
-      Text(detail, style: const TextStyle(color: Colors.white54, fontSize: 9)),
-    ]),
-  );
-}
 
 class _MetricGrid extends StatelessWidget {
   const _MetricGrid({required this.items});
