@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:rive_animated_icon/rive_animated_icon.dart' as animated;
 
-/// Rive-powered home hero. Until the .riv design is exported from the Rive
-/// editor and added to assets/rive, a matching Flutter fallback is displayed.
-class RiveHomeHero extends StatefulWidget {
+/// Home hero with an interactive Rive icon from the bundled icon library.
+class RiveHomeHero extends StatelessWidget {
   const RiveHomeHero({super.key});
 
-  static const assetPath = 'assets/rive/mafia_home_hero.riv';
-
   @override
-  State<RiveHomeHero> createState() => _RiveHomeHeroState();
+  Widget build(BuildContext context) => const _FallbackHomeHero();
 }
 
 
