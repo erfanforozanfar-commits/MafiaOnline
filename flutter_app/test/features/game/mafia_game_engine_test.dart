@@ -25,6 +25,7 @@ void main() {
       title: 'اتاق آزمایشی',
       hostId: 'host',
       hostName: 'میزبان',
+      code: '123456',
     );
     for (var i = 1; i <= 3; i++) {
       room = engine.joinRoom(
