@@ -79,7 +79,7 @@ class LobbyScreen extends ConsumerWidget {
         const SizedBox(height: 7),
         Text(player.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
-        Text(player.isHost ? 'میزبان' : phase == GamePhase.lobby ? (player.isReady ? 'آماده' : 'در انتظار') : _roleName(player.role),
+        Text(player.isHost ? 'میزبان' : phase == GamePhase.lobby ? (player.isReady ? 'آماده' : 'در انتظار') : (player.isAlive ? 'در بازی' : 'حذف‌شده'),
           maxLines: 1, overflow: TextOverflow.ellipsis,
           style: TextStyle(fontSize: 9, color: player.isReady || player.isHost ? AppTheme.accent : AppTheme.muted)),
       ]),
