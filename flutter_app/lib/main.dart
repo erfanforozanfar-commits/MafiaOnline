@@ -84,7 +84,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFFFFD166), width: 2),
+                    border: Border.all(
+                      color: player.selectedFrame == 'قاب طلایی'
+                          ? const Color(0xFFFFD166)
+                          : player.selectedFrame == 'قاب سلطنتی'
+                              ? const Color(0xFF9B5CFF)
+                              : Colors.white54,
+                      width: 2,
+                    ),
                   ),
                   child: const CircleAvatar(
                     radius: 16,
