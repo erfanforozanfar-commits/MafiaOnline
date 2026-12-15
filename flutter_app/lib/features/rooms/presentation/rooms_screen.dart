@@ -80,7 +80,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
       isPrivate: settings['isPrivate']! as bool,
       scenario: settings['scenario']! as String,
     );
-    if (mounted) context.push('/rooms/\${room.id}');
+    if (mounted) context.push('/rooms/${room.id}');
   }
 
   Future<void> _joinByCode() async {
@@ -111,7 +111,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
     if (values == null || !mounted) return;
     try {
       final room = ref.read(roomControllerProvider.notifier).joinByCode(values[0], values[1]);
-      if (mounted) context.push('/rooms/\${room.id}');
+      if (mounted) context.push('/rooms/${room.id}');
     } on GameRuleException catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
     }
