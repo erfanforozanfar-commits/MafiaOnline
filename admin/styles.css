@@ -95,3 +95,11 @@
 .nav-item[hidden]{display:none!important}
 @media(max-width:850px){.admin-layout{grid-template-columns:minmax(0,1fr)}.sidebar{display:none;position:static;grid-template-columns:repeat(2,minmax(0,1fr));max-height:55vh;overflow:auto}.admin-layout.sidebar-open .sidebar{display:grid}.sidebar-toggle{display:block}.workspace-toolbar{top:4px}.quick-launch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.shell{width:96%;margin:12px auto}.workspace-toolbar{gap:7px;padding:9px}.workspace-current{min-width:72px}.workspace-current strong{font-size:12px}.panel-search-label{font-size:10px}.panel-search-label input{padding:9px;font-size:12px}.clear-search{font-size:11px;padding:9px}.quick-launch{padding:11px}.quick-launch>span{font-size:12px}.quick-launch>small{line-height:1.6}.quick-launch-grid{gap:7px}.stats-grid{grid-template-columns:1fr}}
+
+
+/* Rive studio */
+.rive-preview-stage{min-height:260px;max-height:420px;display:grid;place-items:center;overflow:hidden;border:1px solid #49345e;border-radius:16px;background:radial-gradient(ellipse at center,#241533,#09070d 72%);padding:12px;margin:12px 0}
+#rivePreviewCanvas{display:block;width:100%;height:300px;max-width:620px}
+#page-rive-studio .actions{align-items:end;gap:10px;flex-wrap:wrap}
+#page-rive-studio .actions label{min-width:180px;flex:1}
+#riveFileInput{display:block;margin-top:8px;width:100%}
