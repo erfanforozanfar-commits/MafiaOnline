@@ -55,9 +55,9 @@ alter table public.game_private_roles enable row level security;
 
 create or replace function public.is_game_room_member(p_room_id uuid)
 returns boolean language sql stable security definer set search_path = public
-as $
+as $func$
   select exists(select 1 from public.game_room_players p where p.room_id=p_room_id and p.user_id=auth.uid())
-$;
+$func$;
 revoke all on function public.is_game_room_member(uuid) from public;
 grant execute on function public.is_game_room_member(uuid) to authenticated;
 
@@ -134,19 +134,29 @@ end $$;
 
 create or replace function public.start_game_room(p_room_id uuid)
 returns void language plpgsql security definer set search_path = public
-as $$
-declare v_room public.game_rooms%rowtype; v_count integer;
+as $body$
+declare v_room public.game_rooms%rowtype;
 begin
   select * into v_room from public.game_rooms where id=p_room_id for update;
   if not found or v_room.host_user_id <> auth.uid() then raise exception 'فقط میزبان می‌تواند بازی را شروع کند'; end if;
-  select count(*) into v_count from public.game_room_players where room_id=p_room_id;
-  if v_count < 4 then raise exception 'برای شروع حداقل ۴ بازیکن لازم است'; end if;
+  if (select count(*) from public.game_room_players where room_id=p_room_id) < 4 then raise exception 'برای شروع حداقل ۴ بازیکن لازم است'; end if;
   if exists(select 1 from public.game_room_players where room_id=p_room_id and not is_ready) then raise exception 'همه بازیکنان باید آماده باشند'; end if;
-  -- Role assignment is intentionally not exposed in this initial migration.
   update public.game_rooms set phase='night', round_number=1, updated_at=now() where id=p_room_id and phase='lobby';
   if not found then raise exception 'بازی قبلاً شروع شده است'; end if;
-end $$;
-
+  insert into public.game_private_roles(room_id,user_id,role)
+  with roster as (
+    select user_id, row_number() over(order by random()) as rn, count(*) over() as total
+    from public.game_room_players where room_id=p_room_id
+  )
+  select p_room_id, user_id,
+    case
+      when rn <= greatest(1, floor(total::numeric / 4)::integer) then 'mafia'
+      when rn = greatest(1, floor(total::numeric / 4)::integer) + 1 then 'detective'
+      when total >= 6 and rn = greatest(1, floor(total::numeric / 4)::integer) + 2 then 'doctor'
+      else 'citizen'
+    end
+  from roster;
+end $body$;
 create or replace function public.advance_game_phase(p_room_id uuid, p_phase text)
 returns void language plpgsql security definer set search_path = public
 as $$
