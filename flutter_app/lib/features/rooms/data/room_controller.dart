@@ -20,12 +20,14 @@ class RoomController extends StateNotifier<List<GameRoom>> {
     return null;
   }
 
-  GameRoom createRoom(String title) {
+  GameRoom createRoom(String title, {int maxPlayers = 12, bool isPrivate = false}) {
     final room = _engine.createRoom(
       roomId: DateTime.now().microsecondsSinceEpoch.toString(),
       title: title,
       hostId: 'local-host',
       hostName: 'بازیکن',
+      maxPlayers: maxPlayers,
+      isPrivate: isPrivate,
     );
     state = [room, ...state];
     return room;
@@ -46,6 +48,15 @@ class RoomController extends StateNotifier<List<GameRoom>> {
       playerId: id,
       playerName: playerName,
     ));
+  }
+
+  void removePlayer(String roomId, String requesterId, String playerId) {
+    final room = roomById(roomId);
+    if (room == null) throw const GameRuleException('اتاق پیدا نشد.');
+    if (requesterId != room.hostId) throw const GameRuleException('فقط میزبان می‌تواند بازیکن را حذف کند.');
+    if (playerId == room.hostId) throw const GameRuleException('میزبان را نمی‌توان حذف کرد.');
+    if (room.phase != GamePhase.lobby) throw const GameRuleException('بعد از شروع بازی امکان حذف بازیکن نیست.');
+    _replace(room.copyWith(players: room.players.where((p) => p.id != playerId).toList()));
   }
 
   void setReady(String roomId, String playerId, bool ready) {
