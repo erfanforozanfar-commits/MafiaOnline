@@ -8,6 +8,7 @@ import '../features/rooms/presentation/rooms_screen.dart';
 import '../features/rooms/presentation/lobby_screen.dart';
 import '../features/social/presentation/social_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
+import '../features/game/presentation/extended_game_screens.dart';
 
 final _router = GoRouter(
   initialLocation: '/',
@@ -22,6 +23,11 @@ final _router = GoRouter(
     ),
     GoRoute(path: '/social', builder: (context, state) => const SocialScreen()),
     GoRoute(path: '/profile', builder: (context, state) => const ProfileScreen()),
+    GoRoute(path: '/store', builder: (context, state) => const StoreScreen()),
+    GoRoute(path: '/wallet', builder: (context, state) => const WalletScreen()),
+    GoRoute(path: '/messages', builder: (context, state) => const MessagesScreen()),
+    GoRoute(path: '/roles', builder: (context, state) => const RoleSelectionScreen()),
+    GoRoute(path: '/match', builder: (context, state) => const MatchScreen()),
   ],
 );
 
