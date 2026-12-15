@@ -313,9 +313,18 @@ class _MetricGrid extends StatelessWidget {
     childAspectRatio: 2.45,
     children: items.map((item) => Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFF30223E))),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(colors: [Color(0xFF21182D), Color(0xFF15101D)]),
+        border: Border.all(color: const Color(0xFF49345C)),
+        boxShadow: [BoxShadow(color: _purple.withValues(alpha: .06), blurRadius: 14, offset: const Offset(0, 5))],
+      ),
       child: Row(children: [
-        Icon(item.$3, color: const Color(0xFFD4B1F4), size: 21),
+        Container(
+          width: 35, height: 35,
+          decoration: BoxDecoration(color: _purple.withValues(alpha: .15), borderRadius: BorderRadius.circular(11)),
+          child: Icon(item.$3, color: const Color(0xFFD4B1F4), size: 21),
+        ),
         const SizedBox(width: 9),
         Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(item.$1, style: const TextStyle(color: Colors.white54, fontSize: 10)),
@@ -335,9 +344,18 @@ class _ActionRow extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 9),
     padding: const EdgeInsets.all(15),
-    decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFF30223E))),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(17),
+      gradient: const LinearGradient(colors: [Color(0xFF21182D), Color(0xFF15101D)]),
+      border: Border.all(color: const Color(0xFF49345C)),
+      boxShadow: [BoxShadow(color: _purple.withValues(alpha: .05), blurRadius: 12, offset: const Offset(0, 4))],
+    ),
     child: Row(children: [
-      Icon(icon, color: const Color(0xFFD4B1F4)),
+      Container(
+        width: 40, height: 40,
+        decoration: BoxDecoration(color: _purple.withValues(alpha: .15), borderRadius: BorderRadius.circular(12)),
+        child: Icon(icon, color: const Color(0xFFD4B1F4)),
+      ),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -374,7 +392,11 @@ class _EmptyPanel extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 27),
     margin: const EdgeInsets.only(bottom: 12),
-    decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF30223E))),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(20),
+      gradient: const LinearGradient(colors: [Color(0xFF21182D), Color(0xFF15101D)]),
+      border: Border.all(color: const Color(0xFF49345C)),
+    ),
     child: Column(children: [
       Icon(icon, color: const Color(0xFFD4B1F4), size: 34),
       const SizedBox(height: 12),
