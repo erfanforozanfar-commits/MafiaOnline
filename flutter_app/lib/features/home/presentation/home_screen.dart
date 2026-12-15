@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/mafia_bottom_navigation.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -56,19 +57,7 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: 0,
-        onDestinationSelected: (index) {
-          const paths = ['/', '/rooms', '/social', '/profile'];
-          context.go(paths[index]);
-        },
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_rounded), label: 'خانه'),
-          NavigationDestination(icon: Icon(Icons.groups_rounded), label: 'بازی'),
-          NavigationDestination(icon: Icon(Icons.people_alt_outlined), label: 'دوستان'),
-          NavigationDestination(icon: Icon(Icons.person_outline_rounded), label: 'پروفایل'),
-        ],
-      ),
+      bottomNavigationBar: const MafiaBottomNavigation(currentIndex: 0),
     );
   }
 }
