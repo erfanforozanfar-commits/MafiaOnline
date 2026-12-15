@@ -61,6 +61,17 @@ class OnlineRoomService {
         .eq('user_id', currentUserId);
   }
 
+  Future<String> startMatch(String roomId) async {
+    final result = await _client.rpc(
+      'start_match',
+      params: {'p_room_id': roomId},
+    );
+    if (result == null) {
+      throw StateError('سرور شناسه مسابقه را برنگرداند.');
+    }
+    return result.toString();
+  }
+
   Future<List<Map<String, dynamic>>> loadPublicRooms() async {
     final rows = await _client
         .from('game_rooms')
