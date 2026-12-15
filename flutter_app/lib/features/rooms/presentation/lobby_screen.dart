@@ -79,7 +79,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
       final matchId = await _service!.startMatch(widget.roomId);
       if (!mounted) return;
       _showMessage('مسابقه ساخته شد. شناسه: $matchId');
-      context.go('/match');
+      context.go('/match', extra: {'matchId': matchId, 'roomId': widget.roomId});
     } catch (error) {
       _showMessage('شروع مسابقه ناموفق بود: $error');
     } finally {
