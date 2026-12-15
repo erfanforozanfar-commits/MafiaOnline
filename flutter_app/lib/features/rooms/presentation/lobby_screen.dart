@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
@@ -66,6 +67,21 @@ class _LobbyScreenState extends State<LobbyScreen> {
       await _service!.setReady(widget.roomId, ready);
     } catch (error) {
       _showMessage('ثبت وضعیت آمادگی ناموفق بود: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _startMatch() async {
+    if (_service == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final matchId = await _service!.startMatch(widget.roomId);
+      if (!mounted) return;
+      _showMessage('مسابقه ساخته شد. شناسه: $matchId');
+      context.go('/match');
+    } catch (error) {
+      _showMessage('شروع مسابقه ناموفق بود: $error');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -292,18 +308,36 @@ class _LobbyScreenState extends State<LobbyScreen> {
                       ),
                     )
                   else
-                    Container(
-                      padding: const EdgeInsets.all(13),
-                      decoration: BoxDecoration(
-                        color: AppTheme.surface,
-                        borderRadius: BorderRadius.circular(15),
+                    Column(children: [
+                      SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: FilledButton.icon(
+                          onPressed: !_busy &&
+                                  players.length >= 10 &&
+                                  players.isNotEmpty &&
+                                  players.every((player) => player['is_ready'] == true)
+                              ? _startMatch
+                              : null,
+                          icon: const Icon(Icons.play_arrow_rounded),
+                          label: const Text('شروع مسابقه'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppTheme.accent,
+                            foregroundColor: const Color(0xFF211A12),
+                          ),
+                        ),
                       ),
-                      child: const Text(
-                        'شما میزبان این اتاق هستید. با پیوستن دوستان، وضعیت آمادگی آن‌ها در همین صفحه به‌روزرسانی می‌شود.',
+                      const SizedBox(height: 8),
+                      Text(
+                        players.length < 10
+                            ? 'برای شروع، حداقل ۱۰ بازیکن لازم است.'
+                            : players.any((player) => player['is_ready'] != true)
+                                ? 'برای شروع، همه بازیکنان باید آماده باشند.'
+                                : 'همه بازیکنان آماده‌اند؛ می‌توانی مسابقه را شروع کنی.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.7),
+                        style: const TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.7),
                       ),
-                    ),
+                    ]),
                   const SizedBox(height: 12),
                   if (_busy) const Center(child: CircularProgressIndicator()),
                   const Text(
