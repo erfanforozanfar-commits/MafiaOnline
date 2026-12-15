@@ -47,10 +47,12 @@ class RoomController extends StateNotifier<List<GameRoom>> {
     _replace(_engine.joinRoom(room: room, playerId: 'guest-${DateTime.now().microsecondsSinceEpoch}', playerName: playerName));
   }
 
-  void joinByCode(String code, String playerName) {
+  GameRoom joinByCode(String code, String playerName) {
     final room = roomByCode(code);
     if (room == null) throw const GameRuleException('اتاق عمومی فعالی با این کد پیدا نشد.');
-    joinRoom(room.id, playerName);
+    final updated = _engine.joinRoom(room: room, playerId: 'guest-\u0024{DateTime.now().microsecondsSinceEpoch}', playerName: playerName);
+    _replace(updated);
+    return updated;
   }
 
   void setReady(String roomId, String playerId, bool ready) {
