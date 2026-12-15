@@ -222,7 +222,19 @@ class _ActionCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFF38264F)),
+            gradient: const LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [Color(0xFF251832), Color(0xFF15101D)],
+            ),
+            border: Border.all(color: const Color(0xFF51376A)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF9B5CFF).withValues(alpha: .07),
+                blurRadius: 18,
+                offset: const Offset(0, 7),
+              ),
+            ],
           ),
           child: Row(
             children: [
@@ -277,6 +289,13 @@ class _QuickTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 5),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: const LinearGradient(
+              colors: [Color(0xFF251832), Color(0xFF15101D)],
+            ),
+            border: Border.all(color: const Color(0xFF49345C)),
+          ),
           child: Column(
             children: [
               Icon(icon, color: const Color(0xFFC9A4FF), size: 25),
