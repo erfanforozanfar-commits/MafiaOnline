@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/mafia_bottom_navigation.dart';
 import '../data/room_controller.dart';
 
 class RoomsScreen extends ConsumerStatefulWidget {
@@ -125,10 +126,11 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
       final matchesFilter = _filter == 'همه' ||
           (_filter == 'در انتظار' && room.phase.name == 'lobby') ||
           (_filter == 'در حال بازی' && room.phase.name != 'lobby' && room.phase.name != 'finished');
-      return matchesText && matchesFilter;
+      return !room.isPrivate && matchesText && matchesFilter;
     }).toList();
 
     return Scaffold(
+      bottomNavigationBar: const MafiaBottomNavigation(currentIndex: 1),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _createRoom,
         backgroundColor: AppTheme.accent,
