@@ -69,14 +69,24 @@ class MafiaSectionScreen extends StatelessWidget {
         MafiaSection.profile => [
             const _ProfileSummary(),
             const SizedBox(height: 12),
+            const _ProfileProgress(),
+            const SizedBox(height: 12),
             const _MetricGrid(items: [
               ('بازی‌ها', '۰', Icons.sports_esports_rounded),
               ('پیروزی‌ها', '۰', Icons.workspace_premium_rounded),
               ('امتیاز', '۰', Icons.stars_rounded),
               ('سطح', '۱', Icons.trending_up_rounded),
             ]),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
+            const _SectionHeading(title: 'دستاوردها', subtitle: 'نشان‌های قابل دریافت در بازی'),
+            const SizedBox(height: 10),
+            const _AchievementStrip(),
+            const SizedBox(height: 16),
+            const _SectionHeading(title: 'مدیریت حساب', subtitle: 'شخصی‌سازی هویت بازیکن'),
+            const SizedBox(height: 10),
             const _ActionRow(icon: Icons.edit_rounded, title: 'ویرایش پروفایل', detail: 'نام نمایشی و تصویر حساب'),
+            const _ActionRow(icon: Icons.history_rounded, title: 'تاریخچه بازی‌ها', detail: 'نتایج و عملکرد مسابقه‌ها'),
+            const _ActionRow(icon: Icons.workspace_premium_rounded, title: 'قاب و نشان پروفایل', detail: 'نمایش افتخارات روی حساب'),
           ],
         MafiaSection.friends => [
             const _SearchField(hint: 'جست‌وجوی بازیکن یا شناسه...'),
@@ -178,17 +188,114 @@ class _ProfileSummary extends StatelessWidget {
   const _ProfileSummary();
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(17),
-    decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(19), border: Border.all(color: const Color(0xFF38264F))),
-    child: const Row(children: [
-      CircleAvatar(radius: 29, backgroundColor: Color(0xFF382451), child: Icon(Icons.person, size: 30, color: Colors.white)),
-      SizedBox(width: 13),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('بازیکن مهمان', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-        SizedBox(height: 4),
-        Text('شناسه: هنوز ثبت نشده', style: TextStyle(color: Colors.white54, fontSize: 11)),
-      ])),
-      Icon(Icons.verified_user_outlined, color: _gold),
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(23),
+      gradient: const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [Color(0xFF4A2774), Color(0xFF241632), Color(0xFF171220)],
+      ),
+      border: Border.all(color: _gold.withValues(alpha: .32)),
+      boxShadow: [BoxShadow(color: _purple.withValues(alpha: .12), blurRadius: 24, offset: const Offset(0, 9))],
+    ),
+    child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Stack(alignment: Alignment.center, children: [
+          CircleAvatar(radius: 37, backgroundColor: _gold, child: CircleAvatar(radius: 33, backgroundColor: Color(0xFF382451), child: Icon(Icons.person_rounded, size: 39, color: Colors.white))),
+          Positioned(bottom: 0, right: 0, child: CircleAvatar(radius: 9, backgroundColor: Color(0xFF35C98A), child: Icon(Icons.check, size: 11, color: Colors.black))),
+        ]),
+        SizedBox(width: 14),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('بازیکن مهمان', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          SizedBox(height: 5),
+          Text('شناسه: هنوز ثبت نشده', style: TextStyle(color: Colors.white70, fontSize: 11)),
+          SizedBox(height: 8),
+          Row(children: [
+            Icon(Icons.military_tech_rounded, color: _gold, size: 15),
+            SizedBox(width: 4),
+            Text('تازه‌وارد', style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w700)),
+          ]),
+        ])),
+        Icon(Icons.verified_user_outlined, color: _gold, size: 22),
+      ]),
+      SizedBox(height: 17),
+      Divider(color: Color(0x554F3A63), height: 1),
+      SizedBox(height: 12),
+      Row(children: [
+        Icon(Icons.shield_outlined, color: Color(0xFFD8B8FF), size: 16),
+        SizedBox(width: 7),
+        Expanded(child: Text('پروفایل بازیکن مافیا آنلاین', style: TextStyle(color: Colors.white70, fontSize: 11))),
+        Text('سطح ۱', style: TextStyle(color: _gold, fontWeight: FontWeight.w800, fontSize: 11)),
+      ]),
+    ]),
+  );
+}
+
+class _ProfileProgress extends StatelessWidget {
+  const _ProfileProgress();
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF38264F))),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Row(children: [
+        Expanded(child: Text('پیشرفت سطح', style: TextStyle(fontWeight: FontWeight.w800))),
+        Text('۰ / ۱۰۰ XP', style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w700)),
+      ]),
+      const SizedBox(height: 11),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: const LinearProgressIndicator(value: .04, minHeight: 8, backgroundColor: Color(0xFF30223E), valueColor: AlwaysStoppedAnimation<Color>(_purple)),
+      ),
+      const SizedBox(height: 8),
+      const Text('با شرکت در بازی‌ها تجربه کسب کن و سطح خودت را بالا ببر.', style: TextStyle(color: Colors.white54, fontSize: 10)),
+    ]),
+  );
+}
+
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({required this.title, required this.subtitle});
+  final String title;
+  final String subtitle;
+  @override
+  Widget build(BuildContext context) => Row(children: [
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+      const SizedBox(height: 3),
+      Text(subtitle, style: const TextStyle(color: Colors.white54, fontSize: 10)),
+    ])),
+    const Icon(Icons.auto_awesome, color: _gold, size: 17),
+  ]);
+}
+
+class _AchievementStrip extends StatelessWidget {
+  const _AchievementStrip();
+  @override
+  Widget build(BuildContext context) => const Row(children: [
+    Expanded(child: _AchievementBadge(icon: Icons.waving_hand_rounded, title: 'خوش‌آمد', detail: 'شروع مسیر')),
+    SizedBox(width: 8),
+    Expanded(child: _AchievementBadge(icon: Icons.groups_rounded, title: 'هم‌تیمی', detail: 'بازی گروهی')),
+    SizedBox(width: 8),
+    Expanded(child: _AchievementBadge(icon: Icons.visibility_rounded, title: 'ناظر', detail: 'تماشای بازی')),
+  ]);
+}
+
+class _AchievementBadge extends StatelessWidget {
+  const _AchievementBadge({required this.icon, required this.title, required this.detail});
+  final IconData icon;
+  final String title;
+  final String detail;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 5),
+    decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFF453052))),
+    child: Column(children: [
+      Icon(icon, color: _gold, size: 24),
+      const SizedBox(height: 7),
+      Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 10)),
+      const SizedBox(height: 3),
+      Text(detail, style: const TextStyle(color: Colors.white54, fontSize: 9)),
     ]),
   );
 }
