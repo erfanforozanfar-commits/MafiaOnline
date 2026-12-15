@@ -21,15 +21,6 @@ class MafiaSectionScreen extends StatelessWidget {
         MafiaSection.settings => 'تنظیمات',
       };
 
-  IconData get icon => switch (section) {
-        MafiaSection.profile => Icons.person_rounded,
-        MafiaSection.friends => Icons.people_alt_rounded,
-        MafiaSection.messenger => Icons.forum_rounded,
-        MafiaSection.store => Icons.storefront_rounded,
-        MafiaSection.rankings => Icons.emoji_events_rounded,
-        MafiaSection.settings => Icons.settings_rounded,
-      };
-
   animated.RiveIcon get riveIcon => switch (section) {
         MafiaSection.profile => animated.RiveIcon.profile,
         MafiaSection.friends => animated.RiveIcon.profile2,
@@ -62,7 +53,7 @@ class MafiaSectionScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
-              _SectionBanner(icon: icon, title: title, subtitle: subtitle, riveIcon: riveIcon),
+              _SectionBanner(title: title, subtitle: subtitle, riveIcon: riveIcon),
               const SizedBox(height: 18),
               ..._content(context),
               const SizedBox(height: 12),
@@ -128,8 +119,7 @@ class MafiaSectionScreen extends StatelessWidget {
 }
 
 class _SectionBanner extends StatelessWidget {
-  const _SectionBanner({required this.icon, required this.title, required this.subtitle, required this.riveIcon});
-  final IconData icon;
+  const _SectionBanner({required this.title, required this.subtitle, required this.riveIcon});
   final String title;
   final String subtitle;
   final animated.RiveIcon riveIcon;
