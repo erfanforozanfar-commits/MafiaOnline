@@ -137,6 +137,7 @@ class _MafiaStoreContentState extends State<MafiaStoreContent> {
       _categoryChip('همه', _StoreCategory.all),
       _categoryChip('آواتار', _StoreCategory.avatars),
       _categoryChip('قاب', _StoreCategory.frames),
+      _categoryChip('نشان', _StoreCategory.badges),
       _categoryChip('استیکر', _StoreCategory.stickers),
       _categoryChip('هدیه', _StoreCategory.gifts),
     ]),
