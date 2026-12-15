@@ -14,3 +14,16 @@ Suggested state machine: `HomeHero`
 Keep the artboard responsive and avoid embedding user-specific data in the
 animation. Dynamic account, coin, and notification values remain owned by
 Flutter and the app's data layer.
+
+
+## Section animations
+
+The Flutter section headers are wired to these individual Rive assets:
+
+- `profile.riv` — profile identity / avatar motion
+- `friends.riv` — connected people / invite motion
+- `messenger.riv` — message bubble / notification motion
+- `store.riv` — shop item / reward motion
+- `settings.riv` — settings / control motion
+
+Place each exported file in this directory. Each file should contain an artboard at index 0 and a default state machine. Until an asset exists, the app automatically displays the matching Flutter icon; the actual Rive artwork is not included by this code change.
