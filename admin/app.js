@@ -245,7 +245,7 @@ document.querySelector("#announcementForm").addEventListener("submit",async e=>{
 document.querySelector("#refreshAnnouncementsBtn").addEventListener("click",loadAnnouncements);
 document.querySelector("#refreshReportsBtn").addEventListener("click",loadReports);
 
-const pageTitles={overview:"نمای کلی",design:"طراحی برنامه","ui-studio":"استودیوی رابط کاربری","ai-design":"استودیوی هوش مصنوعی",users:"کاربران",rooms:"اتاق‌ها و بازی",moderators:"ناظران",economy:"سکه و VIP",store:"فروشگاه و خریدها",messages:"پیام‌ها و اطلاعیه‌ها",reports:"گزارش تخلفات",analytics:"آمار و گزارش‌ها"};
+const pageTitles={"rive-studio":"مدیریت موتور Rive",overview:"نمای کلی",design:"طراحی برنامه","ui-studio":"استودیوی رابط کاربری","ai-design":"استودیوی هوش مصنوعی",users:"کاربران",rooms:"اتاق‌ها و بازی",moderators:"ناظران",economy:"سکه و VIP",store:"فروشگاه و خریدها",messages:"پیام‌ها و اطلاعیه‌ها",reports:"گزارش تخلفات",analytics:"آمار و گزارش‌ها"};
 function filterAdminNavigation(query){
  const q=query.trim().toLocaleLowerCase("fa");let visible=0;
  document.querySelectorAll(".nav-item").forEach(button=>{const match=!q||button.textContent.toLocaleLowerCase("fa").includes(q);button.hidden=!match;if(match)visible++;});
@@ -420,3 +420,55 @@ else{
   }catch(error){saveStatus.textContent="ذخیره انجام نشد؛ اتصال و قوانین Firestore را بررسی کنید.";}
  });
 }
+
+// Rive studio: real local file preview; publishing requires the Iran-hosted API.
+let riveInstance=null, riveFileBuffer=null, riveFileName="";
+const riveFileInput=document.querySelector("#riveFileInput");
+const riveCanvas=document.querySelector("#rivePreviewCanvas");
+const riveRuntimeStatus=document.querySelector("#riveRuntimeStatus");
+const riveFileStatus=document.querySelector("#riveFileStatus");
+const riveAnimationSelect=document.querySelector("#riveAnimationSelect");
+function disposeRive(){if(riveInstance){riveInstance.cleanup();riveInstance=null;}}
+riveFileInput.addEventListener("change",async()=>{
+ const file=riveFileInput.files?.[0];if(!file)return;
+ if(!file.name.toLowerCase().endsWith(".riv")){riveFileStatus.textContent="فقط فایل با پسوند .riv قابل قبول است.";return;}
+ if(file.size>20*1024*1024){riveFileStatus.textContent="حجم فایل باید کمتر از ۲۰ مگابایت باشد.";return;}
+ disposeRive();riveFileBuffer=await file.arrayBuffer();riveFileName=file.name;
+ riveFileStatus.textContent="فایل انتخاب شد: "+file.name+" ("+Math.ceil(file.size/1024)+" KB)";
+ riveRuntimeStatus.textContent="در حال بارگذاری موتور Rive...";
+ try{
+  const {Rive}=await import("https://cdn.jsdelivr.net/npm/@rive-app/canvas@2.30.0/+esm");
+  riveInstance=new Rive({buffer:riveFileBuffer,canvas:riveCanvas,autoplay:true,automaticallyHandleEvents:true,
+   onLoad:()=>{
+    riveInstance.resizeDrawingSurfaceToCanvas();
+    riveAnimationSelect.replaceChildren();
+    const names=riveInstance.animationNames||[];
+    names.forEach(name=>{const option=document.createElement("option");option.value=name;option.textContent=name;riveAnimationSelect.appendChild(option);});
+    riveAnimationSelect.disabled=names.length===0;
+    document.querySelector("#rivePlayBtn").disabled=false;
+    document.querySelector("#rivePauseBtn").disabled=false;
+    riveRuntimeStatus.textContent=names.length?names.length+" انیمیشن بارگذاری شد.":"فایل بارگذاری شد؛ انیمیشن مستقل پیدا نشد.";
+   },
+   onLoadError:error=>{riveRuntimeStatus.textContent="خطای فایل Rive: "+String(error);}
+  });
+ }catch(error){riveRuntimeStatus.textContent="بارگذاری موتور Rive ناموفق بود. اتصال اینترنت و معتبر بودن فایل را بررسی کن.";riveFileStatus.textContent+=" — "+(error.message||"");}
+});
+document.querySelector("#rivePlayBtn").addEventListener("click",()=>{if(riveInstance)riveInstance.play(riveAnimationSelect.value||undefined);});
+document.querySelector("#rivePauseBtn").addEventListener("click",()=>{if(riveInstance)riveInstance.pause();});
+riveAnimationSelect.addEventListener("change",()=>{if(riveInstance&&riveAnimationSelect.value)riveInstance.play(riveAnimationSelect.value);});
+document.querySelector("#riveConfigForm").addEventListener("submit",event=>{
+ event.preventDefault();
+ const config={fileName:riveFileName,target:document.querySelector("#riveTarget").value,
+  displayName:document.querySelector("#riveDisplayName").value.trim(),
+  enabled:document.querySelector("#riveEnabled").checked,updatedAt:new Date().toISOString()};
+ if(!config.displayName){document.querySelector("#riveConfigStatus").textContent="نام انیمیشن را وارد کن.";return;}
+ localStorage.setItem("mafiaOnlineRiveDraft",JSON.stringify(config));
+ document.querySelector("#riveConfigStatus").textContent="تنظیمات این مرورگر ذخیره شد؛ هنوز روی سرور یا اپ منتشر نشده است.";
+});
+document.querySelector("#riveExportBtn").addEventListener("click",()=>{
+ const config={fileName:riveFileName,target:document.querySelector("#riveTarget").value,
+  displayName:document.querySelector("#riveDisplayName").value.trim(),
+  enabled:document.querySelector("#riveEnabled").checked,exportedAt:new Date().toISOString()};
+ const blob=new Blob([JSON.stringify(config,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="mafia-online-rive-config.json";a.click();URL.revokeObjectURL(url);
+});
