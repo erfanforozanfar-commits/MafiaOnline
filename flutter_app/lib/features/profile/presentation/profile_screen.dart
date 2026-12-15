@@ -37,21 +37,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('تغییر نام نمایشی'),
-        content: TextField(
-          controller: controller,
-          maxLength: 20,
-          decoration: const InputDecoration(labelText: 'نام بازیکن'),
-        ),
+        content: TextField(controller: controller, maxLength: 20, decoration: const InputDecoration(labelText: 'نام بازیکن')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('لغو')),
-          FilledButton(
-            onPressed: () {
-              if (controller.text.trim().isNotEmpty) {
-                Navigator.pop(context, controller.text.trim());
-              }
-            },
-            child: const Text('ذخیره'),
-          ),
+          FilledButton(onPressed: () { if (controller.text.trim().isNotEmpty) Navigator.pop(context, controller.text.trim()); }, child: const Text('ذخیره')),
         ],
       ),
     );
@@ -68,58 +57,62 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (mounted) setState(() => _soundEnabled = value);
   }
 
+  Widget _sectionTitle(String title) => Padding(
+    padding: const EdgeInsets.fromLTRB(3, 22, 3, 10),
+    child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+  );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('پروفایل و تنظیمات')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(22),
-                    child: Column(
-                      children: [
-                        const CircleAvatar(
-                          radius: 42,
-                          backgroundColor: AppTheme.surfaceAlt,
-                          child: Icon(Icons.person, size: 44, color: AppTheme.accent),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(_nickname, style: Theme.of(context).textTheme.titleLarge),
-                        const SizedBox(height: 6),
-                        const Text('حساب محلی آزمایشی', style: TextStyle(color: AppTheme.muted)),
-                        const SizedBox(height: 14),
-                        OutlinedButton.icon(
-                          onPressed: _editNickname,
-                          icon: const Icon(Icons.edit),
-                          label: const Text('ویرایش نام'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Card(
-                  child: SwitchListTile(
-                    value: _soundEnabled,
-                    onChanged: _toggleSound,
-                    secondary: const Icon(Icons.volume_up_outlined, color: AppTheme.accent),
-                    title: const Text('صدای برنامه'),
-                    subtitle: const Text('ذخیره تنظیم روی همین دستگاه'),
-                  ),
-                ),
-                const Card(
-                  child: ListTile(
-                    leading: Icon(Icons.info_outline, color: AppTheme.accent),
-                    title: Text('درباره برنامه'),
-                    subtitle: Text('Mafia Online • نسخه آزمایشی Flutter'),
-                  ),
-                ),
-              ],
+      appBar: AppBar(title: const Text('پروفایل من'), centerTitle: false),
+      body: _loading ? const Center(child: CircularProgressIndicator()) : ListView(
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 30),
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF49382A), Color(0xFF24212A), Color(0xFF191B23)]),
+              border: Border.all(color: AppTheme.accent.withValues(alpha: .4)),
             ),
+            child: Column(children: [
+              Container(width: 88, height: 88, decoration: BoxDecoration(shape: BoxShape.circle, color: AppTheme.surfaceAlt, border: Border.all(color: AppTheme.accent, width: 2)), child: const Icon(Icons.person_rounded, size: 48, color: AppTheme.accent)),
+              const SizedBox(height: 13),
+              Text(_nickname, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 5),
+              const Text('عضو شهر مافیا', style: TextStyle(color: Color(0xFFD1C4AE), fontSize: 11)),
+              const SizedBox(height: 15),
+              OutlinedButton.icon(onPressed: _editNickname, icon: const Icon(Icons.edit_outlined, size: 17), label: const Text('ویرایش نام'), style: OutlinedButton.styleFrom(foregroundColor: AppTheme.accent, side: BorderSide(color: AppTheme.accent.withValues(alpha: .5)))),
+            ]),
+          ),
+          _sectionTitle('حساب کاربری'),
+          Container(
+            decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF30333E))),
+            child: const Column(children: [
+              ListTile(leading: Icon(Icons.badge_outlined, color: AppTheme.accent), title: Text('شناسه بازیکن'), subtitle: Text('پس از اتصال حساب نمایش داده می‌شود')),
+              Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(leading: Icon(Icons.emoji_events_outlined, color: AppTheme.accent), title: Text('آمار و افتخارات'), subtitle: Text('در نسخه‌های بعدی فعال می‌شود')),
+            ]),
+          ),
+          _sectionTitle('تنظیمات'),
+          Container(
+            decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF30333E))),
+            child: SwitchListTile(
+              value: _soundEnabled,
+              onChanged: _toggleSound,
+              secondary: const Icon(Icons.volume_up_outlined, color: AppTheme.accent),
+              title: const Text('صدای برنامه'),
+              subtitle: const Text('تنظیم ذخیره‌شده روی این دستگاه'),
+            ),
+          ),
+          _sectionTitle('درباره'),
+          Container(
+            decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF30333E))),
+            child: const ListTile(leading: Icon(Icons.shield_outlined, color: AppTheme.accent), title: Text('مافیا آنلاین'), subtitle: Text('نسخه آزمایشی Flutter و Dart')),
+          ),
+        ],
+      ),
     );
   }
 }
