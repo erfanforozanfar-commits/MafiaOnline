@@ -139,28 +139,6 @@ class LobbyScreen extends ConsumerWidget {
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('کد دعوت اتاق', style: TextStyle(color: AppTheme.muted, fontSize: 10)), Text(room.code, style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2, fontSize: 16))])),
                   IconButton(tooltip: 'کپی کد', onPressed: () { Clipboard.setData(ClipboardData(text: room.code)); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('کد دعوت کپی شد.'))); }, icon: const Icon(Icons.copy_rounded)),
                 ])),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFF353844))),
-                  child: Row(children: [
-                    const Icon(Icons.vpn_key_rounded, color: AppTheme.accent, size: 19),
-                    const SizedBox(width: 9),
-                    const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('کد دعوت اتاق', style: TextStyle(fontSize: 10, color: AppTheme.muted)),
-                      SizedBox(height: 3),
-                    ])),
-                    Text(room.code, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 2)),
-                    IconButton(
-                      tooltip: 'کپی کد',
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: room.code));
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('کد اتاق کپی شد.')));
-                      },
-                      icon: const Icon(Icons.copy_rounded, size: 18, color: AppTheme.accent),
-                    ),
-                  ]),
-                ),
                 const SizedBox(height: 20),
                 Row(children: [const Expanded(child: Text('صندلی‌های بازیکنان', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))), Text('${room.players.length} نفر', style: const TextStyle(color: AppTheme.muted, fontSize: 11))]),
                 const SizedBox(height: 11),
