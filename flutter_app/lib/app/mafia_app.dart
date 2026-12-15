@@ -27,7 +27,16 @@ final _router = GoRouter(
     GoRoute(path: '/wallet', builder: (context, state) => const WalletScreen()),
     GoRoute(path: '/messages', builder: (context, state) => const MessagesScreen()),
     GoRoute(path: '/roles', builder: (context, state) => const RoleSelectionScreen()),
-    GoRoute(path: '/match', builder: (context, state) => const MatchScreen()),
+    GoRoute(
+      path: '/match',
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>?;
+        return MatchScreen(
+          matchId: extra?['matchId']?.toString(),
+          roomId: extra?['roomId']?.toString(),
+        );
+      },
+    ),
   ],
 );
 
