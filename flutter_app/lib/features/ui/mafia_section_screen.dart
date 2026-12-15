@@ -642,38 +642,6 @@ class _MetricGrid extends StatelessWidget {
   );
 }
 
-class _ActionRow extends StatelessWidget {
-  const _ActionRow({required this.icon, required this.title, required this.detail});
-  final IconData icon;
-  final String title;
-  final String detail;
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 9),
-    padding: const EdgeInsets.all(15),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(17),
-      gradient: const LinearGradient(colors: [Color(0xFF21182D), Color(0xFF15101D)]),
-      border: Border.all(color: const Color(0xFF49345C)),
-      boxShadow: [BoxShadow(color: _purple.withValues(alpha: .05), blurRadius: 12, offset: const Offset(0, 4))],
-    ),
-    child: Row(children: [
-      Container(
-        width: 40, height: 40,
-        decoration: BoxDecoration(color: _purple.withValues(alpha: .15), borderRadius: BorderRadius.circular(12)),
-        child: Icon(icon, color: const Color(0xFFD4B1F4)),
-      ),
-      const SizedBox(width: 12),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 3),
-        Text(detail, style: const TextStyle(color: Colors.white54, fontSize: 11)),
-      ])),
-      const Icon(Icons.chevron_left_rounded, color: Colors.white38),
-    ]),
-  );
-}
-
 class _SearchField extends StatelessWidget {
   const _SearchField({required this.hint});
   final String hint;
