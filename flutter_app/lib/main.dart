@@ -1,7 +1,11 @@
 import 'features/rooms/mafia_room_screen.dart';
+import 'features/ui/rive_home_hero.dart';
 import 'package:flutter/material.dart';
+import 'package:rive/rive.dart' as rive;
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await rive.RiveNative.init();
   runApp(const MafiaOnlineApp());
 }
 
@@ -108,37 +112,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 22),
           children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                gradient: const LinearGradient(
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft,
-                  colors: [Color(0xFF51258A), Color(0xFF211333), Color(0xFF171020)],
-                ),
-                border: Border.all(color: purple.withValues(alpha: .35)),
-              ),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('مافیا آنلاین',
-                      style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
-                  SizedBox(height: 7),
-                  Text('دوستانت را جمع کن و وارد بازی شو',
-                      style: TextStyle(color: Colors.white70, fontSize: 13)),
-                  SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Icon(Icons.groups_rounded, color: Color(0xFFD8B8FF)),
-                      SizedBox(width: 7),
-                      Text('اتاق‌های چندنفره تا ۲۰ بازیکن',
-                          style: TextStyle(fontSize: 12, color: Color(0xFFE9D9FF))),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+            const RiveHomeHero(),
             const SizedBox(height: 20),
             const Text('شروع بازی',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
