@@ -2,6 +2,9 @@ name: Flutter Android Debug APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/flutter-dart-foundation
 
 permissions:
   contents: read
