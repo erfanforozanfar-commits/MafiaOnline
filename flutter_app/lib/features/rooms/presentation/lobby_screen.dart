@@ -110,7 +110,7 @@ class LobbyScreen extends ConsumerWidget {
                 Row(children: [
                   IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_forward_rounded)),
                   const Expanded(child: Text('میز بازی', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900))),
-                  Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(12)), child: const Row(children: [Icon(Icons.lock_outline, size: 13, color: AppTheme.accent), SizedBox(width: 5), Text('خصوصی', style: TextStyle(fontSize: 10))])),
+                  Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(12)), child: Row(children: [Icon(room.isPrivate ? Icons.lock_outline : Icons.public, size: 13, color: AppTheme.accent), const SizedBox(width: 5), Text(room.isPrivate ? 'خصوصی' : 'عمومی', style: const TextStyle(fontSize: 10))])),
                 ]),
                 const SizedBox(height: 12),
                 Container(
@@ -121,7 +121,7 @@ class LobbyScreen extends ConsumerWidget {
                     const SizedBox(height: 8),
                     Text(room.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 6),
-                    Text(_phaseName(room.phase), style: const TextStyle(color: Color(0xFFD8C9B0), fontSize: 11)),
+                    Text('${room.scenario} • ${_phaseName(room.phase)}', style: const TextStyle(color: Color(0xFFD8C9B0), fontSize: 11)),
                     const SizedBox(height: 14),
                     Row(children: [
                       Expanded(child: _infoPill(Icons.groups_rounded, '${room.players.length}/${room.maxPlayers} نفر')),
@@ -132,6 +132,12 @@ class LobbyScreen extends ConsumerWidget {
                     ]),
                   ]),
                 ),
+                const SizedBox(height: 12),
+                Container(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9), decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF30333E))), child: Row(children: [
+                  const Icon(Icons.vpn_key_rounded, color: AppTheme.accent, size: 18), const SizedBox(width: 9),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('کد دعوت اتاق', style: TextStyle(color: AppTheme.muted, fontSize: 10)), Text(room.code, style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2, fontSize: 16))])),
+                  IconButton(tooltip: 'کپی کد', onPressed: () { Clipboard.setData(ClipboardData(text: room.code)); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('کد دعوت کپی شد.'))); }, icon: const Icon(Icons.copy_rounded)),
+                ])),
                 const SizedBox(height: 20),
                 Row(children: [const Expanded(child: Text('صندلی‌های بازیکنان', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))), Text('${room.players.length} نفر', style: const TextStyle(color: AppTheme.muted, fontSize: 11))]),
                 const SizedBox(height: 11),
@@ -168,7 +174,10 @@ class LobbyScreen extends ConsumerWidget {
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.person_outline, color: AppTheme.accent),
                         title: Text(player.displayName, style: const TextStyle(fontSize: 12)),
-                        trailing: TextButton(onPressed: () => _run(context, () => notifier.setReady(roomId, player.id, !player.isReady)), child: Text(player.isReady ? 'لغو آمادگی' : 'آماده‌ام')),
+                        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                          TextButton(onPressed: () => _run(context, () => notifier.setReady(roomId, player.id, !player.isReady)), child: Text(player.isReady ? 'لغو آمادگی' : 'آماده‌ام')),
+                          IconButton(tooltip: 'حذف بازیکن', onPressed: () => _run(context, () => notifier.removePlayer(roomId, 'local-host', player.id)), icon: const Icon(Icons.person_remove_alt_1, size: 18, color: Colors.redAccent)),
+                        ]),
                       )),
                     ]),
                   ),
