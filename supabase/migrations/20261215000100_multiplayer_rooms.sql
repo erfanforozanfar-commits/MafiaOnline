@@ -53,23 +53,25 @@ alter table public.game_room_players enable row level security;
 alter table public.game_room_chat enable row level security;
 alter table public.game_private_roles enable row level security;
 
+create or replace function public.is_game_room_member(p_room_id uuid)
+returns boolean language sql stable security definer set search_path = public
+as $
+  select exists(select 1 from public.game_room_players p where p.room_id=p_room_id and p.user_id=auth.uid())
+$;
+revoke all on function public.is_game_room_member(uuid) from public;
+grant execute on function public.is_game_room_member(uuid) to authenticated;
+
 drop policy if exists "Public rooms visible to everyone" on public.game_rooms;
 create policy "Public rooms visible to everyone" on public.game_rooms
-for select to authenticated using (not is_private or exists (
-  select 1 from public.game_room_players p where p.room_id = id and p.user_id = auth.uid()
-));
+for select to authenticated using (not is_private or public.is_game_room_member(id));
 
 drop policy if exists "Room members can view roster" on public.game_room_players;
 create policy "Room members can view roster" on public.game_room_players
-for select to authenticated using (exists (
-  select 1 from public.game_room_players mine where mine.room_id = room_id and mine.user_id = auth.uid()
-));
+for select to authenticated using (public.is_game_room_member(game_room_players.room_id));
 
 drop policy if exists "Room members can read chat" on public.game_room_chat;
 create policy "Room members can read chat" on public.game_room_chat
-for select to authenticated using (exists (
-  select 1 from public.game_room_players p where p.room_id = room_id and p.user_id = auth.uid()
-));
+for select to authenticated using (public.is_game_room_member(game_room_chat.room_id));
 
 drop policy if exists "Room members can read their own role" on public.game_private_roles;
 create policy "Room members can read their own role" on public.game_private_roles
