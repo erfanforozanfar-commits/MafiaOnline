@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../store/mafia_store_content.dart';
 import 'package:rive_animated_icon/rive_animated_icon.dart' as animated;
 
 const _bg = Color(0xFF0B0812);
@@ -100,16 +101,7 @@ class MafiaSectionScreen extends StatelessWidget {
             const _EmptyPanel(icon: Icons.mark_chat_unread_rounded, title: 'صندوق پیام خالی است', detail: 'گفت‌وگوهای شخصی در این بخش نمایش داده می‌شوند.'),
           ],
         MafiaSection.store => [
-            const _WalletCard(),
-            const SizedBox(height: 12),
-            const _MetricGrid(items: [
-              ('آواتار', 'نمایه‌ها', Icons.account_circle_rounded),
-              ('قاب', 'قاب پروفایل', Icons.crop_square_rounded),
-              ('استیکر', 'مجموعه‌ها', Icons.emoji_emotions_rounded),
-              ('هدیه', 'آیتم‌ها', Icons.card_giftcard_rounded),
-            ]),
-            const SizedBox(height: 12),
-            const _EmptyPanel(icon: Icons.shopping_bag_outlined, title: 'فروشگاه در حال آماده‌سازی', detail: 'آیتم‌ها و قیمت‌ها پس از اتصال سیستم فروش نمایش داده می‌شوند.'),
+            const MafiaStoreContent(),
           ],
         MafiaSection.rankings => [
             const _MetricGrid(items: [
