@@ -1,88 +1,124 @@
 import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class OnlineRoomSnapshot {
   const OnlineRoomSnapshot({required this.room, required this.players});
+
   final Map<String, dynamic> room;
   final List<Map<String, dynamic>> players;
 }
 
-class OnlineRoomMessage {
-  const OnlineRoomMessage({required this.id, required this.userId, required this.name, required this.message, required this.createdAt});
-  final int id;
-  final String userId;
-  final String name;
-  final String message;
-  final DateTime createdAt;
-
-  factory OnlineRoomMessage.fromMap(Map<String, dynamic> map) => OnlineRoomMessage(
-    id: map['id'] as int,
-    userId: map['user_id'] as String,
-    name: map['display_name'] as String,
-    message: map['message'] as String,
-    createdAt: DateTime.parse(map['created_at'] as String),
-  );
-}
-
-/// Supabase-backed room operations. All writes that affect game state go
-/// through database RPCs; the client never assigns or reads another player's role.
+/// Online room operations backed by the project's actual Supabase schema:
+/// game_rooms, room_members, and profiles.
 class OnlineRoomService {
   OnlineRoomService(this._client);
+
   final SupabaseClient _client;
 
   String get currentUserId {
     final id = _client.auth.currentUser?.id;
-    if (id == null) throw StateError('ابتدا وارد حساب کاربری شو.');
+    if (id == null) {
+      throw StateError('ابتدا وارد حساب کاربری شو.');
+    }
     return id;
   }
 
-  Future<String> createRoom({
-    required String title,
-    required String displayName,
+  Future<Map<String, dynamic>> createRoom({
+    required String roomName,
     required int maxPlayers,
     required bool isPrivate,
-    required String scenario,
   }) async {
-    final id = await _client.rpc('create_game_room', params: {
-      'p_title': title,
-      'p_display_name': displayName,
-      'p_max_players': maxPlayers,
-      'p_is_private': isPrivate,
-      'p_scenario': scenario,
-    });
-    return id as String;
+    final result = await _client.rpc(
+      'create_room',
+      params: {
+        'p_room_name': roomName.trim(),
+        'p_max_players': maxPlayers,
+        'p_visibility': isPrivate ? 'private' : 'public',
+      },
+    );
+    return Map<String, dynamic>.from(result as Map);
   }
 
-  Future<String> joinByCode({required String code, required String displayName}) async {
-    final id = await _client.rpc('join_game_room', params: {
-      'p_invite_code': code,
-      'p_display_name': displayName,
-    });
-    return id as String;
+  Future<String> joinByCode(String code) async {
+    final result = await _client.rpc(
+      'join_room',
+      params: {'p_room_code': code.trim().toUpperCase()},
+    );
+    final data = Map<String, dynamic>.from(result as Map);
+    final roomId = data['room_id'];
+    if (roomId == null) {
+      throw StateError('سرور شناسه اتاق را برنگرداند.');
+    }
+    return roomId.toString();
   }
 
   Future<void> setReady(String roomId, bool ready) async {
-    await _client.rpc('set_game_room_ready', params: {'p_room_id': roomId, 'p_ready': ready});
+    await _client
+        .from('room_members')
+        .update({'is_ready': ready})
+        .eq('room_id', roomId)
+        .eq('user_id', currentUserId);
   }
 
-  Future<void> startGame(String roomId) async {
-    await _client.rpc('start_game_room', params: {'p_room_id': roomId});
-  }
-
-  Future<void> advancePhase(String roomId, String phase) async {
-    await _client.rpc('advance_game_phase', params: {'p_room_id': roomId, 'p_phase': phase});
-  }
-
-  Future<void> sendMessage(String roomId, String message) async {
-    await _client.rpc('send_game_room_message', params: {'p_room_id': roomId, 'p_message': message});
+  Future<List<Map<String, dynamic>>> loadPublicRooms() async {
+    final rows = await _client
+        .from('game_rooms')
+        .select()
+        .eq('visibility', 'public')
+        .eq('status', 'waiting')
+        .order('created_at', ascending: false);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
   Future<OnlineRoomSnapshot> loadRoom(String roomId) async {
-    final room = await _client.from('game_rooms').select().eq('id', roomId).single();
-    final players = await _client.from('game_room_players').select().eq('room_id', roomId).order('joined_at');
+    final room = await _client
+        .from('game_rooms')
+        .select()
+        .eq('id', roomId)
+        .single();
+
+    final memberRows = await _client
+        .from('room_members')
+        .select('user_id, joined_at, is_ready')
+        .eq('room_id', roomId)
+        .order('joined_at');
+
+    final members = memberRows
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
+    final userIds = members
+        .map((member) => member['user_id'].toString())
+        .toSet()
+        .toList();
+
+    final profilesById = <String, Map<String, dynamic>>{};
+    if (userIds.isNotEmpty) {
+      final profiles = await _client
+          .from('profiles')
+          .select('id, username, avatar_url')
+          .inFilter('id', userIds);
+      for (final profile in profiles) {
+        final item = Map<String, dynamic>.from(profile);
+        profilesById[item['id'].toString()] = item;
+      }
+    }
+
+    final hostId = room['created_by'].toString();
+    final players = members.map((member) {
+      final userId = member['user_id'].toString();
+      final profile = profilesById[userId] ?? const <String, dynamic>{};
+      return <String, dynamic>{
+        ...member,
+        'username': profile['username'] ?? 'بازیکن',
+        'avatar_url': profile['avatar_url'],
+        'is_host': userId == hostId,
+      };
+    }).toList();
+
     return OnlineRoomSnapshot(
       room: Map<String, dynamic>.from(room),
-      players: (players as List).map((e) => Map<String, dynamic>.from(e)).toList(),
+      players: players,
     );
   }
 
@@ -90,6 +126,7 @@ class OnlineRoomService {
     late final StreamController<OnlineRoomSnapshot> controller;
     RealtimeChannel? channel;
     var closed = false;
+
     Future<void> refresh() async {
       try {
         final snapshot = await loadRoom(roomId);
@@ -98,44 +135,40 @@ class OnlineRoomService {
         if (!closed) controller.addError(error, stack);
       }
     }
+
     controller = StreamController<OnlineRoomSnapshot>(
       onListen: () async {
         channel = _client.channel('room:$roomId')
-          ..onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'game_rooms', filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'id', value: roomId), callback: (_) => refresh())
-          ..onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'game_room_players', filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'room_id', value: roomId), callback: (_) => refresh())
+          ..onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'game_rooms',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'id',
+              value: roomId,
+            ),
+            callback: (_) => refresh(),
+          )
+          ..onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'room_members',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'room_id',
+              value: roomId,
+            ),
+            callback: (_) => refresh(),
+          )
           ..subscribe();
         await refresh();
       },
       onCancel: () async {
         closed = true;
-        if (channel != null) await _client.removeChannel(channel!);
-      },
-    );
-    return controller.stream;
-  }
-
-  Stream<List<OnlineRoomMessage>> watchMessages(String roomId) {
-    late final StreamController<List<OnlineRoomMessage>> controller;
-    RealtimeChannel? channel;
-    var closed = false;
-    Future<void> refresh() async {
-      try {
-        final rows = await _client.from('game_room_chat').select().eq('room_id', roomId).order('created_at');
-        if (!closed) controller.add(rows.map((row) => OnlineRoomMessage.fromMap(Map<String, dynamic>.from(row))).toList());
-      } catch (error, stack) {
-        if (!closed) controller.addError(error, stack);
-      }
-    }
-    controller = StreamController<List<OnlineRoomMessage>>(
-      onListen: () async {
-        channel = _client.channel('chat:$roomId')
-          ..onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'game_room_chat', filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'room_id', value: roomId), callback: (_) => refresh())
-          ..subscribe();
-        await refresh();
-      },
-      onCancel: () async {
-        closed = true;
-        if (channel != null) await _client.removeChannel(channel!);
+        if (channel != null) {
+          await _client.removeChannel(channel!);
+        }
       },
     );
     return controller.stream;
