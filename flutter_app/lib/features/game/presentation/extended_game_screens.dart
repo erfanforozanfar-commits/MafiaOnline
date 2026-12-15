@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/config/app_config.dart';
+import '../data/online_match_service.dart';
 import '../../../core/theme/app_theme.dart';
 import 'game_visuals.dart';
 
@@ -279,76 +282,228 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
 }
 
 class MatchScreen extends StatefulWidget {
-  const MatchScreen({super.key});
+  const MatchScreen({
+    this.matchId,
+    this.roomId,
+    super.key,
+  });
+
+  final String? matchId;
+  final String? roomId;
+
   @override
   State<MatchScreen> createState() => _MatchScreenState();
 }
+
 class _MatchScreenState extends State<MatchScreen> {
-  int phase = 0, chosen = -1;
-  final players = const ['آرمان', 'نیلوفر', 'پارسا', 'رها', 'کیان', 'شما'];
-  final phases = const ['شب', 'گفت‌وگوی روز', 'رأی‌گیری', 'نتیجه'];
+  OnlineMatchService? _service;
+  StreamSubscription<OnlineMatchSnapshot>? _subscription;
+  OnlineMatchSnapshot? _snapshot;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.matchId == null || widget.matchId!.isEmpty) {
+      _error = StateError('شناسه مسابقه دریافت نشده است. از لابی وارد مسابقه شو.');
+      return;
+    }
+    if (!AppConfig.hasSupabase) {
+      _error = StateError('تنظیمات Supabase موجود نیست.');
+      return;
+    }
+    _service = OnlineMatchService(Supabase.instance.client);
+    _subscription = _service!.watchMatch(widget.matchId!).listen(
+      (snapshot) {
+        if (mounted) setState(() {
+          _snapshot = snapshot;
+          _error = null;
+        });
+      },
+      onError: (Object error) {
+        if (mounted) setState(() => _error = error);
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final night = phase == 0;
-    return Scaffold(
-      appBar: AppBar(title: const Text('میز مسابقه'), actions: [
-        IconButton(onPressed: () => context.push('/messages'), icon: const Icon(Icons.chat_bubble_outline)),
-        IconButton(onPressed: () => voiceInfo(context), icon: const Icon(Icons.headset_mic_outlined)),
-      ]),
-      body: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
-          child: MafiaSceneBanner(
-            isNight: night, title: night ? 'شب مافیا' : 'شهر بیدار است',
-            subtitle: 'مرحله ${phases[phase]} • دور آزمایشی', height: 155,
+    final snapshot = _snapshot;
+    if (snapshot == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('میز مسابقه آنلاین')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: _error == null
+                ? const CircularProgressIndicator()
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.info_outline, color: AppTheme.accent, size: 34),
+                      const SizedBox(height: 12),
+                      Text(
+                        'دریافت اطلاعات مسابقه ناموفق بود: $_error',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: AppTheme.muted, height: 1.7),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: () => context.go('/rooms'),
+                        child: const Text('بازگشت به اتاق‌ها'),
+                      ),
+                    ],
+                  ),
           ),
         ),
-        Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 8), child: Row(children: [
-          const Expanded(child: Text('بازیکنان میز', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
-          Text('${players.length} نفر', style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
-        ])),
-        Expanded(child: GridView.builder(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12), itemCount: players.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, childAspectRatio: .88, crossAxisSpacing: 10, mainAxisSpacing: 10),
-          itemBuilder: (context, i) => InkWell(
-            borderRadius: BorderRadius.circular(18), onTap: () => setState(() => chosen = i),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              decoration: BoxDecoration(
-                color: chosen == i ? const Color(0xFF403528) : AppTheme.surface,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: chosen == i ? AppTheme.accent : const Color(0xFF30333E), width: chosen == i ? 2 : 1),
-              ),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                MafiaAvatar(name: players[i], index: i, isSelected: chosen == i, size: 55),
-                const SizedBox(height: 9),
-                Text(players[i], style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
-                const SizedBox(height: 4),
-                Text(i == 5 ? 'شما' : 'در بازی', style: const TextStyle(color: AppTheme.muted, fontSize: 9)),
-              ]),
+      );
+    }
+
+    final players = snapshot.players;
+    final status = (snapshot.match['status'] ?? 'started').toString();
+    final startedAt = snapshot.match['started_at']?.toString();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('میز مسابقه آنلاین'),
+        actions: [
+          IconButton(
+            onPressed: () => context.push('/messages'),
+            icon: const Icon(Icons.chat_bubble_outline),
+          ),
+          IconButton(
+            onPressed: () => voiceInfo(context),
+            icon: const Icon(Icons.headset_mic_outlined),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+            child: MafiaSceneBanner(
+              isNight: true,
+              title: 'مسابقه آغاز شد',
+              subtitle: 'اطلاعات بازیکنان از سرور دریافت می‌شود',
+              height: 155,
             ),
           ),
-        )),
-        Container(
-          padding: const EdgeInsets.fromLTRB(14, 11, 14, 14),
-          decoration: const BoxDecoration(color: AppTheme.surface, border: Border(top: BorderSide(color: Color(0xFF30333E)))),
-          child: Column(children: [
-            Row(children: [
-              const Icon(Icons.lock_outline, color: AppTheme.accent, size: 16), const SizedBox(width: 7),
-              Expanded(child: Text(
-                phase == 2 ? (chosen < 0 ? 'برای رأی آزمایشی یک بازیکن را انتخاب کن' : 'انتخاب: ${players[chosen]}') : 'مرحله ${phases[phase]}',
-                style: const TextStyle(color: AppTheme.muted, fontSize: 10),
-              )),
-              Text('${phase + 1}/4', style: const TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w900, fontSize: 11)),
-            ]),
-            const SizedBox(height: 10),
-            SizedBox(width: double.infinity, child: FilledButton(
-              onPressed: () => setState(() { phase = (phase + 1) % 4; chosen = -1; }),
-              child: Text(phase == 2 ? 'ثبت رأی نمایشی' : phase == 3 ? 'شروع دور بعد' : 'مرحله بعد'),
-            )),
-          ]),
-        ),
-      ]),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'بازیکنان مسابقه',
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                  ),
+                ),
+                Text(
+                  '${players.length} نفر',
+                  style: const TextStyle(color: AppTheme.muted, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: players.isEmpty
+                ? const Center(
+                    child: Text(
+                      'هنوز بازیکنی برای این مسابقه ثبت نشده است.',
+                      style: TextStyle(color: AppTheme.muted),
+                    ),
+                  )
+                : GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                    itemCount: players.length,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      childAspectRatio: .88,
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                    ),
+                    itemBuilder: (context, index) {
+                      final player = players[index];
+                      final name = (player['username'] ?? 'بازیکن').toString();
+                      final avatar = player['avatar_url']?.toString();
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: AppTheme.surface,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFF30333E)),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            CircleAvatar(
+                              radius: 27,
+                              backgroundColor: AppTheme.surfaceAlt,
+                              backgroundImage: avatar != null && avatar.isNotEmpty
+                                  ? NetworkImage(avatar)
+                                  : null,
+                              child: avatar == null || avatar.isEmpty
+                                  ? const Icon(Icons.person, color: AppTheme.accent, size: 28)
+                                  : null,
+                            ),
+                            const SizedBox(height: 9),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 5),
+                              child: Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'بازیکن',
+                              style: TextStyle(color: AppTheme.muted, fontSize: 9),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+            decoration: const BoxDecoration(
+              color: AppTheme.surface,
+              border: Border(top: BorderSide(color: Color(0xFF30333E))),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  'وضعیت مسابقه: $status',
+                  style: const TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w900),
+                ),
+                if (startedAt != null) ...[
+                  const SizedBox(height: 5),
+                  Text(
+                    'زمان شروع: $startedAt',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppTheme.muted, fontSize: 10),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                const Text(
+                  'نمایش بازیکنان آنلاین فعال است. مرحله‌بندی بازی و توزیع محرمانه نقش‌ها در گام بعدی پیاده‌سازی می‌شود.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppTheme.muted, fontSize: 10, height: 1.7),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
