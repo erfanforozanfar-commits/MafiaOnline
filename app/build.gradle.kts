@@ -5,11 +5,8 @@ plugins {
 }
 
 val signingStoreFile = System.getenv("MAFIA_KEYSTORE_PATH")
-    ?: error("MAFIA_KEYSTORE_PATH is not configured")
 val signingStorePassword = System.getenv("MAFIA_KEYSTORE_PASSWORD")
-    ?: error("MAFIA_KEYSTORE_PASSWORD is not configured")
 val signingKeyAlias = System.getenv("MAFIA_KEY_ALIAS")
-    ?: error("MAFIA_KEY_ALIAS is not configured")
 val signingKeyPassword = System.getenv("MAFIA_KEY_PASSWORD") ?: signingStorePassword
 
 android {
@@ -20,23 +17,31 @@ android {
         applicationId = "com.example.mafiaonline"
         minSdk = 23
         targetSdk = 35
-        versionCode = 18
-        versionName = "1.8"
+        versionCode = 19
+        versionName = "1.9"
     }
 
-    signingConfigs {
-        create("release") {
-            storeFile = file(signingStoreFile)
-            storePassword = signingStorePassword
-            keyAlias = signingKeyAlias
-            keyPassword = signingKeyPassword
+    if (!signingStoreFile.isNullOrBlank() &&
+        !signingStorePassword.isNullOrBlank() &&
+        !signingKeyAlias.isNullOrBlank()
+    ) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(signingStoreFile)
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
+            }
         }
-    }
-
-    buildTypes {
-        release {
-            signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = false
+        buildTypes {
+            release {
+                signingConfig = signingConfigs.getByName("release")
+                isMinifyEnabled = false
+            }
+        }
+    } else {
+        buildTypes {
+            release { isMinifyEnabled = false }
         }
     }
 
@@ -62,4 +67,5 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.foundation:foundation")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    testImplementation("junit:junit:4.13.2")
 }
