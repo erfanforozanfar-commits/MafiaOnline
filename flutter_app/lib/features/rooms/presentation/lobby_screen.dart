@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -90,6 +91,7 @@ class LobbyScreen extends ConsumerWidget {
     if (room == null) return Scaffold(appBar: AppBar(title: const Text('اتاق بازی')), body: const Center(child: Text('اتاق پیدا نشد.')));
     final notifier = ref.read(roomControllerProvider.notifier);
     final isLobby = room.phase == GamePhase.lobby;
+    final isHost = room.hostId == 'local-host';
     return Scaffold(
       floatingActionButton: isLobby ? FloatingActionButton.extended(
         onPressed: () => _addDemoPlayer(context, ref),
@@ -122,7 +124,7 @@ class LobbyScreen extends ConsumerWidget {
                     Text(_phaseName(room.phase), style: const TextStyle(color: Color(0xFFD8C9B0), fontSize: 11)),
                     const SizedBox(height: 14),
                     Row(children: [
-                      Expanded(child: _infoPill(Icons.groups_rounded, '${room.players.length} بازیکن')),
+                      Expanded(child: _infoPill(Icons.groups_rounded, '${room.players.length}/${room.maxPlayers} نفر')),
                       const SizedBox(width: 8),
                       Expanded(child: _infoPill(Icons.flag_outlined, room.round == 0 ? 'شروع نشده' : 'دور ${room.round}')),
                       const SizedBox(width: 8),
@@ -152,7 +154,7 @@ class LobbyScreen extends ConsumerWidget {
                   ]),
                 ),
                 const SizedBox(height: 18),
-                if (isLobby)
+                if (isLobby && isHost)
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(17), border: Border.all(color: const Color(0xFF30333E))),
@@ -171,13 +173,15 @@ class LobbyScreen extends ConsumerWidget {
                     ]),
                   ),
                 const SizedBox(height: 14),
-                if (isLobby)
+                if (isLobby && isHost)
                   SizedBox(height: 52, child: FilledButton.icon(
                     onPressed: () => _run(context, () => notifier.startGame(roomId, 'local-host')),
                     icon: const Icon(Icons.play_arrow_rounded),
                     label: const Text('شروع بازی • حداقل ۴ نفر', style: TextStyle(fontWeight: FontWeight.w900)),
                     style: FilledButton.styleFrom(backgroundColor: AppTheme.accent, foregroundColor: const Color(0xFF211A12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
                   )),
+                if (!isHost && isLobby)
+                  const Text('در انتظار شروع بازی توسط میزبان هستید.', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
                 if (room.phase == GamePhase.night)
                   FilledButton(onPressed: () => _run(context, () => notifier.beginDay(roomId)), child: const Text('پایان شب و شروع روز (آزمایشی)')),
                 if (room.phase == GamePhase.dayDiscussion)
