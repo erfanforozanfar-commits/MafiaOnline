@@ -1516,77 +1516,178 @@ fun HomePage(settings: AppSettings, session: LoginSession, onNavigate: (String) 
             try { fetchPublicAnnouncements() } catch (_: Exception) { emptyList() }
         }
     }
+
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(13.dp)) {
-            Card(onClick = { onNavigate("انتخاب بازی") }, modifier = Modifier.fillMaxWidth().height(222.dp),
-                shape = RoundedCornerShape(25.dp), colors = CardDefaults.cardColors(containerColor = LobbyBackground),
-                border = androidx.compose.foundation.BorderStroke(1.4.dp, LobbyTeal.copy(alpha = 0.8f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)) {
-                Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(
-                    colors = listOf(Color(0xFF153D50), Color(0xFF0B202D), Color(0xFF061019)))).padding(18.dp)) {
-                    Box(Modifier.align(androidx.compose.ui.Alignment.TopEnd).size(90.dp)
-                        .clip(androidx.compose.foundation.shape.CircleShape).background(LobbyTeal.copy(alpha = 0.08f)))
-                    Text("MAFIA  /  ONLINE", color = LobbyTeal, fontSize = 10.sp,
-                        fontWeight = FontWeight.Black, letterSpacing = 2.sp,
-                        modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart))
-                    Text("♛", color = LobbySilver.copy(alpha = 0.92f), fontSize = 84.sp,
-                        modifier = Modifier.align(androidx.compose.ui.Alignment.CenterEnd).padding(end = 12.dp))
-                    Column(Modifier.align(androidx.compose.ui.Alignment.BottomStart).fillMaxWidth(0.78f),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text("شب، راز و استراتژی", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black)
-                        Text("برای ورود به میدان بازی آماده‌ای؟", color = LobbySilver.copy(alpha = 0.78f), fontSize = 11.sp)
-                        Text("برای انتخاب حالت بازی لمس کن  ←", color = LobbyTeal, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Column(
+            Modifier.fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 10.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Main game entry
+            Card(
+                onClick = { onNavigate("انتخاب بازی") },
+                modifier = Modifier.fillMaxWidth().height(218.dp),
+                shape = RoundedCornerShape(26.dp),
+                colors = CardDefaults.cardColors(containerColor = MafiaUiKit.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MafiaUiKit.primaryLight.copy(alpha = 0.55f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+            ) {
+                Box(
+                    Modifier.fillMaxSize().background(MafiaUiKit.heroBrush).padding(20.dp)
+                ) {
+                    Text(
+                        "MAFIA  •  ONLINE",
+                        color = MafiaUiKit.gold,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 2.sp,
+                        modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart)
+                    )
+                    Text(
+                        "♛",
+                        color = MafiaUiKit.primaryLight.copy(alpha = 0.22f),
+                        fontSize = 104.sp,
+                        modifier = Modifier.align(androidx.compose.ui.Alignment.CenterEnd)
+                    )
+                    Column(
+                        Modifier.align(androidx.compose.ui.Alignment.BottomStart).fillMaxWidth(0.82f),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Text(
+                            "شب، راز و استراتژی",
+                            color = MafiaUiKit.textPrimary,
+                            fontSize = 25.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                        Text(
+                            settings.announcement,
+                            color = MafiaUiKit.textMuted,
+                            fontSize = 12.sp,
+                            maxLines = 2
+                        )
+                        Text(
+                            "ورود به دنیای بازی  ←",
+                            color = MafiaUiKit.primaryLight,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                LobbyActionTile("اعلان‌ها", "خبرها و اطلاعیه‌های بازی", "◉", Modifier.weight(1f)) { onNavigate("اعلان‌ها") }
-                LobbyActionTile("قوانین", "راهنمای رسمی مسابقه", "⚖", Modifier.weight(1f)) { onNavigate("قوانین") }
+
+            MafiaPrimaryButton(
+                text = "شروع بازی",
+                onClick = { onNavigate("انتخاب بازی") }
+            )
+
+            MafiaSectionHeading(title = "دسترسی سریع")
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                HomeQuickAction(
+                    title = "سناریوها",
+                    subtitle = "حالت‌های بازی",
+                    symbol = "♟",
+                    modifier = Modifier.weight(1f)
+                ) { onNavigate("سناریوها") }
+                HomeQuickAction(
+                    title = "آموزش",
+                    subtitle = "نقش‌ها و قوانین",
+                    symbol = "▣",
+                    modifier = Modifier.weight(1f)
+                ) { onNavigate("آموزش") }
             }
-            Card(onClick = { onNavigate("انتخاب بازی") }, modifier = Modifier.fillMaxWidth().height(76.dp),
-                shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = LobbyPanelAlt),
-                border = androidx.compose.foundation.BorderStroke(2.dp, LobbyTeal),
-                elevation = CardDefaults.cardElevation(defaultElevation = 9.dp)) {
-                Row(Modifier.fillMaxSize().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text("▶", color = LobbyTeal, fontSize = 26.sp, fontWeight = FontWeight.Black)
-                    Spacer(Modifier.width(12.dp))
-                    Text("شروع بازی", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                    Spacer(Modifier.width(12.dp))
-                    Text("❯❯", color = LobbyTeal, fontSize = 17.sp, fontWeight = FontWeight.Black)
-                }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                HomeQuickAction(
+                    title = "اعلان‌ها",
+                    subtitle = "خبرهای بازی",
+                    symbol = "◉",
+                    modifier = Modifier.weight(1f)
+                ) { onNavigate("اعلان‌ها") }
+                HomeQuickAction(
+                    title = "قوانین",
+                    subtitle = "راهنمای مسابقه",
+                    symbol = "⚖",
+                    modifier = Modifier.weight(1f)
+                ) { onNavigate("قوانین") }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                LobbyActionTile("سناریوها", "حالت‌ها و داستان‌های بازی", "♟", Modifier.weight(1f)) { onNavigate("سناریوها") }
-                LobbyActionTile("آموزش", "یادگیری نقش‌ها و مراحل", "▣", Modifier.weight(1f)) { onNavigate("آموزش") }
-            }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("آخرین اعلان‌ها", color = LobbySilver, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.weight(1f))
-                Text("مشاهده همه", color = LobbyTeal, fontSize = 11.sp,
-                    modifier = Modifier.clickable { onNavigate("اعلان‌ها") }.padding(5.dp))
-            }
+
+            MafiaSectionHeading(
+                title = "آخرین اعلان‌ها",
+                actionText = "مشاهده همه",
+                onAction = { onNavigate("اعلان‌ها") }
+            )
             if (announcements.isEmpty()) {
-                Card(colors = CardDefaults.cardColors(containerColor = LobbyPanel), shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, LobbyTeal.copy(alpha = 0.25f))) {
-                    Text("در حال حاضر اعلان تازه‌ای ثبت نشده است.", color = LobbySilver.copy(alpha = 0.72f),
-                        fontSize = 12.sp, modifier = Modifier.padding(16.dp))
+                MafiaSurfaceCard {
+                    Text(
+                        "در حال حاضر اعلان تازه‌ای ثبت نشده است.",
+                        color = MafiaUiKit.textMuted,
+                        fontSize = 12.sp
+                    )
                 }
             } else {
-                announcements.take(2).forEach { notice ->
-                    Card(onClick = { onNavigate("اعلان‌ها") }, modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = LobbyPanel), shape = RoundedCornerShape(15.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp,
-                            if (notice.type == "warning") Color(0xFFE6A35C) else LobbyTeal.copy(alpha = 0.35f))) {
-                        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("◉  " + notice.title, color = LobbyTeal, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Text(notice.message, color = LobbySilver.copy(alpha = 0.84f), fontSize = 11.sp,
-                                lineHeight = 18.sp, maxLines = 3)
+                announcements.take(3).forEach { notice ->
+                    Card(
+                        onClick = { onNavigate("اعلان‌ها") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(17.dp),
+                        colors = CardDefaults.cardColors(containerColor = MafiaUiKit.surface),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            if (notice.type == "warning") MafiaUiKit.danger.copy(alpha = 0.6f)
+                            else MafiaUiKit.border
+                        )
+                    ) {
+                        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                notice.title,
+                                color = MafiaUiKit.primaryLight,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
+                            )
+                            Text(
+                                notice.message,
+                                color = MafiaUiKit.textMuted,
+                                fontSize = 12.sp,
+                                lineHeight = 18.sp,
+                                maxLines = 3
+                            )
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeQuickAction(
+    title: String,
+    subtitle: String,
+    symbol: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Card(
+        onClick = onClick,
+        modifier = modifier.height(104.dp),
+        shape = RoundedCornerShape(19.dp),
+        colors = CardDefaults.cardColors(containerColor = MafiaUiKit.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MafiaUiKit.border)
+    ) {
+        Column(
+            Modifier.fillMaxSize().padding(13.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(symbol, color = MafiaUiKit.gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = MafiaUiKit.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(subtitle, color = MafiaUiKit.textMuted, fontSize = 10.sp)
             }
         }
     }
