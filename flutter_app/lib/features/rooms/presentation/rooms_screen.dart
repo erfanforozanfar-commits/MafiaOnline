@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../game/domain/game_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -25,51 +26,92 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
   Future<void> _createRoom() async {
     final titleController = TextEditingController();
     var maxPlayers = 12;
-    var isPrivate = false;
+    var isPrivate = true;
     var scenario = 'کلاسیک';
-    final settings = await showDialog<({String title, int maxPlayers, bool isPrivate, String scenario})>(
+    final settings = await showDialog<Map<String, Object>>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
-        title: const Text('ساخت اتاق جدید'),
-        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: titleController, autofocus: true, maxLength: 32, decoration: const InputDecoration(labelText: 'نام اتاق')),
-          const SizedBox(height: 10),
-          DropdownButtonFormField<int>(value: maxPlayers, decoration: const InputDecoration(labelText: 'ظرفیت'), items: [4, 6, 8, 10, 12, 16].map((n) => DropdownMenuItem(value: n, child: Text('$n نفر'))).toList(), onChanged: (v) => setDialogState(() => maxPlayers = v ?? 12)),
-          const SizedBox(height: 10),
-          DropdownButtonFormField<String>(value: scenario, decoration: const InputDecoration(labelText: 'سناریو'), items: ['کلاسیک', 'شب‌های مافیا', 'پیشرفته'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setDialogState(() => scenario = v ?? 'کلاسیک')),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('اتاق خصوصی'), subtitle: const Text('برای ورود، کد اتاق را به دوستان بده.'), value: isPrivate, onChanged: (v) => setDialogState(() => isPrivate = v)),
-        ])),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
-          FilledButton(onPressed: () { final name = titleController.text.trim(); if (name.isNotEmpty) Navigator.pop(dialogContext, (title: name, maxPlayers: maxPlayers, isPrivate: isPrivate, scenario: scenario)); }, child: const Text('ساخت اتاق')),
-        ],
-      )),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('ساخت اتاق جدید'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(controller: titleController, autofocus: true, maxLength: 32,
+                decoration: const InputDecoration(labelText: 'نام اتاق', hintText: 'دورهمی دوستان')),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<int>(
+                value: maxPlayers,
+                decoration: const InputDecoration(labelText: 'ظرفیت بازیکنان'),
+                items: [4, 6, 8, 10, 12, 14, 16].map((n) => DropdownMenuItem(value: n, child: Text('$n نفر'))).toList(),
+                onChanged: (value) { if (value != null) setDialogState(() => maxPlayers = value); },
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: scenario,
+                decoration: const InputDecoration(labelText: 'سناریو'),
+                items: const ['کلاسیک', 'شب‌های مافیا', 'ساده'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+                onChanged: (value) { if (value != null) setDialogState(() => scenario = value); },
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('اتاق خصوصی'),
+                subtitle: const Text('اتاق خصوصی در فهرست عمومی نمایش داده نمی‌شود.'),
+                value: isPrivate,
+                onChanged: (value) => setDialogState(() => isPrivate = value),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+            FilledButton(onPressed: () {
+              final title = titleController.text.trim();
+              if (title.isNotEmpty) Navigator.pop(dialogContext, {
+                'title': title, 'maxPlayers': maxPlayers, 'isPrivate': isPrivate, 'scenario': scenario,
+              });
+            }, child: const Text('ساخت اتاق')),
+          ],
+        ),
+      ),
     );
     titleController.dispose();
     if (settings == null || !mounted) return;
-    final room = ref.read(roomControllerProvider.notifier).createRoom(settings.title, maxPlayers: settings.maxPlayers, isPrivate: settings.isPrivate, scenario: settings.scenario);
-    if (mounted) context.push('/rooms/${room.id}');
+    final room = ref.read(roomControllerProvider.notifier).createRoom(
+      settings['title']! as String,
+      maxPlayers: settings['maxPlayers']! as int,
+      isPrivate: settings['isPrivate']! as bool,
+      scenario: settings['scenario']! as String,
+    );
+    if (mounted) context.push('/rooms/\${room.id}');
   }
 
   Future<void> _joinByCode() async {
     final codeController = TextEditingController();
     final nameController = TextEditingController();
-    final details = await showDialog<({String code, String name})>(
+    final values = await showDialog<List<String>>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('ورود با کد اتاق'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: codeController, keyboardType: TextInputType.number, maxLength: 6, decoration: const InputDecoration(labelText: 'کد ۶ رقمی اتاق')),
-          TextField(controller: nameController, maxLength: 20, decoration: const InputDecoration(labelText: 'نام نمایشی شما')),
+          TextField(controller: codeController, keyboardType: TextInputType.number, maxLength: 6,
+            decoration: const InputDecoration(labelText: 'کد ۶ رقمی اتاق')),
+          TextField(controller: nameController, maxLength: 20,
+            decoration: const InputDecoration(labelText: 'نام نمایشی شما')),
         ]),
-        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('لغو')), FilledButton(onPressed: () { if (codeController.text.trim().isNotEmpty && nameController.text.trim().isNotEmpty) Navigator.pop(dialogContext, (code: codeController.text.trim(), name: nameController.text.trim())); }, child: const Text('ورود'))],
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+          FilledButton(onPressed: () {
+            if (codeController.text.trim().length == 6 && nameController.text.trim().isNotEmpty) {
+              Navigator.pop(dialogContext, [codeController.text.trim(), nameController.text.trim()]);
+            }
+          }, child: const Text('ورود')),
+        ],
       ),
     );
-    codeController.dispose(); nameController.dispose();
-    if (details == null || !mounted) return;
+    codeController.dispose();
+    nameController.dispose();
+    if (values == null || !mounted) return;
     try {
-      final room = ref.read(roomControllerProvider.notifier).joinByCode(details.code, details.name);
-      if (mounted) context.push('/rooms/${room.id}');
+      final room = ref.read(roomControllerProvider.notifier).joinByCode(values[0], values[1]);
+      if (mounted) context.push('/rooms/\${room.id}');
     } on GameRuleException catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
     }
@@ -109,6 +151,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
                     SizedBox(height: 3),
                     Text('اتاق موردعلاقه‌ات را پیدا کن یا بساز', style: TextStyle(color: AppTheme.muted, fontSize: 11)),
                   ])),
+                  IconButton(onPressed: _joinByCode, tooltip: 'ورود با کد', icon: const Icon(Icons.key_rounded, color: AppTheme.accent)),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
                     decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(13)),
@@ -212,7 +255,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
                     );
                   }),
                 const SizedBox(height: 8),
-                const Text('توجه: اتاق‌ها در این نسخه روی همین دستگاه ذخیره می‌شوند و هنوز فهرست عمومی آنلاین نیستند.', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 10, height: 1.7)),
+                const Text('توجه: ساخت و ورود به اتاق در این مرحله آزمایشی و محلی است؛ اتصال آنلاین هنوز لازم است.', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 10, height: 1.7)),
               ])),
             ),
           ],
