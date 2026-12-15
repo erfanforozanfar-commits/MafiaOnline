@@ -9,11 +9,20 @@ const _gold = Color(0xFFFFD166);
 
 enum MafiaSection { profile, friends, messenger, store, rankings, settings }
 
-class MafiaSectionScreen extends StatelessWidget {
+class MafiaSectionScreen extends StatefulWidget {
   const MafiaSectionScreen({super.key, required this.section});
   final MafiaSection section;
 
-  String get title => switch (section) {
+  @override
+  State<MafiaSectionScreen> createState() => _MafiaSectionScreenState();
+}
+
+class _MafiaSectionScreenState extends State<MafiaSectionScreen> {
+  String _displayName = 'بازیکن آزمایشی';
+  String _username = 'mafia_player';
+  String _bio = 'آماده برای یک بازی هیجان‌انگیز';
+
+  String get title => switch (widget.section) {
         MafiaSection.profile => 'پروفایل بازیکن',
         MafiaSection.friends => 'دوستان',
         MafiaSection.messenger => 'پیام‌رسان',
@@ -22,7 +31,7 @@ class MafiaSectionScreen extends StatelessWidget {
         MafiaSection.settings => 'تنظیمات',
       };
 
-  animated.RiveIcon get riveIcon => switch (section) {
+  animated.RiveIcon get riveIcon => switch (widget.section) {
         MafiaSection.profile => animated.RiveIcon.profile,
         MafiaSection.friends => animated.RiveIcon.profile2,
         MafiaSection.messenger => animated.RiveIcon.message,
@@ -31,14 +40,87 @@ class MafiaSectionScreen extends StatelessWidget {
         MafiaSection.settings => animated.RiveIcon.settings,
       };
 
-  String get subtitle => switch (section) {
-        MafiaSection.profile => 'هویت و پیشرفت بازیکن',
+  String get subtitle => switch (widget.section) {
+        MafiaSection.profile => 'ویرایش اطلاعات بازیکن',
         MafiaSection.friends => 'همراهان و بازیکنان آشنا',
         MafiaSection.messenger => 'گفت‌وگوهای شخصی',
-        MafiaSection.store => 'ظاهر و آیتم‌های بازی',
-        MafiaSection.rankings => 'جدول افتخارات بازیکنان',
+        MafiaSection.store => 'فروشگاه آزمایشی آیتم‌ها',
+        MafiaSection.rankings => 'جدول نمونه رتبه‌بندی',
         MafiaSection.settings => 'شخصی‌سازی تجربه بازی',
       };
+
+  Future<void> _editProfile() async {
+    final nameController = TextEditingController(text: _displayName);
+    final usernameController = TextEditingController(text: _username);
+    final bioController = TextEditingController(text: _bio);
+    final formKey = GlobalKey<FormState>();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          backgroundColor: _panel,
+          title: const Text('ویرایش پروفایل'),
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                TextFormField(
+                  controller: nameController,
+                  maxLength: 32,
+                  decoration: const InputDecoration(labelText: 'نام نمایشی'),
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? 'نام نمایشی را وارد کن'
+                      : null,
+                ),
+                TextFormField(
+                  controller: usernameController,
+                  maxLength: 24,
+                  decoration: const InputDecoration(labelText: 'نام کاربری'),
+                  validator: (value) => value == null || !RegExp(r'^[A-Za-z0-9_]{3,24}$').hasMatch(value)
+                      ? '۳ تا ۲۴ حرف انگلیسی، عدد یا زیرخط وارد کن'
+                      : null,
+                ),
+                TextFormField(
+                  controller: bioController,
+                  maxLength: 180,
+                  decoration: const InputDecoration(labelText: 'درباره من'),
+                  maxLines: 3,
+                ),
+              ]),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('انصراف'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (formKey.currentState?.validate() ?? false) {
+                  Navigator.pop(dialogContext, true);
+                }
+              },
+              child: const Text('ذخیره آزمایشی'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved == true && mounted) {
+      setState(() {
+        _displayName = nameController.text.trim();
+        _username = usernameController.text.trim();
+        _bio = bioController.text.trim();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تغییرات فقط در همین اجرای آزمایشی اعمال شد.')),
+      );
+    }
+    nameController.dispose();
+    usernameController.dispose();
+    bioController.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +138,7 @@ class MafiaSectionScreen extends StatelessWidget {
             children: [
               _SectionBanner(title: title, subtitle: subtitle, riveIcon: riveIcon),
               const SizedBox(height: 18),
-              ..._content(context),
+              ..._content(),
               const SizedBox(height: 12),
               const _PrototypeNote(),
             ],
@@ -66,9 +148,14 @@ class MafiaSectionScreen extends StatelessWidget {
     );
   }
 
-  List<Widget> _content(BuildContext context) => switch (section) {
+  List<Widget> _content() => switch (widget.section) {
         MafiaSection.profile => [
-            const _ProfileSummary(),
+            _EditableProfileSummary(
+              displayName: _displayName,
+              username: _username,
+              bio: _bio,
+              onEdit: _editProfile,
+            ),
             const SizedBox(height: 12),
             const _ProfileProgress(),
             const SizedBox(height: 12),
@@ -83,41 +170,165 @@ class MafiaSectionScreen extends StatelessWidget {
             const SizedBox(height: 10),
             const _AchievementStrip(),
             const SizedBox(height: 16),
-            const _SectionHeading(title: 'مدیریت حساب', subtitle: 'شخصی‌سازی هویت بازیکن'),
+            const _SectionHeading(title: 'مدیریت حساب', subtitle: 'امکانات تکمیلی در نسخه‌های بعدی'),
             const SizedBox(height: 10),
-            const _ActionRow(icon: Icons.edit_rounded, title: 'ویرایش پروفایل', detail: 'نام نمایشی و تصویر حساب'),
-            const _ActionRow(icon: Icons.history_rounded, title: 'تاریخچه بازی‌ها', detail: 'نتایج و عملکرد مسابقه‌ها'),
-            const _ActionRow(icon: Icons.workspace_premium_rounded, title: 'قاب و نشان پروفایل', detail: 'نمایش افتخارات روی حساب'),
+            const _ActionRow(icon: Icons.history_rounded, title: 'تاریخچه بازی‌ها', detail: 'پس از اتصال سرور فعال می‌شود'),
+            const _ActionRow(icon: Icons.workspace_premium_rounded, title: 'قاب و نشان پروفایل', detail: 'پس از اتصال فروشگاه فعال می‌شود'),
           ],
         MafiaSection.friends => [
             const _SearchField(hint: 'جست‌وجوی بازیکن یا شناسه...'),
             const SizedBox(height: 12),
-            const _EmptyPanel(icon: Icons.group_add_rounded, title: 'هنوز دوستی اضافه نشده', detail: 'بعداً می‌توانی دوستانت را پیدا و دعوت کنی.'),
-            const _ActionRow(icon: Icons.person_add_alt_1_rounded, title: 'افزودن دوست', detail: 'جست‌وجو با شناسه بازیکن'),
+            const _EmptyPanel(icon: Icons.group_add_rounded, title: 'بخش دوستان هنوز فعال نیست', detail: 'این بخش پس از آماده‌شدن زیرساخت آنلاین راه‌اندازی می‌شود.'),
           ],
         MafiaSection.messenger => [
-            const _SearchField(hint: 'جست‌وجوی گفت‌وگو...'),
-            const SizedBox(height: 12),
-            const _EmptyPanel(icon: Icons.mark_chat_unread_rounded, title: 'صندوق پیام خالی است', detail: 'گفت‌وگوهای شخصی در این بخش نمایش داده می‌شوند.'),
+            const _EmptyPanel(icon: Icons.mark_chat_unread_rounded, title: 'پیام‌رسان هنوز فعال نیست', detail: 'برای پیام‌رسانی آنلاین ابتدا سرور و حساب کاربران لازم است.'),
           ],
         MafiaSection.store => [
             const MafiaStoreContent(),
           ],
         MafiaSection.rankings => [
-            const _MetricGrid(items: [
-              ('رتبه شما', '—', Icons.military_tech_rounded),
-              ('امتیاز', '۰', Icons.stars_rounded),
-            ]),
-            const SizedBox(height: 12),
-            const _EmptyPanel(icon: Icons.leaderboard_rounded, title: 'جدول رتبه‌بندی هنوز خالی است', detail: 'پس از راه‌اندازی حساب‌ها و ثبت نتایج بازی تکمیل می‌شود.'),
+            const _RankingPreview(),
           ],
         MafiaSection.settings => [
-            const _ActionRow(icon: Icons.notifications_none_rounded, title: 'اعلان‌ها', detail: 'مدیریت اعلان‌های برنامه'),
-            const _ActionRow(icon: Icons.volume_up_rounded, title: 'صدا و گفتگو', detail: 'تنظیمات صدا و میکروفون'),
-            const _ActionRow(icon: Icons.palette_outlined, title: 'نمایش و ظاهر', detail: 'پوسته تیره و رنگ‌بندی'),
-            const _ActionRow(icon: Icons.lock_outline_rounded, title: 'حریم خصوصی', detail: 'کنترل‌های امنیت حساب'),
+            const _EmptyPanel(icon: Icons.settings_outlined, title: 'تنظیمات تکمیلی در دست توسعه', detail: 'تنظیمات حساب و اعلان‌ها در مرحله بعد اضافه می‌شوند.'),
           ],
       };
+}
+
+class _EditableProfileSummary extends StatelessWidget {
+  const _EditableProfileSummary({
+    required this.displayName,
+    required this.username,
+    required this.bio,
+    required this.onEdit,
+  });
+  final String displayName;
+  final String username;
+  final String bio;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(23),
+      gradient: const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [Color(0xFF4A2774), Color(0xFF241632), Color(0xFF171220)],
+      ),
+      border: Border.all(color: _gold.withValues(alpha: .32)),
+    ),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        const CircleAvatar(
+          radius: 34,
+          backgroundColor: _gold,
+          child: CircleAvatar(
+            radius: 30,
+            backgroundColor: Color(0xFF382451),
+            child: Icon(Icons.person_rounded, size: 36, color: Colors.white),
+          ),
+        ),
+        const SizedBox(width: 13),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(displayName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text('@$username', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+          const SizedBox(height: 5),
+          Text(bio.isEmpty ? 'بدون توضیحات' : bio,
+            maxLines: 2, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white60, fontSize: 10)),
+        ])),
+      ]),
+      const SizedBox(height: 15),
+      SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: onEdit,
+          icon: const Icon(Icons.edit_rounded, size: 17),
+          label: const Text('ویرایش اطلاعات پروفایل'),
+        ),
+      ),
+      const Text('حالت آزمایشی: تغییرات هنوز روی سرور ذخیره نمی‌شوند.',
+        style: TextStyle(color: _gold, fontSize: 10)),
+    ]),
+  );
+}
+
+class _RankingPreview extends StatelessWidget {
+  const _RankingPreview();
+
+  static const players = <(String, int, int)>[
+    ('Shadow', 2480, 31),
+    ('Detective', 2210, 27),
+    ('NightWolf', 1980, 23),
+    ('MafiaKing', 1760, 19),
+    ('Silent', 1540, 16),
+    ('بازیکن آزمایشی', 1200, 12),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const _MetricGrid(items: [
+        ('رتبه نمونه شما', '۶', Icons.military_tech_rounded),
+        ('امتیاز نمونه', '۱۲۰۰', Icons.stars_rounded),
+      ]),
+      const SizedBox(height: 12),
+      Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: _panel,
+          borderRadius: BorderRadius.circular(17),
+          border: Border.all(color: _purple.withValues(alpha: .35)),
+        ),
+        child: const Row(children: [
+          Icon(Icons.science_outlined, color: _gold),
+          SizedBox(width: 9),
+          Expanded(child: Text(
+            'این جدول فقط برای آزمایش ظاهر و عملکرد رتبه‌بندی است؛ بازیکنان و امتیازها ساختگی‌اند.',
+            style: TextStyle(color: Colors.white70, fontSize: 10, height: 1.5),
+          )),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      ...List.generate(players.length, (index) {
+        final player = players[index];
+        final isCurrent = index == players.length - 1;
+        return Container(
+          margin: const EdgeInsets.only(bottom: 9),
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: _panel,
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: isCurrent ? _gold.withValues(alpha: .55) : const Color(0xFF49345C)),
+          ),
+          child: Row(children: [
+            SizedBox(
+              width: 30,
+              child: Text('${index + 1}', textAlign: TextAlign.center,
+                style: TextStyle(color: index < 3 ? _gold : Colors.white60, fontWeight: FontWeight.w900)),
+            ),
+            const SizedBox(width: 9),
+            CircleAvatar(
+              radius: 19,
+              backgroundColor: const Color(0xFF382451),
+              child: Icon(index == 0 ? Icons.workspace_premium_rounded : Icons.person_rounded,
+                color: index < 3 ? _gold : Colors.white70, size: 20),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(player.$1, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+              Text('${player.$3} پیروزی نمونه', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+            ])),
+            Text('${player.$2} امتیاز', style: const TextStyle(color: _gold, fontWeight: FontWeight.w800, fontSize: 11)),
+          ]),
+        );
+      }),
+    ],
+  );
 }
 
 class _SectionBanner extends StatelessWidget {
