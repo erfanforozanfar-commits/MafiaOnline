@@ -387,54 +387,6 @@ class _SectionBanner extends StatelessWidget {
 }
 
 
-class _ProfileSummary extends StatelessWidget {
-  const _ProfileSummary();
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(23),
-      gradient: const LinearGradient(
-        begin: Alignment.topRight,
-        end: Alignment.bottomLeft,
-        colors: [Color(0xFF4A2774), Color(0xFF241632), Color(0xFF171220)],
-      ),
-      border: Border.all(color: _gold.withValues(alpha: .32)),
-      boxShadow: [BoxShadow(color: _purple.withValues(alpha: .12), blurRadius: 24, offset: const Offset(0, 9))],
-    ),
-    child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        Stack(alignment: Alignment.center, children: [
-          CircleAvatar(radius: 37, backgroundColor: _gold, child: CircleAvatar(radius: 33, backgroundColor: Color(0xFF382451), child: Icon(Icons.person_rounded, size: 39, color: Colors.white))),
-          Positioned(bottom: 0, right: 0, child: CircleAvatar(radius: 9, backgroundColor: Color(0xFF35C98A), child: Icon(Icons.check, size: 11, color: Colors.black))),
-        ]),
-        SizedBox(width: 14),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('بازیکن مهمان', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-          SizedBox(height: 5),
-          Text('شناسه: هنوز ثبت نشده', style: TextStyle(color: Colors.white70, fontSize: 11)),
-          SizedBox(height: 8),
-          Row(children: [
-            Icon(Icons.military_tech_rounded, color: _gold, size: 15),
-            SizedBox(width: 4),
-            Text('تازه‌وارد', style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w700)),
-          ]),
-        ])),
-        Icon(Icons.verified_user_outlined, color: _gold, size: 22),
-      ]),
-      SizedBox(height: 17),
-      Divider(color: Color(0x554F3A63), height: 1),
-      SizedBox(height: 12),
-      Row(children: [
-        Icon(Icons.shield_outlined, color: Color(0xFFD8B8FF), size: 16),
-        SizedBox(width: 7),
-        Expanded(child: Text('پروفایل بازیکن مافیا آنلاین', style: TextStyle(color: Colors.white70, fontSize: 11))),
-        Text('سطح ۱', style: TextStyle(color: _gold, fontWeight: FontWeight.w800, fontSize: 11)),
-      ]),
-    ]),
-  );
-}
-
 class _ProfileProgress extends StatelessWidget {
   const _ProfileProgress();
   @override
