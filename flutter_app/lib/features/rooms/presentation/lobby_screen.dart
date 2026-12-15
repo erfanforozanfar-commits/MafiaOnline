@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../game/domain/game_models.dart';
+import '../../game/presentation/game_visuals.dart';
 import '../data/room_controller.dart';
 
 class LobbyScreen extends ConsumerWidget {
@@ -106,6 +107,13 @@ class LobbyScreen extends ConsumerWidget {
                   Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(12)), child: Row(children: [Icon(room.isPrivate ? Icons.lock_outline : Icons.public, size: 13, color: AppTheme.accent), const SizedBox(width: 5), Text(room.isPrivate ? 'خصوصی' : 'عمومی', style: const TextStyle(fontSize: 10))])),
                 ]),
                 const SizedBox(height: 12),
+                MafiaSceneBanner(
+                  isNight: room.phase == GamePhase.night,
+                  title: room.phase == GamePhase.night ? 'شب مافیا' : 'شهر مافیا',
+                  subtitle: room.phase == GamePhase.night ? 'شهر در سکوت فرو رفته است' : 'بازیکنان برای شروع بازی آماده می‌شوند',
+                  height: 150,
+                ),
+                const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(borderRadius: BorderRadius.circular(23), gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF49382A), Color(0xFF25212A), Color(0xFF191B23)]), border: Border.all(color: AppTheme.accent.withValues(alpha: .42))),
@@ -146,9 +154,33 @@ class LobbyScreen extends ConsumerWidget {
                       GridView.builder(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
-                        itemCount: room.players.length,
+                        itemCount: room.maxPlayers,
                         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: .9),
-                        itemBuilder: (context, index) => _playerSeat(room.players[index], room.phase),
+                        itemBuilder: (context, index) => index < room.players.length
+                            ? _playerSeat(room.players[index], room.phase)
+                            : Container(
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.surface.withValues(alpha: .45),
+                                  borderRadius: BorderRadius.circular(17),
+                                  border: Border.all(color: const Color(0xFF353844)),
+                                ),
+                                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                  Container(
+                                    width: 52, height: 52,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: AppTheme.surfaceAlt,
+                                      border: Border.all(color: Colors.white12, width: 1.5),
+                                    ),
+                                    child: const Icon(Icons.add_rounded, color: AppTheme.muted, size: 25),
+                                  ),
+                                  const SizedBox(height: 7),
+                                  const Text('صندلی خالی', style: TextStyle(fontSize: 10, color: AppTheme.muted)),
+                                  const SizedBox(height: 4),
+                                  const Text('در انتظار', style: TextStyle(fontSize: 9, color: AppTheme.muted)),
+                                ]),
+                              ),
                       ),
                   ]),
                 ),
