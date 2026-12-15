@@ -1,3 +1,4 @@
+import 'features/demo/demo_player_state.dart';
 import 'features/ui/rive_home_hero.dart';
 import 'features/ui/mafia_section_screen.dart';
 import 'package:flutter/material.dart';
@@ -73,24 +74,37 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF0B0812),
         titleSpacing: 16,
-        title: const Row(
-          children: [
-            CircleAvatar(
-              radius: 19,
-              backgroundColor: Color(0xFF382451),
-              child: Icon(Icons.person, color: Colors.white),
-            ),
-            SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        title: AnimatedBuilder(
+          animation: DemoPlayerState.instance,
+          builder: (context, _) {
+            final player = DemoPlayerState.instance;
+            return Row(
               children: [
-                Text('بازیکن مهمان',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                Text('خوش آمدی به مافیا آنلاین',
-                    style: TextStyle(fontSize: 10, color: Colors.white60)),
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFFFFD166), width: 2),
+                  ),
+                  child: const CircleAvatar(
+                    radius: 16,
+                    backgroundColor: Color(0xFF382451),
+                    child: Icon(Icons.person, color: Colors.white),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(player.displayName,
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                    Text(player.selectedBadge,
+                        style: const TextStyle(fontSize: 10, color: Color(0xFFFFD166))),
+                  ],
+                ),
               ],
-            ),
-          ],
+            );
+          },
         ),
         actions: [
           Padding(
@@ -103,12 +117,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: purple.withValues(alpha: .45)),
                 ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.monetization_on, color: Color(0xFFFFD166), size: 17),
-                    SizedBox(width: 5),
-                    Text('۵۰۰', style: TextStyle(fontWeight: FontWeight.bold)),
-                  ],
+                child: AnimatedBuilder(
+                  animation: DemoPlayerState.instance,
+                  builder: (context, _) => Row(
+                    children: [
+                      const Icon(Icons.monetization_on, color: Color(0xFFFFD166), size: 17),
+                      const SizedBox(width: 5),
+                      Text('${DemoPlayerState.instance.coins}',
+                          style: const TextStyle(fontWeight: FontWeight.bold)),
+                    ],
+                  ),
                 ),
               ),
             ),
