@@ -1,0 +1,36 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../core/theme/app_theme.dart';
+import '../features/home/presentation/home_screen.dart';
+import '../features/rooms/presentation/rooms_screen.dart';
+import '../features/social/presentation/social_screen.dart';
+import '../features/profile/presentation/profile_screen.dart';
+
+final _router = GoRouter(
+  initialLocation: '/',
+  routes: [
+    GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+    GoRoute(path: '/rooms', builder: (context, state) => const RoomsScreen()),
+    GoRoute(path: '/social', builder: (context, state) => const SocialScreen()),
+    GoRoute(path: '/profile', builder: (context, state) => const ProfileScreen()),
+  ],
+);
+
+class MafiaOnlineApp extends StatelessWidget {
+  const MafiaOnlineApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
+      title: 'مافیا آنلاین',
+      theme: AppTheme.dark,
+      routerConfig: _router,
+      builder: (context, child) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: child ?? const SizedBox.shrink(),
+      ),
+    );
+  }
+}
