@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/mafia_bottom_navigation.dart';
 
 class SocialScreen extends StatefulWidget {
   const SocialScreen({super.key});
@@ -46,6 +47,7 @@ class _SocialScreenState extends State<SocialScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('دوستان و گروه‌ها')),
+      bottomNavigationBar: const MafiaBottomNavigation(currentIndex: 2),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addFriend,
         backgroundColor: AppTheme.accent,
