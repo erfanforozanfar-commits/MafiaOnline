@@ -28,6 +28,19 @@ class MafiaOnlineApp extends StatelessWidget {
           brightness: Brightness.dark,
           surface: const Color(0xFF151020),
         ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF0B0812),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: false,
+        ),
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: const Color(0xFF151020),
+          indicatorColor: purple.withValues(alpha: .22),
+          labelTextStyle: const WidgetStatePropertyAll(
+            TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+          ),
+        ),
         fontFamily: 'Roboto',
       ),
       home: const Directionality(
