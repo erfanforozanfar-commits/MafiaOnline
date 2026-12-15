@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:rive/rive.dart' as rive;
+import 'package:rive_animated_icon/rive_animated_icon.dart' as animated;
 
 /// Rive-powered home hero. Until the .riv design is exported from the Rive
 /// editor and added to assets/rive, a matching Flutter fallback is displayed.
@@ -13,73 +13,7 @@ class RiveHomeHero extends StatefulWidget {
   State<RiveHomeHero> createState() => _RiveHomeHeroState();
 }
 
-class _RiveHomeHeroState extends State<RiveHomeHero> {
-  rive.FileLoader? _fileLoader;
-  bool _assetAvailable = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadRiveAsset();
-  }
-
-  Future<void> _loadRiveAsset() async {
-    try {
-      await rootBundle.load(RiveHomeHero.assetPath);
-      final file = await rive.File.asset(
-        RiveHomeHero.assetPath,
-        riveFactory: rive.Factory.rive,
-      );
-      if (!mounted || file == null) return;
-
-      final loader = rive.FileLoader.fromFile(
-        file,
-        riveFactory: rive.Factory.rive,
-      );
-      setState(() {
-        _fileLoader = loader;
-        _assetAvailable = true;
-      });
-    } catch (_) {
-      // The designed .riv file is added after it is exported from Rive Editor.
-      // Keep the app usable with the Flutter fallback until then.
-    }
-  }
-
-  @override
-  void dispose() {
-    _fileLoader?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final loader = _fileLoader;
-    if (_assetAvailable && loader != null) {
-      return SizedBox(
-        height: 190,
-        width: double.infinity,
-        child: rive.RiveWidgetBuilder(
-          fileLoader: loader,
-          artboardSelector: rive.ArtboardSelector.byIndex(0),
-          stateMachineSelector: rive.StateMachineSelector.byDefault(),
-          dataBind: rive.DataBind.auto(),
-          builder: (context, state) => switch (state) {
-            rive.RiveLoading() => const Center(
-                child: CircularProgressIndicator(),
-              ),
-            rive.RiveFailed() => const _FallbackHomeHero(),
-            rive.RiveLoaded() => rive.RiveWidget(
-                controller: state.controller,
-                fit: rive.Fit.contain,
-              ),
-          },
-        ),
-      );
-    }
-    return const _FallbackHomeHero();
-  }
-}
 
 class _FallbackHomeHero extends StatelessWidget {
   const _FallbackHomeHero();
@@ -117,7 +51,15 @@ class _FallbackHomeHero extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.auto_awesome, color: Color(0xFFFFD166), size: 20),
+              animated.RiveAnimatedIcon(
+                riveIcon: animated.RiveIcon.home,
+                width: 28,
+                height: 28,
+                color: Color(0xFFFFD166),
+                strokeWidth: 2.5,
+                loopAnimation: true,
+                semanticLabel: 'خانه',
+              ),
               SizedBox(width: 8),
               Text(
                 'MAFIA ONLINE',
