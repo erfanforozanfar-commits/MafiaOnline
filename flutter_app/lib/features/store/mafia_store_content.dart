@@ -1,10 +1,11 @@
+import '../demo/demo_player_state.dart';
 import 'package:flutter/material.dart';
 
 const _storePurple = Color(0xFF9B5CFF);
 const _storeGold = Color(0xFFFFD166);
 const _storePanel = Color(0xFF171220);
 
-enum _StoreCategory { all, avatars, frames, stickers, gifts }
+enum _StoreCategory { all, avatars, frames, badges, stickers, gifts }
 
 class _StoreProduct {
   const _StoreProduct({
@@ -34,37 +35,38 @@ class MafiaStoreContent extends StatefulWidget {
 }
 
 class _MafiaStoreContentState extends State<MafiaStoreContent> {
-  int _coins = 500;
   _StoreCategory _category = _StoreCategory.all;
   bool _showOwnedOnly = false;
-  final Set<String> _owned = <String>{};
 
   static const List<_StoreProduct> _products = [
     _StoreProduct(id: 'avatar_detective', name: 'کارآگاه شب', description: 'آواتار ویژه با حال‌وهوای معمایی', price: 180, category: _StoreCategory.avatars, icon: Icons.manage_search_rounded, colors: [Color(0xFF60428B), Color(0xFF21152E)], featured: true),
     _StoreProduct(id: 'avatar_vip', name: 'بازیکن VIP', description: 'نمایه رسمی و خاص بازیکن', price: 250, category: _StoreCategory.avatars, icon: Icons.workspace_premium_rounded, colors: [Color(0xFF8A642D), Color(0xFF382515)]),
     _StoreProduct(id: 'frame_gold', name: 'قاب طلایی', description: 'قاب درخشان برای پروفایل', price: 140, category: _StoreCategory.frames, icon: Icons.crop_square_rounded, colors: [Color(0xFF8D692E), Color(0xFF30200F)]),
     _StoreProduct(id: 'frame_purple', name: 'قاب سلطنتی', description: 'قاب بنفش با جلوه ویژه', price: 160, category: _StoreCategory.frames, icon: Icons.auto_awesome_rounded, colors: [Color(0xFF7042A4), Color(0xFF251331)]),
+    _StoreProduct(id: 'badge_veteran', name: 'نشان کهنه‌کار', description: 'نشان ویژه کنار نام بازیکن', price: 130, category: _StoreCategory.badges, icon: Icons.military_tech_rounded, colors: [Color(0xFF8D692E), Color(0xFF30200F)]),
+    _StoreProduct(id: 'badge_detective', name: 'نشان کارآگاه', description: 'نشان ویژه علاقه‌مندان نقش کارآگاه', price: 150, category: _StoreCategory.badges, icon: Icons.search_rounded, colors: [Color(0xFF3D6685), Color(0xFF172A3B)]),
     _StoreProduct(id: 'sticker_mafia', name: 'استیکر مافیا', description: 'مجموعه استیکرهای گفت‌وگو', price: 90, category: _StoreCategory.stickers, icon: Icons.emoji_emotions_rounded, colors: [Color(0xFF3D6685), Color(0xFF172A3B)]),
     _StoreProduct(id: 'sticker_reaction', name: 'واکنش‌های ویژه', description: 'مجموعه واکنش برای اتاق بازی', price: 110, category: _StoreCategory.stickers, icon: Icons.mood_rounded, colors: [Color(0xFF87507C), Color(0xFF321B32)]),
     _StoreProduct(id: 'gift_rose', name: 'هدیه گل', description: 'هدیه‌ای برای دوستان', price: 70, category: _StoreCategory.gifts, icon: Icons.local_florist_rounded, colors: [Color(0xFF9B476E), Color(0xFF3A182D)]),
     _StoreProduct(id: 'gift_crown', name: 'تاج افتخار', description: 'هدیه ویژه برای برنده بازی', price: 220, category: _StoreCategory.gifts, icon: Icons.emoji_events_rounded, colors: [Color(0xFF98702C), Color(0xFF39250F)], featured: true),
   ];
 
+  DemoPlayerState get _player => DemoPlayerState.instance;
+
   List<_StoreProduct> get _visibleProducts => _products.where((product) {
     final matchesCategory = _category == _StoreCategory.all || product.category == _category;
-    return matchesCategory && (!_showOwnedOnly || _owned.contains(product.id));
+    return matchesCategory && (!_showOwnedOnly || _player.ownedItems.contains(product.id));
   }).toList();
 
   void _buy(_StoreProduct product) {
-    if (_owned.contains(product.id)) return;
-    if (_coins < product.price) {
+    if (_player.ownedItems.contains(product.id)) return;
+    if (_player.coins < product.price) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('سکه کافی برای این خرید نداری.')));
       return;
     }
-    setState(() {
-      _coins -= product.price;
-      _owned.add(product.id);
-    });
+    final purchased = _player.purchase(itemId: product.id, price: product.price);
+    if (!purchased) return;
+    setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('«${product.name}» به آیتم‌های تو اضافه شد.')));
   }
 
@@ -74,7 +76,10 @@ class _MafiaStoreContentState extends State<MafiaStoreContent> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _wallet(),
+        AnimatedBuilder(
+        animation: _player,
+        builder: (context, _) => _wallet(),
+      ),
         const SizedBox(height: 15),
         Row(children: [
           const Expanded(child: Text('ویترین فروشگاه', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
@@ -120,7 +125,7 @@ class _MafiaStoreContentState extends State<MafiaStoreContent> {
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('موجودی کیف پول', style: TextStyle(color: Colors.white70, fontSize: 11)),
         const SizedBox(height: 4),
-        Text('$_coins سکه', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+        Text('${_player.coins} سکه', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
       ])),
       const Text('آزمایشی', style: TextStyle(color: _storeGold, fontWeight: FontWeight.w800)),
     ]),
@@ -154,7 +159,7 @@ class _MafiaStoreContentState extends State<MafiaStoreContent> {
   }
 
   Widget _productCard(_StoreProduct product) {
-    final owned = _owned.contains(product.id);
+    final owned = _player.ownedItems.contains(product.id);
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: _storePanel, borderRadius: BorderRadius.circular(18), border: Border.all(color: product.featured ? _storeGold.withValues(alpha: .45) : const Color(0xFF49345C))),
