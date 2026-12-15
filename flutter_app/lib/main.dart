@@ -1,5 +1,4 @@
 import 'features/rooms/mafia_room_screen.dart';
-import 'features/auth/demo_auth_screen.dart';
 import 'features/ui/rive_home_hero.dart';
 import 'features/ui/mafia_section_screen.dart';
 import 'package:flutter/material.dart';
@@ -62,6 +61,12 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedTab = 0;
 
+  void _showUnavailable() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('این بخش تا آماده‌شدن سرور در این نسخه غیرفعال است.')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     const purple = Color(0xFF9B5CFF);
@@ -89,11 +94,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         actions: [
-          TextButton.icon(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DemoAuthScreen())),
-            icon: const Icon(Icons.login_rounded, size: 18),
-            label: const Text('ثبت‌نام'),
-          ),
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 14),
             child: Center(
@@ -129,7 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: Icons.meeting_room_rounded,
               title: 'ورود به اتاق',
               subtitle: 'پیوستن به یک بازی آنلاین',
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MafiaRoomScreen())),
+              onTap: _showUnavailable,
             ),
             const SizedBox(height: 10),
             _ActionCard(
@@ -180,9 +180,7 @@ class _HomeScreenState extends State<HomeScreen> {
           if (index == 0) {
             setState(() => _selectedTab = 0);
           } else if (index == 1) {
-            Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => const MafiaRoomScreen(),
-            ));
+            _showUnavailable();
           } else if (index == 2) {
             Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => const MafiaSectionScreen(section: MafiaSection.rankings),
