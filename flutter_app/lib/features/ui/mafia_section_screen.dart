@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rive/rive.dart' as rive;
 
 const _bg = Color(0xFF0B0812);
 const _panel = Color(0xFF171220);
@@ -29,6 +30,15 @@ class MafiaSectionScreen extends StatelessWidget {
         MafiaSection.settings => Icons.settings_rounded,
       };
 
+  String? get riveAsset => switch (section) {
+        MafiaSection.profile => 'assets/rive/profile.riv',
+        MafiaSection.friends => 'assets/rive/friends.riv',
+        MafiaSection.messenger => 'assets/rive/messenger.riv',
+        MafiaSection.store => 'assets/rive/store.riv',
+        MafiaSection.settings => 'assets/rive/settings.riv',
+        MafiaSection.rankings => null,
+      };
+
   String get subtitle => switch (section) {
         MafiaSection.profile => 'هویت و پیشرفت بازیکن',
         MafiaSection.friends => 'همراهان و بازیکنان آشنا',
@@ -52,7 +62,7 @@ class MafiaSectionScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
-              _SectionBanner(icon: icon, title: title, subtitle: subtitle),
+              _SectionBanner(icon: icon, title: title, subtitle: subtitle, riveAsset: riveAsset),
               const SizedBox(height: 18),
               ..._content(context),
               const SizedBox(height: 12),
@@ -118,10 +128,11 @@ class MafiaSectionScreen extends StatelessWidget {
 }
 
 class _SectionBanner extends StatelessWidget {
-  const _SectionBanner({required this.icon, required this.title, required this.subtitle});
+  const _SectionBanner({required this.icon, required this.title, required this.subtitle, required this.riveAsset});
   final IconData icon;
   final String title;
   final String subtitle;
+  final String? riveAsset;
 
   @override
   Widget build(BuildContext context) {
@@ -149,7 +160,9 @@ class _SectionBanner extends StatelessWidget {
               color: Colors.white.withValues(alpha: .09),
               borderRadius: BorderRadius.circular(17),
             ),
-            child: Icon(icon, color: _gold, size: 29),
+            child: riveAsset == null
+                ? Icon(icon, color: _gold, size: 29)
+                : _RiveSectionAnimation(assetPath: riveAsset!, fallbackIcon: icon),
           ),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -160,6 +173,88 @@ class _SectionBanner extends StatelessWidget {
           const Icon(Icons.auto_awesome, color: _gold, size: 19),
         ]),
       ),
+    );
+  }
+}
+
+
+/// Loads a dedicated Rive animation for each supported section.
+/// Until its .riv file is exported and added to assets/rive, it displays
+/// a graceful Flutter icon fallback and keeps the page fully usable.
+class _RiveSectionAnimation extends StatefulWidget {
+  const _RiveSectionAnimation({
+    required this.assetPath,
+    required this.fallbackIcon,
+  });
+
+  final String assetPath;
+  final IconData fallbackIcon;
+
+  @override
+  State<_RiveSectionAnimation> createState() => _RiveSectionAnimationState();
+}
+
+class _RiveSectionAnimationState extends State<_RiveSectionAnimation> {
+  rive.FileLoader? _loader;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final file = await rive.File.asset(
+        widget.assetPath,
+        riveFactory: rive.Factory.rive,
+      );
+      if (!mounted || file == null) return;
+      final loader = rive.FileLoader.fromFile(
+        file,
+        riveFactory: rive.Factory.rive,
+      );
+      setState(() => _loader = loader);
+    } catch (_) {
+      // The matching animation is not exported yet; use the Flutter fallback.
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _RiveSectionAnimation oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.assetPath != widget.assetPath) {
+      _loader?.dispose();
+      _loader = null;
+      _load();
+    }
+  }
+
+  @override
+  void dispose() {
+    _loader?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loader = _loader;
+    if (loader == null) {
+      return Icon(widget.fallbackIcon, color: _gold, size: 29);
+    }
+    return rive.RiveWidgetBuilder(
+      fileLoader: loader,
+      artboardSelector: rive.ArtboardSelector.byIndex(0),
+      stateMachineSelector: rive.StateMachineSelector.byDefault(),
+      dataBind: rive.DataBind.auto(),
+      builder: (context, state) => switch (state) {
+        rive.RiveLoading() => Icon(widget.fallbackIcon, color: _gold, size: 29),
+        rive.RiveFailed() => Icon(widget.fallbackIcon, color: _gold, size: 29),
+        rive.RiveLoaded() => rive.RiveWidget(
+            controller: state.controller,
+            fit: rive.Fit.contain,
+          ),
+      },
     );
   }
 }
