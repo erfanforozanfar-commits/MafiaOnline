@@ -1,3 +1,4 @@
+import '../demo/demo_player_state.dart';
 import 'package:flutter/material.dart';
 import '../store/mafia_store_content.dart';
 import 'package:rive_animated_icon/rive_animated_icon.dart' as animated;
@@ -18,9 +19,30 @@ class MafiaSectionScreen extends StatefulWidget {
 }
 
 class _MafiaSectionScreenState extends State<MafiaSectionScreen> {
-  String _displayName = 'بازیکن آزمایشی';
-  String _username = 'mafia_player';
-  String _bio = 'آماده برای یک بازی هیجان‌انگیز';
+  String _displayName = DemoPlayerState.instance.displayName;
+  String _username = DemoPlayerState.instance.username;
+  String _bio = DemoPlayerState.instance.bio;
+
+  @override
+  void initState() {
+    super.initState();
+    DemoPlayerState.instance.addListener(_syncDemoProfile);
+  }
+
+  void _syncDemoProfile() {
+    if (!mounted) return;
+    setState(() {
+      _displayName = DemoPlayerState.instance.displayName;
+      _username = DemoPlayerState.instance.username;
+      _bio = DemoPlayerState.instance.bio;
+    });
+  }
+
+  @override
+  void dispose() {
+    DemoPlayerState.instance.removeListener(_syncDemoProfile);
+    super.dispose();
+  }
 
   String get title => switch (widget.section) {
         MafiaSection.profile => 'پروفایل بازیکن',
@@ -108,11 +130,11 @@ class _MafiaSectionScreenState extends State<MafiaSectionScreen> {
       ),
     );
     if (saved == true && mounted) {
-      setState(() {
-        _displayName = nameController.text.trim();
-        _username = usernameController.text.trim();
-        _bio = bioController.text.trim();
-      });
+      DemoPlayerState.instance.updateProfile(
+        name: nameController.text.trim(),
+        user: usernameController.text.trim(),
+        about: bioController.text.trim(),
+      );
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تغییرات فقط در همین اجرای آزمایشی اعمال شد.')),
       );
@@ -154,15 +176,16 @@ class _MafiaSectionScreenState extends State<MafiaSectionScreen> {
               displayName: _displayName,
               username: _username,
               bio: _bio,
+              selectedBadge: DemoPlayerState.instance.selectedBadge,
               onEdit: _editProfile,
             ),
             const SizedBox(height: 12),
             const _ProfileProgress(),
             const SizedBox(height: 12),
-            const _MetricGrid(items: [
-              ('بازی‌ها', '۰', Icons.sports_esports_rounded),
-              ('پیروزی‌ها', '۰', Icons.workspace_premium_rounded),
-              ('امتیاز', '۰', Icons.stars_rounded),
+            _MetricGrid(items: [
+              ('بازی‌ها', '${DemoPlayerState.instance.totalGames}', Icons.sports_esports_rounded),
+              ('پیروزی‌ها', '${DemoPlayerState.instance.totalWins}', Icons.workspace_premium_rounded),
+              ('امتیاز', '${DemoPlayerState.instance.totalPoints}', Icons.stars_rounded),
               ('سطح', '۱', Icons.trending_up_rounded),
             ]),
             const SizedBox(height: 16),
@@ -172,8 +195,13 @@ class _MafiaSectionScreenState extends State<MafiaSectionScreen> {
             const SizedBox(height: 16),
             const _SectionHeading(title: 'مدیریت حساب', subtitle: 'امکانات تکمیلی در نسخه‌های بعدی'),
             const SizedBox(height: 10),
-            const _ActionRow(icon: Icons.history_rounded, title: 'تاریخچه بازی‌ها', detail: 'پس از اتصال سرور فعال می‌شود'),
-            const _ActionRow(icon: Icons.workspace_premium_rounded, title: 'قاب و نشان پروفایل', detail: 'پس از اتصال فروشگاه فعال می‌شود'),
+            const _SectionHeading(title: 'تاریخچه بازی‌ها', subtitle: 'سوابق نمونه برای آزمایش نمایش نتایج'),
+            const SizedBox(height: 10),
+            _HistoryPanel(records: DemoPlayerState.instance.gameHistory),
+            const SizedBox(height: 16),
+            const _SectionHeading(title: 'قاب و نشان پروفایل', subtitle: 'انتخاب از آیتم‌های آزمایشی خریداری‌شده'),
+            const SizedBox(height: 10),
+            const _ProfileCosmeticsPanel(),
           ],
         MafiaSection.friends => [
             const _SearchField(hint: 'جست‌وجوی بازیکن یا شناسه...'),
@@ -200,11 +228,13 @@ class _EditableProfileSummary extends StatelessWidget {
     required this.displayName,
     required this.username,
     required this.bio,
+    required this.selectedBadge,
     required this.onEdit,
   });
   final String displayName;
   final String username;
   final String bio;
+  final String selectedBadge;
   final VoidCallback onEdit;
 
   @override
@@ -236,6 +266,8 @@ class _EditableProfileSummary extends StatelessWidget {
           const SizedBox(height: 4),
           Text('@$username', style: const TextStyle(color: Colors.white70, fontSize: 11)),
           const SizedBox(height: 5),
+          Text('نشان: $selectedBadge', style: const TextStyle(color: _gold, fontSize: 10, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 5),
           Text(bio.isEmpty ? 'بدون توضیحات' : bio,
             maxLines: 2, overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: Colors.white60, fontSize: 10)),
@@ -254,6 +286,112 @@ class _EditableProfileSummary extends StatelessWidget {
         style: TextStyle(color: _gold, fontSize: 10)),
     ]),
   );
+}
+
+
+class _HistoryPanel extends StatelessWidget {
+  const _HistoryPanel({required this.records});
+  final List<DemoGameRecord> records;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: records.map((record) => Container(
+      margin: const EdgeInsets.only(bottom: 9),
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: _panel,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: const Color(0xFF49345C)),
+      ),
+      child: Row(children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: _purple.withValues(alpha: .16),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: const Icon(Icons.history_rounded, color: _gold),
+        ),
+        const SizedBox(width: 10),
+        Expanded(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(record.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+            const SizedBox(height: 4),
+            Text('${record.date} • نقش: ${record.role}',
+              style: const TextStyle(color: Colors.white54, fontSize: 10)),
+            const SizedBox(height: 3),
+            Text(record.result, style: const TextStyle(color: Colors.white70, fontSize: 10)),
+          ],
+        )),
+        Text('+ ${record.points}',
+          style: const TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: 11)),
+      ]),
+    )).toList(),
+  );
+}
+
+class _ProfileCosmeticsPanel extends StatelessWidget {
+  const _ProfileCosmeticsPanel();
+
+  static const frames = <(String, String)>[
+    ('frame_classic', 'قاب کلاسیک'),
+    ('frame_gold', 'قاب طلایی'),
+    ('frame_purple', 'قاب سلطنتی'),
+  ];
+  static const badges = <(String, String)>[
+    ('badge_newcomer', 'تازه‌وارد'),
+    ('badge_veteran', 'کهنه‌کار'),
+    ('badge_detective', 'کارآگاه'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final player = DemoPlayerState.instance;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _panel,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: const Color(0xFF49345C)),
+      ),
+      child: AnimatedBuilder(
+        animation: player,
+        builder: (context, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('قاب‌های من', style: TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 7, runSpacing: 7, children: frames.where((item) => player.ownedItems.contains(item.$1)).map((item) =>
+              ChoiceChip(
+                label: Text(item.$2),
+                selected: player.selectedFrame == item.$2,
+                onSelected: (_) => player.equipFrame(item.$1, item.$2),
+                selectedColor: _purple.withValues(alpha: .3),
+                side: BorderSide(color: player.selectedFrame == item.$2 ? _gold : const Color(0xFF49345C)),
+              ),
+            ).toList()),
+            const SizedBox(height: 15),
+            const Text('نشان‌های من', style: TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 7, runSpacing: 7, children: badges.where((item) => player.ownedItems.contains(item.$1)).map((item) =>
+              ChoiceChip(
+                label: Text(item.$2),
+                selected: player.selectedBadge == item.$2,
+                onSelected: (_) => player.equipBadge(item.$1, item.$2),
+                selectedColor: _purple.withValues(alpha: .3),
+                side: BorderSide(color: player.selectedBadge == item.$2 ? _gold : const Color(0xFF49345C)),
+              ),
+            ).toList()),
+            const SizedBox(height: 9),
+            const Text('برای آزمایش، قاب و نشان‌های جدید را از فروشگاه تهیه کن.',
+              style: TextStyle(color: Colors.white54, fontSize: 10)),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _RankingPreview extends StatelessWidget {
