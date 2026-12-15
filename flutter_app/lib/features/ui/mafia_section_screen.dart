@@ -399,24 +399,6 @@ class _EmptyPanel extends StatelessWidget {
   );
 }
 
-class _WalletCard extends StatelessWidget {
-  const _WalletCard();
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(17),
-    decoration: BoxDecoration(borderRadius: BorderRadius.circular(17), gradient: const LinearGradient(colors: [Color(0xFF3B2850), Color(0xFF21162D)]), border: Border.all(color: _gold.withValues(alpha: .35))),
-    child: const Row(children: [
-      Icon(Icons.monetization_on_rounded, color: _gold, size: 30),
-      SizedBox(width: 12),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('موجودی آزمایشی', style: TextStyle(color: Colors.white70, fontSize: 11)),
-        Text('۵۰۰ سکه', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-      ])),
-      Text('دمو', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
-    ]),
-  );
-}
-
 class _PrototypeNote extends StatelessWidget {
   const _PrototypeNote();
   @override
