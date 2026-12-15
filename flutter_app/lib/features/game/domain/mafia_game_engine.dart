@@ -11,6 +11,8 @@ class MafiaGameEngine {
     required String title,
     required String hostId,
     required String hostName,
+    int maxPlayers = 12,
+    bool isPrivate = false,
   }) {
     if (roomId.isEmpty || hostId.isEmpty || title.trim().isEmpty) {
       throw const GameRuleException('مشخصات اتاق کامل نیست.');
@@ -18,6 +20,8 @@ class MafiaGameEngine {
     return GameRoom(
       id: roomId,
       title: title.trim(),
+      maxPlayers: maxPlayers,
+      isPrivate: isPrivate,
       hostId: hostId,
       players: [
         GamePlayer(id: hostId, displayName: hostName, isHost: true),
@@ -29,7 +33,6 @@ class MafiaGameEngine {
     required GameRoom room,
     required String playerId,
     required String playerName,
-    int maxPlayers = 12,
   }) {
     if (room.phase != GamePhase.lobby) {
       throw const GameRuleException('بازی شروع شده است.');
@@ -37,7 +40,7 @@ class MafiaGameEngine {
     if (room.players.any((player) => player.id == playerId)) {
       throw const GameRuleException('این بازیکن از قبل در اتاق است.');
     }
-    if (room.players.length >= maxPlayers) {
+    if (room.players.length >= room.maxPlayers) {
       throw const GameRuleException('ظرفیت اتاق تکمیل است.');
     }
     if (playerId.isEmpty || playerName.trim().isEmpty) {
