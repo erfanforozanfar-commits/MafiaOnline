@@ -24,32 +24,55 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
 
   Future<void> _createRoom() async {
     final titleController = TextEditingController();
-    final title = await showDialog<String>(
+    var maxPlayers = 12;
+    var isPrivate = false;
+    var scenario = 'کلاسیک';
+    final settings = await showDialog<({String title, int maxPlayers, bool isPrivate, String scenario})>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
         title: const Text('ساخت اتاق جدید'),
-        content: TextField(
-          controller: titleController,
-          autofocus: true,
-          maxLength: 32,
-          decoration: const InputDecoration(labelText: 'نام اتاق', hintText: 'دورهمی دوستان'),
-        ),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: titleController, autofocus: true, maxLength: 32, decoration: const InputDecoration(labelText: 'نام اتاق')),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<int>(value: maxPlayers, decoration: const InputDecoration(labelText: 'ظرفیت'), items: [4, 6, 8, 10, 12, 16].map((n) => DropdownMenuItem(value: n, child: Text('$n نفر'))).toList(), onChanged: (v) => setDialogState(() => maxPlayers = v ?? 12)),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(value: scenario, decoration: const InputDecoration(labelText: 'سناریو'), items: ['کلاسیک', 'شب‌های مافیا', 'پیشرفته'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setDialogState(() => scenario = v ?? 'کلاسیک')),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('اتاق خصوصی'), subtitle: const Text('برای ورود، کد اتاق را به دوستان بده.'), value: isPrivate, onChanged: (v) => setDialogState(() => isPrivate = v)),
+        ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
-          FilledButton(
-            onPressed: () {
-              final value = titleController.text.trim();
-              if (value.isNotEmpty) Navigator.pop(dialogContext, value);
-            },
-            child: const Text('ساخت اتاق'),
-          ),
+          FilledButton(onPressed: () { final name = titleController.text.trim(); if (name.isNotEmpty) Navigator.pop(dialogContext, (title: name, maxPlayers: maxPlayers, isPrivate: isPrivate, scenario: scenario)); }, child: const Text('ساخت اتاق')),
         ],
-      ),
+      )),
     );
     titleController.dispose();
-    if (title == null || !mounted) return;
-    final room = ref.read(roomControllerProvider.notifier).createRoom(title);
+    if (settings == null || !mounted) return;
+    final room = ref.read(roomControllerProvider.notifier).createRoom(settings.title, maxPlayers: settings.maxPlayers, isPrivate: settings.isPrivate, scenario: settings.scenario);
     if (mounted) context.push('/rooms/${room.id}');
+  }
+
+  Future<void> _joinByCode() async {
+    final codeController = TextEditingController();
+    final nameController = TextEditingController();
+    final details = await showDialog<({String code, String name})>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ورود با کد اتاق'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: codeController, keyboardType: TextInputType.number, maxLength: 6, decoration: const InputDecoration(labelText: 'کد ۶ رقمی اتاق')),
+          TextField(controller: nameController, maxLength: 20, decoration: const InputDecoration(labelText: 'نام نمایشی شما')),
+        ]),
+        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('لغو')), FilledButton(onPressed: () { if (codeController.text.trim().isNotEmpty && nameController.text.trim().isNotEmpty) Navigator.pop(dialogContext, (code: codeController.text.trim(), name: nameController.text.trim())); }, child: const Text('ورود'))],
+      ),
+    );
+    codeController.dispose(); nameController.dispose();
+    if (details == null || !mounted) return;
+    try {
+      final room = ref.read(roomControllerProvider.notifier).joinByCode(details.code, details.name);
+      if (mounted) context.push('/rooms/${room.id}');
+    } on GameRuleException catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    }
   }
 
   @override
@@ -112,7 +135,9 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
                     const Icon(Icons.meeting_room_rounded, size: 62, color: AppTheme.accent),
                   ]),
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 14),
+                SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: _joinByCode, icon: const Icon(Icons.key_rounded), label: const Text('ورود به اتاق با کد'))),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _search,
                   onChanged: (_) => setState(() {}),
@@ -173,7 +198,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
                               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Text(room.title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
                                 const SizedBox(height: 5),
-                                Text('${room.players.length} بازیکن  •  ${isLobby ? 'لابی انتظار' : room.phase.name == 'finished' ? 'پایان‌یافته' : 'مسابقه فعال'}', style: const TextStyle(color: AppTheme.muted, fontSize: 10)),
+                                Text('${room.players.length}/${room.maxPlayers} نفر  •  ${room.isPrivate ? 'خصوصی' : 'عمومی'}  •  ${isLobby ? 'لابی انتظار' : room.phase.name == 'finished' ? 'پایان‌یافته' : 'مسابقه فعال'}', style: const TextStyle(color: AppTheme.muted, fontSize: 10)),
                               ])),
                               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                                 Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: (isLobby ? const Color(0xFF62C68A) : AppTheme.accent).withValues(alpha: .13), borderRadius: BorderRadius.circular(20)), child: Text(isLobby ? 'آماده‌سازی' : 'در جریان', style: TextStyle(color: isLobby ? const Color(0xFF82D9A5) : AppTheme.accent, fontSize: 9, fontWeight: FontWeight.w800))),
