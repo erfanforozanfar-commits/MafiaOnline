@@ -19,7 +19,7 @@ class AppTheme {
           onSurface: text,
         ),
         fontFamily: 'Vazirmatn',
-        cardTheme: CardTheme(
+        cardTheme: CardThemeData(
           color: surface,
           elevation: 0,
           shape: RoundedRectangleBorder(
