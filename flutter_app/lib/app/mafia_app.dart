@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/theme/app_theme.dart';
 import '../features/home/presentation/home_screen.dart';
+import '../features/auth/presentation/auth_screen.dart';
 import '../features/rooms/presentation/rooms_screen.dart';
 import '../features/rooms/presentation/lobby_screen.dart';
 import '../features/social/presentation/social_screen.dart';
@@ -12,6 +13,7 @@ final _router = GoRouter(
   initialLocation: '/',
   routes: [
     GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+    GoRoute(path: '/auth', builder: (context, state) => const AuthScreen()),
     GoRoute(path: '/rooms', builder: (context, state) => const RoomsScreen()),
     GoRoute(
       path: '/rooms/:roomId',
