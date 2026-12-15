@@ -49,13 +49,6 @@ class LobbyScreen extends ConsumerWidget {
     GamePhase.finished => 'پایان بازی',
   };
 
-  String _roleName(MafiaRole? role) => switch (role) {
-    MafiaRole.citizen => 'شهروند',
-    MafiaRole.mafia => 'مافیا',
-    MafiaRole.detective => 'کارآگاه',
-    MafiaRole.doctor => 'دکتر',
-    null => 'تعیین نشده',
-  };
 
   Widget _playerSeat(GamePlayer player, GamePhase phase) {
     final active = player.isReady || phase != GamePhase.lobby;
