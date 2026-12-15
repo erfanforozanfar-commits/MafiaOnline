@@ -13,6 +13,13 @@ class RoomController extends StateNotifier<List<GameRoom>> {
 
   final MafiaGameEngine _engine = const MafiaGameEngine();
 
+  GameRoom? roomById(String id) {
+    for (final room in state) {
+      if (room.id == id) return room;
+    }
+    return null;
+  }
+
   GameRoom createRoom(String title) {
     final room = _engine.createRoom(
       roomId: DateTime.now().microsecondsSinceEpoch.toString(),
@@ -22,5 +29,52 @@ class RoomController extends StateNotifier<List<GameRoom>> {
     );
     state = [room, ...state];
     return room;
+  }
+
+  void _replace(GameRoom updated) {
+    state = [
+      for (final room in state) if (room.id == updated.id) updated else room,
+    ];
+  }
+
+  void joinRoom(String roomId, String playerName) {
+    final room = roomById(roomId);
+    if (room == null) throw const GameRuleException('اتاق پیدا نشد.');
+    final id = 'guest-${DateTime.now().microsecondsSinceEpoch}';
+    _replace(_engine.joinRoom(
+      room: room,
+      playerId: id,
+      playerName: playerName,
+    ));
+  }
+
+  void setReady(String roomId, String playerId, bool ready) {
+    final room = roomById(roomId);
+    if (room == null) throw const GameRuleException('اتاق پیدا نشد.');
+    _replace(_engine.setReady(room: room, playerId: playerId, ready: ready));
+  }
+
+  void startGame(String roomId, String requesterId) {
+    final room = roomById(roomId);
+    if (room == null) throw const GameRuleException('اتاق پیدا نشد.');
+    _replace(_engine.startGame(room: room, requesterId: requesterId));
+  }
+
+  void beginDay(String roomId) {
+    final room = roomById(roomId);
+    if (room == null) throw const GameRuleException('اتاق پیدا نشد.');
+    _replace(_engine.beginDayDiscussion(room));
+  }
+
+  void beginVoting(String roomId) {
+    final room = roomById(roomId);
+    if (room == null) throw const GameRuleException('اتاق پیدا نشد.');
+    _replace(_engine.beginVoting(room));
+  }
+
+  void finishVoting(String roomId, Map<String, String> votes) {
+    final room = roomById(roomId);
+    if (room == null) throw const GameRuleException('اتاق پیدا نشد.');
+    _replace(_engine.finishVoting(room: room, votesByPlayerId: votes));
   }
 }
