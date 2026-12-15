@@ -28,6 +28,7 @@ class DemoPlayerState extends ChangeNotifier {
   String bio = 'آماده برای یک بازی هیجان‌انگیز';
 
   int coins = 500;
+  String referralCode = 'MAFIA-7K2P9';
   String selectedFrame = 'قاب کلاسیک';
   String selectedBadge = 'تازه‌وارد';
 
