@@ -1,4 +1,3 @@
-import 'features/rooms/mafia_room_screen.dart';
 import 'features/ui/rive_home_hero.dart';
 import 'features/ui/mafia_section_screen.dart';
 import 'package:flutter/material.dart';
@@ -136,7 +135,7 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: Icons.add_circle_outline_rounded,
               title: 'ساخت اتاق خصوصی',
               subtitle: 'ساخت اتاق و دعوت از دوستان',
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MafiaRoomScreen())),
+              onTap: _showUnavailable,
             ),
             const SizedBox(height: 20),
             const Text('دسترسی سریع',
