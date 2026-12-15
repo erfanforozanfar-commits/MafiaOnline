@@ -65,7 +65,7 @@ class LobbyScreen extends ConsumerWidget {
             width: 52,
             height: 52,
             decoration: BoxDecoration(shape: BoxShape.circle, color: AppTheme.surfaceAlt, border: Border.all(color: player.isHost ? AppTheme.accent : const Color(0xFF555966), width: 1.5)),
-            child: Icon(player.isHost ? Icons.workspace_premium_rounded : Icons.person_rounded, color: AppTheme.accent, size: 29),
+            child: MafiaAvatar(name: player.displayName, size: 52, isHost: player.isHost, isAlive: player.isAlive),
           ),
           Container(width: 13, height: 13, decoration: BoxDecoration(shape: BoxShape.circle, color: active ? const Color(0xFF62C68A) : const Color(0xFF777B86), border: Border.all(color: AppTheme.surface, width: 2))),
         ]),
