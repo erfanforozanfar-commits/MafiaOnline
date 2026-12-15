@@ -82,8 +82,7 @@ class MafiaGameEngine {
       throw const GameRuleException('همه بازیکنان باید آماده باشند.');
     }
 
-    final roles = _rolesFor(room.players.length);
-    roles.shuffle(random ?? Random());
+    final roles = _rolesFor(room.players.length)..shuffle(random ?? Random());
     final players = <GamePlayer>[];
     for (var i = 0; i < room.players.length; i++) {
       players.add(room.players[i].copyWith(role: roles[i], isAlive: true));
@@ -122,9 +121,10 @@ class MafiaGameEngine {
     return room.copyWith(phase: GamePhase.dayVoting);
   }
 
+  /// Map each voter ID to the ID they voted for.
   GameRoom finishVoting({
     required GameRoom room,
-    required Map<String, int> votesByPlayerId,
+    required Map<String, String> votesByPlayerId,
   }) {
     if (room.phase != GamePhase.dayVoting) {
       throw const GameRuleException('اکنون زمان رأی‌گیری نیست.');
@@ -134,14 +134,14 @@ class MafiaGameEngine {
         .map((player) => player.id)
         .toSet();
     final counts = <String, int>{};
+
     for (final entry in votesByPlayerId.entries) {
-      if (!aliveIds.contains(entry.key) || !aliveIds.contains(
-        room.players.firstWhere((p) => p.id == entry.key).id,
-      )) {
-        continue;
-      }
-      if (aliveIds.contains(entry.value) && entry.key != entry.value) {
-        counts.update(entry.value, (value) => value + 1, ifAbsent: () => 1);
+      final voterId = entry.key;
+      final targetId = entry.value;
+      if (aliveIds.contains(voterId) &&
+          aliveIds.contains(targetId) &&
+          voterId != targetId) {
+        counts.update(targetId, (value) => value + 1, ifAbsent: () => 1);
       }
     }
 
