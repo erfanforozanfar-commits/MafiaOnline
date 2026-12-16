@@ -7,6 +7,7 @@ import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {HomeScreen} from './screens/HomeScreen';
 import {RoomsScreen} from './screens/RoomsScreen';
 import {ProfileScreen} from './screens/ProfileScreen';
+import {StoreScreen} from './screens/StoreScreen';
 import {colors} from './theme/tokens';
 import {Screen} from './components/Ui';
 
