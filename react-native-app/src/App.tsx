@@ -13,10 +13,6 @@ import {colors} from './theme/tokens';
 type Tabs = {خانه: undefined; اتاق‌ها: undefined; فروشگاه: undefined; پروفایل: undefined};
 const Tab = createBottomTabNavigator<Tabs>();
 
-function StoreScreen() {
-  return <Screen><Text style={{color: colors.text, fontSize: 22, textAlign: 'center', marginTop: 48}}>فروشگاه</Text><Text style={{color: colors.muted, fontSize: 13, textAlign: 'center', marginTop: 12}}>انتقال فروشگاه و جوایز تصادفی در مرحله بعد انجام می‌شود.</Text></Screen>;
-}
-
 const navigationTheme = {
   ...DarkTheme,
   colors: {...DarkTheme.colors, background: colors.background, card: colors.surface, text: colors.text, border: colors.border, primary: colors.primary},
