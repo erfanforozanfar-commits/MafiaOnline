@@ -1,0 +1,67 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/config/app_config.dart';
+import '../../../core/theme/app_theme.dart';
+
+class RandomGameScreen extends StatefulWidget{
+ const RandomGameScreen({super.key});
+ @override
+ State<RandomGameScreen> createState()=>_RandomGameScreenState();
+}
+class _RandomGameScreenState extends State<RandomGameScreen>{
+ String _scenario='جوکر';
+ bool _voice=true;
+ bool _busy=false;
+ int _dailyBoxes=0;
+ void _message(String text){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(text)));}
+ Future<void> _joinQueue()async{
+  if(!AppConfig.hasSupabase||!Supabase.instance.isInitialized){_message('بازی تصادفی پس از اتصال سرویس مسابقه فعال می‌شود.');return;}
+  if(Supabase.instance.client.auth.currentUser==null){context.push('/auth');return;}
+  setState(()=>_busy=true);
+  try{
+   await Supabase.instance.client.rpc('join_random_matchmaking',params:{'p_scenario':_scenario,'p_voice_enabled':_voice});
+   _message('درخواست ورود به صف بازی تصادفی ثبت شد.');
+  }catch(_){_message('صف بازی تصادفی هنوز روی سرور راه‌اندازی نشده است.');}
+  finally{if(mounted)setState(()=>_busy=false);}
+ }
+ Future<void> _claimBox()async{
+  if(_dailyBoxes>=3){_message('سهمیه روزانه ۳ جعبه جایزه تکمیل شده است.');return;}
+  if(!AppConfig.hasSupabase||!Supabase.instance.isInitialized){_message('دریافت جایزه بعد از اتصال سرور و تأیید نتیجه مسابقه فعال می‌شود.');return;}
+  try{
+   await Supabase.instance.client.rpc('claim_random_game_reward');
+   if(mounted)setState(()=>_dailyBoxes++);
+   _message('درخواست دریافت جعبه ثبت شد.');
+  }catch(_){_message('فقط برنده مسابقه واجد شرایط می‌تواند جعبه جایزه دریافت کند.');}
+ }
+ @override
+ Widget build(BuildContext context)=>Scaffold(
+  appBar:AppBar(title:const Text('بازی تصادفی')),
+  body:ListView(padding:const EdgeInsets.all(16),children:[
+   Container(padding:const EdgeInsets.all(19),decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),gradient:const LinearGradient(begin:Alignment.topRight,end:Alignment.bottomLeft,colors:[Color(0xFF49382A),Color(0xFF24212A)]),border:Border.all(color:AppTheme.accent.withValues(alpha:.4))),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.shuffle_rounded,color:AppTheme.accent,size:34),SizedBox(height:10),Text('ورود به مسابقه تصادفی',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),SizedBox(height:6),Text('بر اساس سناریو وارد صف شو و با بازیکنان دیگر مسابقه بده.',style:TextStyle(color:Color(0xFFD8C9B0),fontSize:11,height:1.8))])),
+   const SizedBox(height:18),
+   const Text('تنظیمات جست‌وجوی بازی',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
+   const SizedBox(height:9),
+   Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:AppTheme.surface,borderRadius:BorderRadius.circular(17),border:Border.all(color:const Color(0xFF343744))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    const Text('سناریوی موردنظر',style:TextStyle(fontSize:12,fontWeight:FontWeight.w800)),
+    const SizedBox(height:8),
+    DropdownButtonFormField<String>(value:_scenario,decoration:const InputDecoration(isDense:true),items:const [DropdownMenuItem(value:'جوکر',child:Text('جوکر')),DropdownMenuItem(value:'کلاسیک',child:Text('کلاسیک'))],onChanged:(v){if(v!=null)setState(()=>_scenario=v);}),
+    SwitchListTile(contentPadding:EdgeInsets.zero,value:_voice,onChanged:(v)=>setState(()=>_voice=v),title:const Text('ترجیح اتاق دارای گفت‌وگوی صوتی',style:TextStyle(fontSize:12)),activeColor:AppTheme.accent),
+   ])),
+   const SizedBox(height:12),
+   SizedBox(height:50,child:FilledButton.icon(onPressed:_busy?null:_joinQueue,icon:_busy?const SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.search_rounded),label:Text(_busy?'در حال ثبت درخواست':'پیداکردن بازی'))),
+   const SizedBox(height:22),
+   const Text('جعبه‌های جایزه روزانه',style:TextStyle(fontSize:16,fontWeight:FontWeight.w900)),
+   const SizedBox(height:8),
+   Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:AppTheme.surface,borderRadius:BorderRadius.circular(17),border:Border.all(color:const Color(0xFF343744))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    const Text('ویژه برندگان مسابقه تصادفی',style:TextStyle(fontWeight:FontWeight.w800,fontSize:12)),
+    const SizedBox(height:5),
+    const Text('حداکثر ۳ جعبه در هر روز؛ جوایز می‌توانند سکه، آواتار یا قاب باشند.',style:TextStyle(color:AppTheme.muted,fontSize:11,height:1.7)),
+    const SizedBox(height:10),
+    Row(children:[Expanded(child:Text('استفاده‌شده در این صفحه: $_dailyBoxes از ۳',style:const TextStyle(fontSize:11))),FilledButton.tonal(onPressed:_claimBox,child:const Text('دریافت جعبه'))]),
+   ])),
+   const SizedBox(height:12),
+   const Text('نتیجه مسابقه و برنده‌بودن باید توسط سرور تأیید شود. سهمیه واقعی روزانه نیز روی سرور کنترل می‌شود؛ این صفحه به‌تنهایی جایزه یا سکه ایجاد نمی‌کند.',style:TextStyle(color:AppTheme.muted,fontSize:10,height:1.8)),
+  ]),
+ );
+}
