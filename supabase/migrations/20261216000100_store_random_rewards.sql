@@ -1,6 +1,7 @@
 -- Mafia Online commerce, gifts, random matchmaking and winner rewards.
 -- This migration is prepared in the repository only; it is not applied to Supabase.
 create extension if not exists pgcrypto;
+create extension if not exists pg_cron;
 
 create table if not exists public.coin_wallets (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -210,8 +211,8 @@ begin
 end $$;
 
 create or replace function public.respond_to_store_gift(p_gift_id uuid,p_accept boolean)
-returns void language plpgsql security definer set search_path=''
-as $$
+returns text language plpgsql security definer set search_path=''
+as $
 declare v_gift public.store_gifts%rowtype;
 begin
  select * into v_gift from public.store_gifts where id=p_gift_id for update;
@@ -223,7 +224,7 @@ begin
   update public.coin_wallets set balance=balance+v_gift.price_paid,updated_at=now() where user_id=v_gift.sender_id;
   insert into public.coin_transactions(user_id,amount,transaction_type,reference_id,description)
   values(v_gift.sender_id,v_gift.price_paid,'gift_refund',p_gift_id,'بازگشت وجه هدیه منقضی‌شده');
-  return;
+  return 'expired_refunded';
  end if;
  if p_accept then
   insert into public.player_inventory(user_id,item_id,acquired_from,source_id)
@@ -238,7 +239,8 @@ begin
   insert into public.coin_transactions(user_id,amount,transaction_type,reference_id,description)
   values(v_gift.sender_id,v_gift.price_paid,'gift_refund',p_gift_id,'بازگشت وجه هدیه ردشده');
  end if;
-end $$;
+ if p_accept then return 'accepted'; else return 'declined'; end if;
+end $;
 
 create or replace function public.expire_store_gifts()
 returns integer language plpgsql security definer set search_path=''
@@ -347,6 +349,9 @@ grant execute on function public.credit_verified_coin_payment(uuid,text,bigint,b
 grant execute on function public.expire_store_gifts() to service_role;
 grant select on public.coin_wallets,public.coin_transactions,public.store_catalog,public.player_inventory,public.store_gifts,public.payment_receipts,public.random_match_queue,public.random_reward_claims to authenticated;
 
+
+insert into public.coin_wallets(user_id)
+select id from auth.users on conflict(user_id) do nothing;
 
 -- Create an empty wallet automatically for every newly registered account.
 create or replace function public.create_coin_wallet_for_new_user()
