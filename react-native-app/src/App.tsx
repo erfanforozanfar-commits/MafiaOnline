@@ -25,7 +25,7 @@ const navigationTheme = {
 export default function App() {
   return <GestureHandlerRootView style={{flex: 1}}>
     <SafeAreaProvider>
-      <StatusBar barStyle="light-content" backgroundColor={colors.background}/>
+      <StatusBar barStyle="light-content"/>
       <NavigationContainer theme={navigationTheme}>
         <Tab.Navigator screenOptions={{headerShown: false, tabBarStyle: {backgroundColor: colors.surface, borderTopColor: colors.border, height: 62, paddingTop: 7}, tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted, tabBarLabelStyle: {fontSize: 11, fontWeight: '600'}}}>
           <Tab.Screen name="خانه" component={HomeScreen}/>
