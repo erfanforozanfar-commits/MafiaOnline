@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -15,6 +16,41 @@ class _RandomGameScreenState extends State<RandomGameScreen>{
  bool _busy=false;
  bool _isQueued=false;
  int _dailyBoxes=0;
+ Timer? _queueTimer;
+ @override
+ void initState(){super.initState();_refreshDailyBoxes();_pollQueue();}
+ @override
+ void dispose(){_queueTimer?.cancel();super.dispose();}
+ Future<void> _refreshDailyBoxes()async{
+  if(!AppConfig.hasSupabase)return;
+  final user=Supabase.instance.client.auth.currentUser;
+  if(user==null)return;
+  try{
+   final today=DateTime.now().toUtc().toIso8601String().substring(0,10);
+   final rows=await Supabase.instance.client.from('random_reward_claims').select('id').eq('user_id',user.id).eq('reward_date',today);
+   if(mounted)setState(()=>_dailyBoxes=rows.length);
+  }catch(_){}
+ }
+ Future<void> _pollQueue()async{
+  if(!AppConfig.hasSupabase)return;
+  final user=Supabase.instance.client.auth.currentUser;
+  if(user==null)return;
+  try{
+   final row=await Supabase.instance.client.from('random_match_queue').select('status,match_id').eq('user_id',user.id).maybeSingle();
+   if(!mounted||row==null)return;
+   final status=row['status']?.toString();
+   if(status=='waiting'){
+    if(!_isQueued)setState(()=>_isQueued=true);
+    _queueTimer??=Timer.periodic(const Duration(seconds:5),(_)=>_pollQueue());
+   }else if(status=='matched'&&row['match_id']!=null){
+    _queueTimer?.cancel();_queueTimer=null;
+    if(mounted)context.go('/random-game/session/${row['match_id']}');
+   }else{
+    _queueTimer?.cancel();_queueTimer=null;
+    if(_isQueued&&mounted)setState(()=>_isQueued=false);
+   }
+  }catch(_){}
+ }
  void _message(String text){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(text)));}
  Future<void> _joinQueue()async{
   if(!AppConfig.hasSupabase){_message('بازی تصادفی پس از اتصال سرویس مسابقه فعال می‌شود.');return;}
@@ -23,21 +59,22 @@ class _RandomGameScreenState extends State<RandomGameScreen>{
   try{
    await Supabase.instance.client.rpc('join_random_matchmaking',params:{'p_scenario':_scenario,'p_voice_enabled':_voice});
    if(mounted)setState(()=>_isQueued=true);
+   _queueTimer?.cancel();_queueTimer=Timer.periodic(const Duration(seconds:5),(_)=>_pollQueue());
    _message('درخواست ورود به صف بازی تصادفی ثبت شد؛ پس از یافتن بازیکنان، مسابقه در دسترس قرار می‌گیرد.');
   }catch(_){_message('صف بازی تصادفی هنوز روی سرور راه‌اندازی نشده است.');}
   finally{if(mounted)setState(()=>_busy=false);}
  }
  Future<void> _cancelQueue()async{
-  if(!AppConfig.hasSupabase||!Supabase.instance.isInitialized)return;
-  try{await Supabase.instance.client.rpc('cancel_random_matchmaking');if(mounted)setState(()=>_isQueued=false);_message('جست‌وجوی بازی لغو شد.');}
+  if(!AppConfig.hasSupabase)return;
+  try{await Supabase.instance.client.rpc('cancel_random_matchmaking');_queueTimer?.cancel();_queueTimer=null;if(mounted)setState(()=>_isQueued=false);_message('جست‌وجوی بازی لغو شد.');}
   catch(_){_message('لغو صف انجام نشد.');}
  }
  Future<void> _claimBox()async{
   if(_dailyBoxes>=3){_message('سهمیه روزانه ۳ جعبه جایزه تکمیل شده است.');return;}
-  if(!AppConfig.hasSupabase||!Supabase.instance.isInitialized){_message('دریافت جایزه بعد از اتصال سرور و تأیید نتیجه مسابقه فعال می‌شود.');return;}
+  if(!AppConfig.hasSupabase){_message('دریافت جایزه بعد از اتصال سرور و تأیید نتیجه مسابقه فعال می‌شود.');return;}
   try{
    final reward=await Supabase.instance.client.rpc('claim_random_game_reward');
-   if(mounted)setState(()=>_dailyBoxes++);
+   await _refreshDailyBoxes();
    final data=Map<String,dynamic>.from(reward as Map);
    final kind=data['reward_type']=='coins'?'سکه':data['reward_type']=='avatar'?'آواتار':'قاب';
    _message('جایزه دریافت شد: $kind');
