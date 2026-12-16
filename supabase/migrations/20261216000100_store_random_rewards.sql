@@ -226,6 +226,14 @@ begin
   values(v_gift.sender_id,v_gift.price_paid,'gift_refund',p_gift_id,'بازگشت وجه هدیه منقضی‌شده');
   return 'expired_refunded';
  end if;
+ if p_accept and exists(select 1 from public.player_inventory where user_id=v_gift.recipient_id and item_id=v_gift.item_id) then
+  update public.store_gifts set status='declined',responded_at=now() where id=p_gift_id;
+  perform public.ensure_coin_wallet(v_gift.sender_id);
+  update public.coin_wallets set balance=balance+v_gift.price_paid,updated_at=now() where user_id=v_gift.sender_id;
+  insert into public.coin_transactions(user_id,amount,transaction_type,reference_id,description)
+  values(v_gift.sender_id,v_gift.price_paid,'gift_refund',p_gift_id,'بازگشت وجه؛ گیرنده از قبل آیتم را داشت');
+  return 'declined_refunded';
+ end if;
  if p_accept then
   insert into public.player_inventory(user_id,item_id,acquired_from,source_id)
   values(v_gift.recipient_id,v_gift.item_id,'gift',p_gift_id);
@@ -422,7 +430,6 @@ returns integer language plpgsql security definer set search_path=''
 as $$
 declare v_group record; v_session uuid; v_user uuid; v_count integer:=0;
 begin
- if coalesce(auth.role(),'')<>'service_role' then raise exception 'Forbidden'; end if;
  for v_group in
   select scenario,array_agg(user_id order by queued_at) as user_ids,
          array_agg(voice_enabled order by queued_at) as voice_flags
