@@ -454,7 +454,7 @@ begin
   execute $schedule$
    select cron.schedule(
     'mafia-process-random-queue',
-    '*/10 * * * * *',
+    '* * * * *',
     'select public.process_random_match_queue(16);'
    )
   $schedule$;
