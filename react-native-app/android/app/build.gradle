@@ -27,6 +27,8 @@ android {
             applicationIdSuffix ".debug"
         }
         release {
+            // Temporary test signing only; replace with a private release key before publishing.
+            signingConfig signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
