@@ -67,25 +67,62 @@ class _MafiaStoreScreenState extends State<MafiaStoreScreen> {
       if (mounted) context.push('/auth');
       return;
     }
-    final gift = await showDialog<bool>(
+    final usernameController = TextEditingController();
+    var sendAsGift = false;
+    final choice = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('خرید ${item.name}'),
-        content: const Text('این آیتم پس از خرید به‌صورت دائمی به حساب اضافه می‌شود و قابل انتقال یا فروش مجدد نیست. برای خرید هدیه، گزینه هدیه را در نسخه متصل انتخاب کن.'),
-        actions: [
-          TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:const Text('انصراف')),
-          FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:const Text('ادامه')),
-        ],
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('خرید ${item.name}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('آیتم پس از خرید دائمی است و قابل انتقال یا فروش مجدد نیست.'),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: sendAsGift,
+                onChanged: (value) => setDialogState(() => sendAsGift = value),
+                title: const Text('خرید به‌عنوان هدیه'),
+              ),
+              if (sendAsGift)
+                TextField(
+                  controller: usernameController,
+                  decoration: const InputDecoration(labelText: 'نام کاربری گیرنده'),
+                ),
+              if (sendAsGift)
+                const Text('گیرنده ۷ روز برای قبول یا رد هدیه فرصت دارد.', style: TextStyle(fontSize: 10, color: AppTheme.muted)),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('انصراف')),
+            FilledButton(onPressed: () {
+              if (sendAsGift && usernameController.text.trim().isEmpty) return;
+              Navigator.pop(dialogContext, true);
+            }, child: const Text('تأیید')),
+          ],
+        ),
       ),
     );
-    if (gift != true) return;
-    setState(()=>_busy=true);
+    final recipient = usernameController.text.trim();
+    usernameController.dispose();
+    if (choice != true) return;
+    setState(() => _busy = true);
     try {
-      await Supabase.instance.client.rpc('purchase_store_item',params:{'p_item_id':item.id});
-      _message('خرید با موفقیت ثبت شد.');
+      if (sendAsGift) {
+        await Supabase.instance.client.rpc('send_store_gift', params: {
+          'p_item_id': item.id,
+          'p_recipient_username': recipient,
+        });
+        _message('هدیه ارسال شد؛ گیرنده ۷ روز برای پاسخ فرصت دارد.');
+      } else {
+        await Supabase.instance.client.rpc('purchase_store_item', params: {'p_item_id': item.id});
+        _message('خرید با موفقیت ثبت شد.');
+      }
     } catch (_) {
-      _message('خرید انجام نشد. موجودی، اتصال و ثبت کاتالوگ را بررسی کن.');
-    } finally { if(mounted)setState(()=>_busy=false); }
+      _message('عملیات انجام نشد. موجودی، نام کاربری گیرنده و مالکیت آیتم را بررسی کن.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   void _message(String value) {
