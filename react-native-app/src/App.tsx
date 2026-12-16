@@ -1,5 +1,5 @@
 import React from 'react';
-import {StatusBar} from 'react-native';
+import {StatusBar, Text} from 'react-native';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {NavigationContainer, DarkTheme} from '@react-navigation/native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
@@ -8,13 +8,12 @@ import {HomeScreen} from './screens/HomeScreen';
 import {RoomsScreen} from './screens/RoomsScreen';
 import {ProfileScreen} from './screens/ProfileScreen';
 import {colors} from './theme/tokens';
+import {Screen} from './components/Ui';
 
 type Tabs = {خانه: undefined; اتاق‌ها: undefined; فروشگاه: undefined; پروفایل: undefined};
 const Tab = createBottomTabNavigator<Tabs>();
 
 function StoreScreen() {
-  const {Screen} = require('./components/Ui') as typeof import('./components/Ui');
-  const {Text} = require('react-native') as typeof import('react-native');
   return <Screen><Text style={{color: colors.text, fontSize: 22, textAlign: 'center', marginTop: 48}}>فروشگاه</Text><Text style={{color: colors.muted, fontSize: 13, textAlign: 'center', marginTop: 12}}>انتقال فروشگاه و جوایز تصادفی در مرحله بعد انجام می‌شود.</Text></Screen>;
 }
 
