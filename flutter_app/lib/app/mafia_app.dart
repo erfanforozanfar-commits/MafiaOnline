@@ -62,7 +62,9 @@ class MafiaOnlineApp extends StatelessWidget {
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       title: 'مافیا آنلاین',
-      theme: AppTheme.dark,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.dark,
       routerConfig: _router,
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
