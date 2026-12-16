@@ -12,6 +12,9 @@ import '../features/rooms/presentation/lobby_screen.dart';
 import '../features/social/presentation/social_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/game/presentation/extended_game_screens.dart';
+import '../features/store/presentation/mafia_store_screen.dart';
+import '../features/wallet/presentation/mafia_wallet_screen.dart';
+import '../features/random_game/presentation/random_game_screen.dart';
 
 final _router = GoRouter(
   initialLocation: '/',
@@ -29,10 +32,11 @@ final _router = GoRouter(
     ),
     GoRoute(path: '/social', builder: (context, state) => const SocialScreen()),
     GoRoute(path: '/profile', builder: (context, state) => const ProfileScreen()),
-    GoRoute(path: '/store', builder: (context, state) => const StoreScreen()),
-    GoRoute(path: '/wallet', builder: (context, state) => const WalletScreen()),
+    GoRoute(path: '/store', builder: (context, state) => const MafiaStoreScreen()),
+    GoRoute(path: '/wallet', builder: (context, state) => const MafiaWalletScreen()),
     GoRoute(path: '/messages', builder: (context, state) => const MessagesScreen()),
     GoRoute(path: '/roles', builder: (context, state) => const RoleSelectionScreen()),
+    GoRoute(path: '/random-game', builder: (context, state) => const RandomGameScreen()),
     GoRoute(
       path: '/match',
       builder: (context, state) {
