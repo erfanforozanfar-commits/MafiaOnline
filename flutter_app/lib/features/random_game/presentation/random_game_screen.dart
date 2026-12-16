@@ -13,6 +13,7 @@ class _RandomGameScreenState extends State<RandomGameScreen>{
  String _scenario='جوکر';
  bool _voice=true;
  bool _busy=false;
+ bool _isQueued=false;
  int _dailyBoxes=0;
  void _message(String text){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(text)));}
  Future<void> _joinQueue()async{
@@ -21,17 +22,25 @@ class _RandomGameScreenState extends State<RandomGameScreen>{
   setState(()=>_busy=true);
   try{
    await Supabase.instance.client.rpc('join_random_matchmaking',params:{'p_scenario':_scenario,'p_voice_enabled':_voice});
-   _message('درخواست ورود به صف بازی تصادفی ثبت شد.');
+   if(mounted)setState(()=>_isQueued=true);
+   _message('درخواست ورود به صف بازی تصادفی ثبت شد؛ پس از یافتن بازیکنان، مسابقه در دسترس قرار می‌گیرد.');
   }catch(_){_message('صف بازی تصادفی هنوز روی سرور راه‌اندازی نشده است.');}
   finally{if(mounted)setState(()=>_busy=false);}
+ }
+ Future<void> _cancelQueue()async{
+  if(!AppConfig.hasSupabase||!Supabase.instance.isInitialized)return;
+  try{await Supabase.instance.client.rpc('cancel_random_matchmaking');if(mounted)setState(()=>_isQueued=false);_message('جست‌وجوی بازی لغو شد.');}
+  catch(_){_message('لغو صف انجام نشد.');}
  }
  Future<void> _claimBox()async{
   if(_dailyBoxes>=3){_message('سهمیه روزانه ۳ جعبه جایزه تکمیل شده است.');return;}
   if(!AppConfig.hasSupabase||!Supabase.instance.isInitialized){_message('دریافت جایزه بعد از اتصال سرور و تأیید نتیجه مسابقه فعال می‌شود.');return;}
   try{
-   await Supabase.instance.client.rpc('claim_random_game_reward');
+   final reward=await Supabase.instance.client.rpc('claim_random_game_reward');
    if(mounted)setState(()=>_dailyBoxes++);
-   _message('درخواست دریافت جعبه ثبت شد.');
+   final data=Map<String,dynamic>.from(reward as Map);
+   final kind=data['reward_type']=='coins'?'سکه':data['reward_type']=='avatar'?'آواتار':'قاب';
+   _message('جایزه دریافت شد: $kind');
   }catch(_){_message('فقط برنده مسابقه واجد شرایط می‌تواند جعبه جایزه دریافت کند.');}
  }
  @override
@@ -49,7 +58,7 @@ class _RandomGameScreenState extends State<RandomGameScreen>{
     SwitchListTile(contentPadding:EdgeInsets.zero,value:_voice,onChanged:(v)=>setState(()=>_voice=v),title:const Text('ترجیح اتاق دارای گفت‌وگوی صوتی',style:TextStyle(fontSize:12)),activeColor:AppTheme.accent),
    ])),
    const SizedBox(height:12),
-   SizedBox(height:50,child:FilledButton.icon(onPressed:_busy?null:_joinQueue,icon:_busy?const SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.search_rounded),label:Text(_busy?'در حال ثبت درخواست':'پیداکردن بازی'))),
+   SizedBox(height:50,child:FilledButton.icon(onPressed:_busy?null:(_isQueued?_cancelQueue:_joinQueue),icon:_busy?const SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2)):Icon(_isQueued?Icons.close:Icons.search_rounded),label:Text(_busy?'در حال ثبت درخواست':(_isQueued?'لغو جست‌وجو':'پیداکردن بازی')))),
    const SizedBox(height:22),
    const Text('جعبه‌های جایزه روزانه',style:TextStyle(fontSize:16,fontWeight:FontWeight.w900)),
    const SizedBox(height:8),
