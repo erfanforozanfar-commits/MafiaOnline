@@ -43,6 +43,14 @@ class HomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   _GameModeTile(
+                    icon: Icons.shuffle_rounded,
+                    title: 'بازی تصادفی',
+                    subtitle: 'پیداکردن مسابقه و جعبه‌های جایزه روزانه',
+                    accent: AppTheme.accent,
+                    onTap: () => context.go('/random-game'),
+                  ),
+                  const SizedBox(height: 10),
+                  _GameModeTile(
                     icon: Icons.groups_rounded,
                     title: 'گروه‌ها',
                     subtitle: 'درخواست ساخت و قوانین مدیریت گروه',
