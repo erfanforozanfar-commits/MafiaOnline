@@ -41,6 +41,10 @@ class GameModeratorAssignment {
   final String firstModeratorId;
   final String? secondModeratorId;
 
+  bool isModerator(String userId) => rankOf(userId) != null;
+
+  bool canJoinAsPlayer(String userId) => !isModerator(userId);
+
   ModeratorRank? rankOf(String userId) {
     if (userId == firstModeratorId) return ModeratorRank.first;
     if (userId == secondModeratorId) return ModeratorRank.second;
@@ -88,12 +92,9 @@ class JokerScenarioSettings {
       JokerRole.commander,
       JokerRole.citizen,
     },
-    this.firstIntroNightHasAbilities = false,
   });
 
   final String scenarioName;
   final Set<JokerRole> enabledRoles;
-  final bool firstIntroNightHasAbilities;
-
-  bool get introNightAbilitiesEnabled => firstIntroNightHasAbilities;
+  bool get introNightAbilitiesEnabled => false;
 }
