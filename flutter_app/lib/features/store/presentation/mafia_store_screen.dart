@@ -59,7 +59,7 @@ class _MafiaStoreScreenState extends State<MafiaStoreScreen> {
   };
 
   Future<void> _buy(StoreItem item) async {
-    if (!AppConfig.hasSupabase || !Supabase.instance.isInitialized) {
+    if (!AppConfig.hasSupabase) {
       _message('خرید واقعی هنوز فعال نیست؛ ابتدا اتصال سرور و موجودی حساب باید آماده شود.');
       return;
     }
