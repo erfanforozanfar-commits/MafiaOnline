@@ -11,7 +11,7 @@ create table if not exists public.coin_wallets (
 create table if not exists public.coin_transactions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  amount bigint not null check (amount <> 0),
+  amount bigint not null,
   transaction_type text not null check (transaction_type in
     ('payment','store_purchase','gift_sent','gift_received','gift_refund','random_reward','admin_adjustment')),
   reference_id uuid,
@@ -122,7 +122,8 @@ create table if not exists public.random_reward_claims (
   match_id uuid not null,
   reward_id text not null references public.random_reward_config(id),
   reward_date date not null default (timezone('utc',now()))::date,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  unique(user_id,match_id)
 );
 create index if not exists random_reward_claims_daily_idx
   on public.random_reward_claims(user_id,reward_date);
@@ -222,7 +223,7 @@ begin
   update public.coin_wallets set balance=balance+v_gift.price_paid,updated_at=now() where user_id=v_gift.sender_id;
   insert into public.coin_transactions(user_id,amount,transaction_type,reference_id,description)
   values(v_gift.sender_id,v_gift.price_paid,'gift_refund',p_gift_id,'بازگشت وجه هدیه منقضی‌شده');
-  raise exception 'Gift expired and sender refunded';
+  return;
  end if;
  if p_accept then
   insert into public.player_inventory(user_id,item_id,acquired_from,source_id)
@@ -297,6 +298,7 @@ declare v_user uuid:=auth.uid(); v_match uuid; v_reward public.random_reward_con
  v_total integer; v_pick integer; v_claim uuid; v_today date:=(timezone('utc',now()))::date;
 begin
  if v_user is null then raise exception 'Authentication required'; end if;
+ perform pg_advisory_xact_lock(hashtext(v_user::text));
  select count(*) into v_total from public.random_reward_claims where user_id=v_user and reward_date=v_today;
  if v_total>=3 then raise exception 'Daily reward limit reached'; end if;
  select match_id into v_match from public.random_match_winners
@@ -344,3 +346,31 @@ grant execute on function public.claim_random_game_reward() to authenticated;
 grant execute on function public.credit_verified_coin_payment(uuid,text,bigint,bigint,text) to service_role;
 grant execute on function public.expire_store_gifts() to service_role;
 grant select on public.coin_wallets,public.coin_transactions,public.store_catalog,public.player_inventory,public.store_gifts,public.payment_receipts,public.random_match_queue,public.random_reward_claims to authenticated;
+
+
+-- Create an empty wallet automatically for every newly registered account.
+create or replace function public.create_coin_wallet_for_new_user()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+ insert into public.coin_wallets(user_id) values(new.id) on conflict(user_id) do nothing;
+ return new;
+end $$;
+drop trigger if exists on_auth_user_created_coin_wallet on auth.users;
+create trigger on_auth_user_created_coin_wallet
+after insert on auth.users
+for each row execute function public.create_coin_wallet_for_new_user();
+
+-- Refund pending gifts automatically when pg_cron is enabled in the project.
+do $$
+begin
+ if exists(select 1 from pg_extension where extname='pg_cron') then
+  execute $schedule$
+   select cron.schedule(
+    'mafia-expire-store-gifts',
+    '*/15 * * * *',
+    'select public.expire_store_gifts();'
+   )
+  $schedule$;
+ end if;
+end $$;
