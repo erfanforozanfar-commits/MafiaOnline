@@ -374,3 +374,89 @@ begin
   $schedule$;
  end if;
 end $$;
+
+
+-- Random matchmaking worker output. Queue processing is server-only.
+create table if not exists public.random_match_sessions (
+ id uuid primary key default gen_random_uuid(),
+ scenario text not null,
+ status text not null default 'ready' check(status in ('ready','started','finished','cancelled')),
+ created_at timestamptz not null default now()
+);
+create table if not exists public.random_match_session_players (
+ session_id uuid not null references public.random_match_sessions(id) on delete cascade,
+ user_id uuid not null references auth.users(id) on delete cascade,
+ voice_enabled boolean not null default true,
+ joined_at timestamptz not null default now(),
+ primary key(session_id,user_id)
+);
+do $$
+begin
+ if not exists(select 1 from pg_constraint where conname='random_match_queue_match_fk') then
+  alter table public.random_match_queue add constraint random_match_queue_match_fk
+   foreign key(match_id) references public.random_match_sessions(id) on delete set null;
+ end if;
+end $$;
+alter table public.random_match_sessions enable row level security;
+alter table public.random_match_session_players enable row level security;
+drop policy if exists "Players can view own random sessions" on public.random_match_sessions;
+create policy "Players can view own random sessions" on public.random_match_sessions
+ for select to authenticated using(exists(
+  select 1 from public.random_match_session_players p
+  where p.session_id=random_match_sessions.id and p.user_id=auth.uid()
+ ));
+drop policy if exists "Players can view own random session roster" on public.random_match_session_players;
+create policy "Players can view own random session roster" on public.random_match_session_players
+ for select to authenticated using(user_id=auth.uid() or exists(
+  select 1 from public.random_match_session_players me
+  where me.session_id=random_match_session_players.session_id and me.user_id=auth.uid()
+ ));
+
+create or replace function public.process_random_match_queue(p_limit integer default 16)
+returns integer language plpgsql security definer set search_path=''
+as $$
+declare v_group record; v_session uuid; v_user uuid; v_count integer:=0;
+begin
+ if coalesce(auth.role(),'')<>'service_role' then raise exception 'Forbidden'; end if;
+ for v_group in
+  select scenario,array_agg(user_id order by queued_at) as user_ids,
+         array_agg(voice_enabled order by queued_at) as voice_flags
+  from (
+   select user_id,scenario,voice_enabled,queued_at
+   from public.random_match_queue
+   where status='waiting'
+   order by queued_at
+   for update skip locked
+   limit greatest(4,least(coalesce(p_limit,16),16))
+  ) q
+  group by scenario
+  having count(*)>=4
+ loop
+  insert into public.random_match_sessions(scenario) values(v_group.scenario) returning id into v_session;
+  for v_user in select unnest(v_group.user_ids) loop
+   insert into public.random_match_session_players(session_id,user_id,voice_enabled)
+   select v_session,v_user,q.voice_enabled
+   from public.random_match_queue q where q.user_id=v_user;
+   update public.random_match_queue set status='matched',match_id=v_session where user_id=v_user;
+   v_count:=v_count+1;
+  end loop;
+ end loop;
+ return v_count;
+end $$;
+revoke all on function public.process_random_match_queue(integer) from public;
+grant execute on function public.process_random_match_queue(integer) to service_role;
+grant select on public.random_match_sessions,public.random_match_session_players to authenticated;
+
+-- When pg_cron is available, process queues frequently and refund expired gifts.
+do $$
+begin
+ if exists(select 1 from pg_extension where extname='pg_cron') then
+  execute $schedule$
+   select cron.schedule(
+    'mafia-process-random-queue',
+    '*/10 * * * * *',
+    'select public.process_random_match_queue(16);'
+   )
+  $schedule$;
+ end if;
+end $$;
