@@ -11,14 +11,7 @@ class MafiaWalletScreen extends StatefulWidget {
 }
 
 class _MafiaWalletScreenState extends State<MafiaWalletScreen>{
-  bool _busy=false;
   late Future<Map<String,dynamic>> _data;
-  static const packages=<({String name,int coins,String description})>[
-    (name:'بسته کوچک',coins:5000,description:'۵٬۰۰۰ سکه'),
-    (name:'بسته متوسط',coins:12000,description:'۱۲٬۰۰۰ سکه'),
-    (name:'بسته بزرگ',coins:30000,description:'۳۰٬۰۰۰ سکه'),
-    (name:'بسته ویژه',coins:75000,description:'۷۵٬۰۰۰ سکه'),
-  ];
   @override
   void initState(){super.initState();_data=_load();}
   Future<Map<String,dynamic>> _load()async{
@@ -31,11 +24,6 @@ class _MafiaWalletScreenState extends State<MafiaWalletScreen>{
   }
   void _refresh()=>setState(()=>_data=_load());
   void _message(String text){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(text)));}
-  Future<void> _buyCoins(int coins)async{
-    if(!AppConfig.hasSupabase){_message('درگاه پرداخت هنوز متصل نشده است. هیچ مبلغی دریافت نشده.');return;}
-    if(Supabase.instance.client.auth.currentUser==null){context.push('/auth');return;}
-    _message('بسته $coins سکه انتخاب شد. برای پرداخت باید درگاه رسمی و تأیید سرور راه‌اندازی شود؛ فعلاً مبلغی دریافت نمی‌شود.');
-  }
   String _transactionName(String type)=>switch(type){
     'payment'=>'شارژ کیف پول',
     'store_purchase'=>'خرید فروشگاه',
@@ -66,14 +54,10 @@ class _MafiaWalletScreenState extends State<MafiaWalletScreen>{
             Text(snapshot.connectionState==ConnectionState.waiting?'در حال دریافت...':balance==null?'حساب متصل نیست':'$balance سکه',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:21)),
           ])),
           const SizedBox(height:20),
-          const Text('خرید بسته سکه',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)),
-          const SizedBox(height:10),
-          ...packages.map((p)=>Container(margin:const EdgeInsets.only(bottom:9),decoration:BoxDecoration(color:AppTheme.surface,borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFF343744))),child:ListTile(
-            leading:const Icon(Icons.monetization_on,color:AppTheme.accent),
-            title:Text(p.name,style:const TextStyle(fontWeight:FontWeight.w800,fontSize:13)),
-            subtitle:Text(p.description,style:const TextStyle(color:AppTheme.muted,fontSize:10)),
-            trailing:FilledButton(onPressed:_busy?null:()=>_buyCoins(p.coins),child:const Text('ادامه')),
-          ))),
+          const Text('خرید سکه',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)),
+          const SizedBox(height:8),
+          Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:AppTheme.surface,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFF343744))),child:const Text('خرید سکه فقط از طریق درگاه پرداخت رسمی انجام می‌شود و تنها پس از تأیید موفق پرداخت، موجودی افزایش پیدا می‌کند. تعداد سکه و قیمت ریالی بسته‌ها هنوز نهایی نشده‌اند؛ بنابراین مبلغ یا بسته ساختگی نمایش داده نمی‌شود.',style:TextStyle(color:AppTheme.muted,fontSize:11,height:1.8))),
+          const SizedBox(height:12),
           const SizedBox(height:12),
           const Text('تاریخچه تراکنش‌ها',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)),
           const SizedBox(height:8),
