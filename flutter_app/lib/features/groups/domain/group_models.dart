@@ -40,6 +40,9 @@ class MafiaGroup {
       userId == ownerId || userId == deputyId;
 
   bool canChangeTagColor(String userId) => userId == ownerId;
+  bool canPlatformManageStatus(String userId, {required String platformAdminId}) => userId == platformAdminId;
+  bool canPlatformViewMemberDetails(String userId, {required String platformAdminId}) => userId == platformAdminId;
+  bool canPlatformDeleteGroup(String userId, {required String platformAdminId}) => userId == platformAdminId;
   bool canRequestAssistantAppointment(String userId) => userId == ownerId;
   bool canRequestNameChange(String userId) => userId == ownerId;
 }
