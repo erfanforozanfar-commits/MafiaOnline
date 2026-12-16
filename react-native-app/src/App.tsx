@@ -1,18 +1,21 @@
 import React from 'react';
-import {StatusBar, Text} from 'react-native';
+import {StatusBar} from 'react-native';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {NavigationContainer, DarkTheme} from '@react-navigation/native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {HomeScreen} from './screens/HomeScreen';
+import {RoomsScreen} from './screens/RoomsScreen';
+import {ProfileScreen} from './screens/ProfileScreen';
 import {colors} from './theme/tokens';
-import {Screen} from './components/Ui';
 
 type Tabs = {خانه: undefined; اتاق‌ها: undefined; فروشگاه: undefined; پروفایل: undefined};
 const Tab = createBottomTabNavigator<Tabs>();
 
-function Placeholder({title}: {title: string}) {
-  return <Screen><Text style={{color: colors.text, fontSize: 22, textAlign: 'center', marginTop: 48}}>{title}</Text></Screen>;
+function StoreScreen() {
+  const {Screen} = require('./components/Ui') as typeof import('./components/Ui');
+  const {Text} = require('react-native') as typeof import('react-native');
+  return <Screen><Text style={{color: colors.text, fontSize: 22, textAlign: 'center', marginTop: 48}}>فروشگاه</Text><Text style={{color: colors.muted, fontSize: 13, textAlign: 'center', marginTop: 12}}>انتقال فروشگاه و جوایز تصادفی در مرحله بعد انجام می‌شود.</Text></Screen>;
 }
 
 const navigationTheme = {
@@ -27,9 +30,9 @@ export default function App() {
       <NavigationContainer theme={navigationTheme}>
         <Tab.Navigator screenOptions={{headerShown: false, tabBarStyle: {backgroundColor: colors.surface, borderTopColor: colors.border, height: 62, paddingTop: 7}, tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted, tabBarLabelStyle: {fontSize: 11, fontWeight: '600'}}}>
           <Tab.Screen name="خانه" component={HomeScreen}/>
-          <Tab.Screen name="اتاق‌ها" children={() => <Placeholder title="اتاق‌های بازی"/>}/>
-          <Tab.Screen name="فروشگاه" children={() => <Placeholder title="فروشگاه"/>}/>
-          <Tab.Screen name="پروفایل" children={() => <Placeholder title="پروفایل کاربر"/>}/>
+          <Tab.Screen name="اتاق‌ها" component={RoomsScreen}/>
+          <Tab.Screen name="فروشگاه" component={StoreScreen}/>
+          <Tab.Screen name="پروفایل" component={ProfileScreen}/>
         </Tab.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>
