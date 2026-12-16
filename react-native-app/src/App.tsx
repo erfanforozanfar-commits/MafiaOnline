@@ -1,5 +1,5 @@
 import React from 'react';
-import {StatusBar, Text} from 'react-native';
+import {StatusBar} from 'react-native';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {NavigationContainer, DarkTheme} from '@react-navigation/native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
@@ -9,7 +9,6 @@ import {RoomsScreen} from './screens/RoomsScreen';
 import {ProfileScreen} from './screens/ProfileScreen';
 import {StoreScreen} from './screens/StoreScreen';
 import {colors} from './theme/tokens';
-import {Screen} from './components/Ui';
 
 type Tabs = {خانه: undefined; اتاق‌ها: undefined; فروشگاه: undefined; پروفایل: undefined};
 const Tab = createBottomTabNavigator<Tabs>();
