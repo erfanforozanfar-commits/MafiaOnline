@@ -1,23 +1,39 @@
 import React from 'react';
-import {SafeAreaView, StatusBar, StyleSheet, Text, View} from 'react-native';
+import {StatusBar, Text} from 'react-native';
+import {GestureHandlerRootView} from 'react-native-gesture-handler';
+import {NavigationContainer, DarkTheme} from '@react-navigation/native';
+import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
+import {SafeAreaProvider} from 'react-native-safe-area-context';
+import {HomeScreen} from './screens/HomeScreen';
+import {RoomsScreen} from './screens/RoomsScreen';
+import {ProfileScreen} from './screens/ProfileScreen';
+import {colors} from './theme/tokens';
+import {Screen} from './components/Ui';
 
-export default function App() {
-  return (
-    <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="light-content" backgroundColor="#090A10" />
-      <View style={styles.container}>
-        <Text style={styles.title}>Mafia Online</Text>
-        <Text style={styles.subtitle}>آزمایش اجرای React Native</Text>
-        <Text style={styles.status}>اگر این صفحه را می‌بینی، هسته پایه برنامه اجرا شده است.</Text>
-      </View>
-    </SafeAreaView>
-  );
+type Tabs = {خانه: undefined; اتاق‌ها: undefined; فروشگاه: undefined; پروفایل: undefined};
+const Tab = createBottomTabNavigator<Tabs>();
+
+function StoreScreen() {
+  return <Screen><Text style={{color: colors.text, fontSize: 22, textAlign: 'center', marginTop: 48}}>فروشگاه</Text><Text style={{color: colors.muted, fontSize: 13, textAlign: 'center', marginTop: 12}}>انتقال فروشگاه و جوایز تصادفی در مرحله بعد انجام می‌شود.</Text></Screen>;
 }
 
-const styles = StyleSheet.create({
-  safe: {flex: 1, backgroundColor: '#090A10'},
-  container: {flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24},
-  title: {color: '#D6AE55', fontSize: 28, fontWeight: '700', marginBottom: 16},
-  subtitle: {color: '#FFFFFF', fontSize: 19, marginBottom: 12},
-  status: {color: '#B8B8C2', fontSize: 14, textAlign: 'center', lineHeight: 24},
-});
+const navigationTheme = {
+  ...DarkTheme,
+  colors: {...DarkTheme.colors, background: colors.background, card: colors.surface, text: colors.text, border: colors.border, primary: colors.primary},
+};
+
+export default function App() {
+  return <GestureHandlerRootView style={{flex: 1}}>
+    <SafeAreaProvider>
+      <StatusBar barStyle="light-content" backgroundColor={colors.background}/>
+      <NavigationContainer theme={navigationTheme}>
+        <Tab.Navigator screenOptions={{headerShown: false, tabBarStyle: {backgroundColor: colors.surface, borderTopColor: colors.border, height: 62, paddingTop: 7}, tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted, tabBarLabelStyle: {fontSize: 11, fontWeight: '600'}}}>
+          <Tab.Screen name="خانه" component={HomeScreen}/>
+          <Tab.Screen name="اتاق‌ها" component={RoomsScreen}/>
+          <Tab.Screen name="فروشگاه" component={StoreScreen}/>
+          <Tab.Screen name="پروفایل" component={ProfileScreen}/>
+        </Tab.Navigator>
+      </NavigationContainer>
+    </SafeAreaProvider>
+  </GestureHandlerRootView>;
+}
