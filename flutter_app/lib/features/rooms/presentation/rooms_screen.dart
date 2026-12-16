@@ -73,7 +73,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
             DropdownButtonFormField<int>(
               value: maxPlayers,
               decoration: const InputDecoration(labelText: 'ظرفیت بازیکنان'),
-              items: [4, 6, 8, 10, 12, 14, 16, 18, 20]
+              items: [4, 6, 8, 10, 12, 14, 16]
                   .map((n) => DropdownMenuItem(value: n, child: Text('$n نفر')))
                   .toList(),
               onChanged: (value) {
