@@ -11,7 +11,6 @@ class GameControlScreen extends StatefulWidget {
 
 class _GameControlScreenState extends State<GameControlScreen> {
   final Set<JokerRole> _roles = Set.of(const JokerScenarioSettings().enabledRoles);
-  bool _firstIntroNightAbilities = false;
 
   static const _roleNames = <JokerRole, String>{
     JokerRole.joker: 'جوکر',
@@ -57,12 +56,11 @@ class _GameControlScreenState extends State<GameControlScreen> {
               controlAffinity: ListTileControlAffinity.leading,
             )),
             const Divider(),
-            SwitchListTile(
-              value: _firstIntroNightAbilities,
-              onChanged: (value) => setState(() => _firstIntroNightAbilities = value),
-              title: const Text('فعال‌بودن قابلیت‌ها در شب معارفه اول'),
-              subtitle: const Text('طبق قانون فعلی سناریو، این گزینه باید خاموش بماند.'),
-              activeColor: AppTheme.accent,
+            const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.lock_outline, color: AppTheme.accent),
+              title: Text('قابلیت‌ها در شب معارفه اول غیرفعال‌اند'),
+              subtitle: Text('این قانون سناریو ثابت است و قابل تغییر نیست.'),
             ),
             const Text('تنظیمات این صفحه فعلاً پیش‌نمایش محلی است و برای مسابقه واقعی ذخیره یا اعمال نمی‌شود.',
               style: TextStyle(color: AppTheme.muted, fontSize: 10, height: 1.7)),
