@@ -4,12 +4,14 @@ on:
   push:
     branches:
       - react-native-migration
+      - react-native-089-upgrade
     paths:
       - "react-native-app/**"
       - ".github/workflows/react-native-android.yml"
   pull_request:
     branches:
       - react-native-migration
+      - react-native-089-upgrade
     paths:
       - "react-native-app/**"
       - ".github/workflows/react-native-android.yml"
@@ -38,7 +40,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "9.3.1"
+          gradle-version: "9.4.1"
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
@@ -46,7 +48,7 @@ jobs:
           packages: platform-tools
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
+        run: sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;28.2.13676358"
 
       - name: Install JavaScript dependencies
         working-directory: react-native-app
@@ -58,16 +60,16 @@ jobs:
 
       - name: Generate Gradle wrapper
         working-directory: react-native-app/android
-        run: gradle wrapper --gradle-version 9.3.1
+        run: gradle wrapper --gradle-version 9.4.1
 
       - name: Build standalone Android release APK
         working-directory: react-native-app/android
         run: ./gradlew assembleRelease
 
-      - name: Upload debug APK
+      - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
-          name: mafia-online-react-native-test-release-apk
+          name: mafia-online-react-native-089-test-release-apk
           path: react-native-app/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
