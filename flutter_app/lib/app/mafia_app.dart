@@ -15,6 +15,7 @@ import '../features/game/presentation/extended_game_screens.dart';
 import '../features/store/presentation/mafia_store_screen.dart';
 import '../features/wallet/presentation/mafia_wallet_screen.dart';
 import '../features/random_game/presentation/random_game_screen.dart';
+import '../features/store/presentation/gifts_inventory_screen.dart';
 
 final _router = GoRouter(
   initialLocation: '/',
@@ -37,6 +38,8 @@ final _router = GoRouter(
     GoRoute(path: '/messages', builder: (context, state) => const MessagesScreen()),
     GoRoute(path: '/roles', builder: (context, state) => const RoleSelectionScreen()),
     GoRoute(path: '/random-game', builder: (context, state) => const RandomGameScreen()),
+    GoRoute(path: '/gifts', builder: (context, state) => const MafiaGiftsScreen()),
+    GoRoute(path: '/inventory', builder: (context, state) => const MafiaInventoryScreen()),
     GoRoute(
       path: '/match',
       builder: (context, state) {
