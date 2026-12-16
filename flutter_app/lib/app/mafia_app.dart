@@ -38,6 +38,7 @@ final _router = GoRouter(
     GoRoute(path: '/messages', builder: (context, state) => const MessagesScreen()),
     GoRoute(path: '/roles', builder: (context, state) => const RoleSelectionScreen()),
     GoRoute(path: '/random-game', builder: (context, state) => const RandomGameScreen()),
+    GoRoute(path: '/random-game/session/:sessionId', builder: (context, state) => RandomMatchSessionScreen(sessionId: state.pathParameters['sessionId']!)),
     GoRoute(path: '/gifts', builder: (context, state) => const MafiaGiftsScreen()),
     GoRoute(path: '/inventory', builder: (context, state) => const MafiaInventoryScreen()),
     GoRoute(
