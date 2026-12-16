@@ -22,7 +22,7 @@ class _MafiaGiftsScreenState extends State<MafiaGiftsScreen>{
   try{
    final result=await Supabase.instance.client.rpc('respond_to_store_gift',params:{'p_gift_id':id,'p_accept':accept});
    if(mounted){
-    final message=result=='expired_refunded'?'مهلت هدیه تمام شده و مبلغ به فرستنده بازگردانده شد.':accept?'هدیه پذیرفته شد و به دارایی‌ها اضافه شد.':'هدیه رد شد و مبلغ به فرستنده بازمی‌گردد.';
+    final message=result=='expired_refunded'?'مهلت هدیه تمام شده و مبلغ به فرستنده بازگردانده شد.':result=='declined_refunded'?'گیرنده از قبل این آیتم را داشته؛ مبلغ به فرستنده برگشت.':accept?'هدیه پذیرفته شد و به دارایی‌ها اضافه شد.':'هدیه رد شد و مبلغ به فرستنده بازمی‌گردد.';
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));
     setState(_load);
    }
