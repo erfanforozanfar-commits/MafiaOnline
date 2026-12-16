@@ -23,7 +23,6 @@ class _MafiaWalletScreenState extends State<MafiaWalletScreen>{
     return {'balance':wallet?['balance'],'transactions':rows.map((e)=>Map<String,dynamic>.from(e)).toList()};
   }
   void _refresh()=>setState(()=>_data=_load());
-  void _message(String text){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(text)));}
   String _transactionName(String type)=>switch(type){
     'payment'=>'شارژ کیف پول',
     'store_purchase'=>'خرید فروشگاه',
