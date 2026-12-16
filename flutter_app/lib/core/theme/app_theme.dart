@@ -54,8 +54,6 @@ class AppTheme {
         secondary: MafiaPalette.info,
         surface: surface,
         onSurface: foreground,
-        outline: border,
-        outlineVariant: border,
       ),
       textTheme: GoogleFonts.vazirmatnTextTheme(
         (brightness == Brightness.dark
@@ -72,6 +70,10 @@ class AppTheme {
     );
 
     return base.copyWith(
+      colorScheme: base.colorScheme.copyWith(
+        outline: border,
+        outlineVariant: border,
+      ),
       visualDensity: VisualDensity.standard,
       splashFactory: InkSparkle.splashFactory,
       appBarTheme: AppBarTheme(
