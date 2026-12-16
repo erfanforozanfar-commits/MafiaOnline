@@ -13,7 +13,7 @@ class _MafiaGiftsScreenState extends State<MafiaGiftsScreen>{
  @override
  void initState(){super.initState();_load();}
  void _load(){
-  if(!AppConfig.hasSupabase||!Supabase.instance.isInitialized)return;
+  if(!AppConfig.hasSupabase)return;
   final user=Supabase.instance.client.auth.currentUser;
   if(user==null)return;
   _gifts=Supabase.instance.client.from('store_gifts').select('id,item_id,status,created_at,expires_at,price_paid,sender_id').eq('recipient_id',user.id).eq('status','pending').order('created_at',ascending:false);
