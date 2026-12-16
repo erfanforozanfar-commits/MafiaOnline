@@ -30,7 +30,7 @@
     "@react-native-community/cli-platform-android": "^21.0.0",
     "@react-native/community-cli-plugin": "0.89.0",
     "@types/jest": "^29.5.14",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.2.0",
     "babel-plugin-module-resolver": "^5.0.2",
     "typescript": "^5.9.2"
   }
