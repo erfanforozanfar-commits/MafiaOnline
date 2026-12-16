@@ -412,18 +412,23 @@ begin
 end $$;
 alter table public.random_match_sessions enable row level security;
 alter table public.random_match_session_players enable row level security;
+create or replace function public.is_random_match_session_member(p_session_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $
+ select exists(
+  select 1 from public.random_match_session_players p
+  where p.session_id=p_session_id and p.user_id=auth.uid()
+ );
+$;
+revoke all on function public.is_random_match_session_member(uuid) from public;
+grant execute on function public.is_random_match_session_member(uuid) to authenticated;
+
 drop policy if exists "Players can view own random sessions" on public.random_match_sessions;
 create policy "Players can view own random sessions" on public.random_match_sessions
- for select to authenticated using(exists(
-  select 1 from public.random_match_session_players p
-  where p.session_id=random_match_sessions.id and p.user_id=auth.uid()
- ));
+ for select to authenticated using(public.is_random_match_session_member(id));
 drop policy if exists "Players can view own random session roster" on public.random_match_session_players;
 create policy "Players can view own random session roster" on public.random_match_session_players
- for select to authenticated using(user_id=auth.uid() or exists(
-  select 1 from public.random_match_session_players me
-  where me.session_id=random_match_session_players.session_id and me.user_id=auth.uid()
- ));
+ for select to authenticated using(user_id=auth.uid() or public.is_random_match_session_member(session_id));
 
 create or replace function public.process_random_match_queue(p_limit integer default 16)
 returns integer language plpgsql security definer set search_path=''
