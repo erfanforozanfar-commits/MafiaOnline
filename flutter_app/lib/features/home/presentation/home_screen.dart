@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/mafia_bottom_navigation.dart';
+import '../../../core/widgets/mafia_ui_components.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -24,7 +25,7 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 22),
                   _MainGameBanner(onTap: () => context.go('/rooms')),
                   const SizedBox(height: 28),
-                  const _SectionHeading(title: 'ورود به دنیای بازی', subtitle: 'مسیر موردنظرت را انتخاب کن'),
+                  const MafiaSectionHeader(title: 'ورود به دنیای بازی', subtitle: 'مسیر موردنظرت را انتخاب کن'),
                   const SizedBox(height: 14),
                   _GameModeTile(
                     icon: Icons.meeting_room_rounded,
@@ -80,7 +81,7 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   _GameModeTile(icon: Icons.style_rounded, title: 'انتخاب نقش و مسابقه', subtitle: 'مشاهده محیط مسابقه آزمایشی', accent: const Color(0xFFB88C72), onTap: () => context.go('/roles')),
                   const SizedBox(height: 26),
-                  const _SectionHeading(title: 'راهنمای سریع', subtitle: 'قبل از شروع بازی'),
+                  const MafiaSectionHeader(title: 'راهنمای سریع', subtitle: 'قبل از شروع بازی'),
                   const SizedBox(height: 14),
                   const _TipCard(),
                 ]),
@@ -233,25 +234,6 @@ class _MainGameBanner extends StatelessWidget {
   }
 }
 
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 4),
-        Text(subtitle, style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
-      ],
-    );
-  }
-}
-
 class _GameModeTile extends StatelessWidget {
   const _GameModeTile({
     required this.icon,
@@ -269,41 +251,33 @@ class _GameModeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppTheme.surface,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFF30333E)),
+    return MafiaCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(15),
+      child: Row(
+        children: [
+          Container(
+            width: 45,
+            height: 45,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: .13),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, color: accent, size: 24),
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 45,
-                height: 45,
-                decoration: BoxDecoration(color: accent.withValues(alpha: .13), borderRadius: BorderRadius.circular(14)),
-                child: Icon(icon, color: accent, size: 24),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-                    const SizedBox(height: 4),
-                    Text(subtitle, style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_left_rounded, color: AppTheme.muted),
-            ],
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                const SizedBox(height: 4),
+                Text(subtitle, style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
+              ],
+            ),
           ),
-        ),
+          const Icon(Icons.chevron_left_rounded, color: AppTheme.muted),
+        ],
       ),
     );
   }
