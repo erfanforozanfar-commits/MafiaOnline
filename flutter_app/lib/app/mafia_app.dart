@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/theme/app_theme.dart';
+import '../core/theme/theme_mode_provider.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/auth/presentation/auth_screen.dart';
 import '../features/rooms/presentation/rooms_screen.dart';
@@ -54,17 +56,17 @@ final _router = GoRouter(
   ],
 );
 
-class MafiaOnlineApp extends StatelessWidget {
+class MafiaOnlineApp extends ConsumerWidget {
   const MafiaOnlineApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       title: 'مافیا آنلاین',
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.dark,
+      themeMode: ref.watch(themeModeProvider),
       routerConfig: _router,
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
