@@ -111,3 +111,45 @@ class _RandomGameScreenState extends State<RandomGameScreen>{
   ]),
  );
 }
+
+
+class RandomMatchSessionScreen extends StatelessWidget{
+ const RandomMatchSessionScreen({super.key,required this.sessionId});
+ final String sessionId;
+ Future<Map<String,dynamic>> _load()async{
+  final client=Supabase.instance.client;
+  final session=await client.from('random_match_sessions').select('id,scenario,status,created_at').eq('id',sessionId).single();
+  final players=await client.from('random_match_session_players').select('user_id,voice_enabled').eq('session_id',sessionId);
+  return {'session':Map<String,dynamic>.from(session),'players':players.map((e)=>Map<String,dynamic>.from(e)).toList()};
+ }
+ @override
+ Widget build(BuildContext context)=>Scaffold(
+  appBar:AppBar(title:const Text('مسابقه تصادفی پیدا شد')),
+  body:FutureBuilder<Map<String,dynamic>>(
+   future:_load(),
+   builder:(context,snapshot){
+    if(snapshot.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
+    if(snapshot.hasError)return const Center(child:Text('اطلاعات مسابقه دریافت نشد؛ ممکن است اتصال یا عضویت آماده نباشد.'));
+    final data=snapshot.data!;
+    final session=data['session'] as Map<String,dynamic>;
+    final players=data['players'] as List<Map<String,dynamic>>;
+    return ListView(padding:const EdgeInsets.all(16),children:[
+     Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:AppTheme.surface,borderRadius:BorderRadius.circular(18),border:Border.all(color:AppTheme.accent.withValues(alpha:.5))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Icon(Icons.check_circle_outline,color:AppTheme.accent,size:32),
+      const SizedBox(height:8),
+      const Text('بازیکنان پیدا شدند',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
+      const SizedBox(height:6),
+      Text('سناریو: ${session['scenario']}',style:const TextStyle(color:AppTheme.muted,fontSize:12)),
+      Text('وضعیت: ${session['status']}',style:const TextStyle(color:AppTheme.muted,fontSize:12)),
+     ])),
+     const SizedBox(height:16),
+     Text('بازیکنان (${players.length})',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
+     const SizedBox(height:8),
+     ...players.map((p)=>Card(child:ListTile(leading:const Icon(Icons.person_outline,color:AppTheme.accent),title:Text('بازیکن ${p['user_id'].toString().substring(0,8)}'),subtitle:Text(p['voice_enabled']==true?'ترجیح صوتی روشن':'ترجیح صوتی خاموش')))),
+     const SizedBox(height:12),
+     const Text('اتاق مسابقه و شروع بازی به مرحله بعدی اتصال موتور بازی آنلاین نیاز دارد.',style:TextStyle(color:AppTheme.muted,fontSize:11,height:1.8)),
+    ]);
+   },
+  ),
+ );
+}
