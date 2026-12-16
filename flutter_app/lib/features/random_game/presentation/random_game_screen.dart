@@ -17,7 +17,7 @@ class _RandomGameScreenState extends State<RandomGameScreen>{
  int _dailyBoxes=0;
  void _message(String text){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(text)));}
  Future<void> _joinQueue()async{
-  if(!AppConfig.hasSupabase||!Supabase.instance.isInitialized){_message('بازی تصادفی پس از اتصال سرویس مسابقه فعال می‌شود.');return;}
+  if(!AppConfig.hasSupabase){_message('بازی تصادفی پس از اتصال سرویس مسابقه فعال می‌شود.');return;}
   if(Supabase.instance.client.auth.currentUser==null){context.push('/auth');return;}
   setState(()=>_busy=true);
   try{
