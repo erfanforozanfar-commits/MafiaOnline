@@ -60,14 +60,14 @@ jobs:
         working-directory: react-native-app/android
         run: gradle wrapper --gradle-version 9.3.1
 
-      - name: Build Android debug APK
+      - name: Build standalone Android release APK
         working-directory: react-native-app/android
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleRelease
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: mafia-online-react-native-debug-apk
-          path: react-native-app/android/app/build/outputs/apk/debug/app-debug.apk
+          name: mafia-online-react-native-test-release-apk
+          path: react-native-app/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
