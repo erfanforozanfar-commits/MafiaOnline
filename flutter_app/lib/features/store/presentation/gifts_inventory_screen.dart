@@ -13,9 +13,9 @@ class _MafiaGiftsScreenState extends State<MafiaGiftsScreen>{
  @override
  void initState(){super.initState();_load();}
  void _load(){
-  if(!AppConfig.hasSupabase)return;
+  if(!AppConfig.hasSupabase){_gifts=Future.value([]);return;}
   final user=Supabase.instance.client.auth.currentUser;
-  if(user==null)return;
+  if(user==null){_gifts=Future.error(StateError('برای دیدن هدیه‌ها وارد حساب شو.'));return;}
   _gifts=Supabase.instance.client.from('store_gifts').select('id,item_id,status,created_at,expires_at,price_paid,sender_id').eq('recipient_id',user.id).eq('status','pending').order('created_at',ascending:false);
  }
  Future<void> _respond(String id,bool accept)async{
@@ -65,9 +65,9 @@ class _MafiaInventoryScreenState extends State<MafiaInventoryScreen>{
  @override
  void initState(){super.initState();_load();}
  void _load(){
-  if(!AppConfig.hasSupabase||!Supabase.instance.isInitialized)return;
+  if(!AppConfig.hasSupabase){_inventory=Future.value([]);return;}
   final user=Supabase.instance.client.auth.currentUser;
-  if(user==null)return;
+  if(user==null){_inventory=Future.error(StateError('برای دیدن دارایی‌ها وارد حساب شو.'));return;}
   _inventory=Supabase.instance.client.from('player_inventory').select('id,item_id,acquired_from,acquired_at,store_catalog(name,rarity,asset_type)').eq('user_id',user.id).order('acquired_at',ascending:false);
  }
  @override
