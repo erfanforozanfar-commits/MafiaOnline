@@ -20,7 +20,7 @@ class _MafiaWalletScreenState extends State<MafiaWalletScreen>{
   ];
   void _message(String text){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(text)));}
   Future<void> _buyCoins(int coins)async{
-    if(!AppConfig.hasSupabase || !Supabase.instance.isInitialized){_message('درگاه پرداخت هنوز متصل نشده است. هیچ مبلغی دریافت نشده.');return;}
+    if(!AppConfig.hasSupabase){_message('درگاه پرداخت هنوز متصل نشده است. هیچ مبلغی دریافت نشده.');return;}
     if(Supabase.instance.client.auth.currentUser==null){context.push('/auth');return;}
     _message('برای شارژ سکه باید پرداخت از درگاه تأیید شود؛ افزایش موجودی مستقیم از داخل برنامه مجاز نیست.');
   }
