@@ -1,137 +1,130 @@
-import React from 'react';
-import {ScrollView, StyleSheet, Text, View, Pressable} from 'react-native';
+import React, {useState} from 'react';
+import {ScrollView, StyleSheet, Text, TextInput, View, Pressable} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {Panel, PrimaryButton, Screen, SectionTitle} from '../components/Ui';
 import {colors, radius, spacing} from '../theme/tokens';
 
 type Nav = {navigate: (screen: 'اتاق‌ها' | 'فروشگاه' | 'پروفایل' | 'تنظیمات') => void};
 
-const quickActions = [
-  {title: 'بازی سریع', subtitle: 'پیدا کردن اتاق برای بازی', icon: '⚡', target: 'اتاق‌ها' as const},
-  {title: 'ساخت اتاق', subtitle: 'آماده‌سازی یک بازی جدید', icon: '＋', target: 'اتاق‌ها' as const},
-  {title: 'فروشگاه', subtitle: 'سکه و آیتم‌های بازی', icon: '✦', target: 'فروشگاه' as const},
-  {title: 'پروفایل من', subtitle: 'مشاهده حساب و آمار', icon: '◉', target: 'پروفایل' as const},
+const games = [
+  {title: 'مافیا', subtitle: 'بازی نقش‌آفرینی', icon: '♟', color: '#F6D6D6'},
+  {title: 'جوکر', subtitle: 'سناریوی جوکر', icon: '🃏', color: '#D9F0E1'},
+  {title: 'بازی گروهی', subtitle: 'دورهمی دوستان', icon: '🎲', color: '#E8E0FA'},
+  {title: 'چالش‌ها', subtitle: 'سرگرمی و رقابت', icon: '🏆', color: '#DCECF5'},
+  {title: 'حدس کلمه', subtitle: 'بازی فکری', icon: '💬', color: '#FCE5D6'},
+  {title: 'Heads Up', subtitle: 'حدس سریع', icon: '🎭', color: '#E9DDFB'},
+  {title: 'بازی‌های بیشتر', subtitle: 'به‌زودی', icon: '＋', color: '#F8E3E8'},
 ];
 
-function ActionTile({item, onPress}: {item: typeof quickActions[number]; onPress: () => void}) {
-  return <Pressable accessibilityRole="button" onPress={onPress} style={({pressed}) => [styles.actionTile, pressed && styles.pressed]}>
-    <View style={styles.actionIcon}><Text style={styles.actionIconText}>{item.icon}</Text></View>
-    <Text style={styles.actionTitle}>{item.title}</Text>
-    <Text style={styles.actionSubtitle}>{item.subtitle}</Text>
-    <Text style={styles.actionArrow}>‹</Text>
+function GameTile({item, onPress}: {item: typeof games[number]; onPress: () => void}) {
+  return <Pressable accessibilityRole="button" onPress={onPress} style={({pressed}) => [styles.gameTile, {backgroundColor: item.color}, pressed && styles.pressed]}>
+    <Text style={styles.gameIcon}>{item.icon}</Text>
+    <Text style={styles.gameTitle}>{item.title}</Text>
+    <Text style={styles.gameSubtitle}>{item.subtitle}</Text>
   </Pressable>;
-}
-
-function InfoPill({label, value}: {label: string; value: string}) {
-  return <View style={styles.infoPill}><Text style={styles.infoValue}>{value}</Text><Text style={styles.infoLabel}>{label}</Text></View>;
 }
 
 export function HomeScreen() {
   const navigation = useNavigation<Nav>();
+  const [search, setSearch] = useState('');
   return <Screen>
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={styles.topBar}>
-        <View style={styles.brandMark}><Text style={styles.brandMarkText}>M</Text></View>
-        <View style={styles.brandCopy}>
-          <Text style={styles.brandName}>MAFIA ONLINE</Text>
-          <Text style={styles.brandCaption}>دنیای بازی و رقابت</Text>
+        <View style={styles.topActions}>
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate('فروشگاه')} style={styles.topIcon}><Text style={styles.topIconText}>🎁</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate('فروشگاه')} style={styles.topIcon}><Text style={styles.topIconText}>🏆</Text></Pressable>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="تنظیمات" onPress={() => navigation.navigate('تنظیمات')} style={styles.settingsButton}>
-          <Text style={styles.settingsGlyph}>⚙</Text>
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('پروفایل')} style={styles.profileShortcut}>
+          <Text style={styles.homeLabel}>خانه</Text>
+          <View style={styles.avatar}><Text style={styles.avatarText}>م</Text></View>
         </Pressable>
       </View>
 
-      <View style={styles.greetingRow}>
-        <View style={styles.greetingCopy}>
-          <Text style={styles.greeting}>خوش اومدی!</Text>
-          <Text style={styles.greetingHint}>برای شروع، یکی از بخش‌ها رو انتخاب کن.</Text>
-        </View>
-        <View style={styles.onlineBadge}><View style={styles.onlineDot}/><Text style={styles.onlineText}>آماده بازی</Text></View>
+      <View style={styles.searchBox}>
+        <Text style={styles.searchGlyph}>⌕</Text>
+        <TextInput value={search} onChangeText={setSearch} placeholder="جست‌وجوی بازی، اتاق یا دوست..." placeholderTextColor={colors.muted} style={styles.searchInput} textAlign="right" returnKeyType="search"/>
       </View>
 
-      <Panel style={styles.hero}>
-        <View style={styles.heroDecor}><Text style={styles.heroDecorText}>♛</Text></View>
-        <Text style={styles.heroEyebrow}>MAFIA • ONLINE</Text>
-        <Text style={styles.heroTitle}>شب بازی شروع شده!</Text>
-        <Text style={styles.heroDescription}>به دوستانت ملحق شو، وارد اتاق شو و بازی بعدی رو آغاز کن.</Text>
-        <PrimaryButton title="رفتن به اتاق‌ها  ←" onPress={() => navigation.navigate('اتاق‌ها')}/>
-        <View style={styles.heroFooter}><Text style={styles.heroFooterText}>اتاق‌های بازی و دورهمی</Text><Text style={styles.heroStar}>✦</Text></View>
-      </Panel>
+      <Pressable accessibilityRole="button" onPress={() => navigation.navigate('اتاق‌ها')} style={styles.banner}>
+        <View style={styles.bannerArt}><Text style={styles.bannerMegaphone}>📣</Text><Text style={styles.bannerSpark}>✦  ✧  ✦</Text></View>
+        <View style={styles.bannerCopy}>
+          <Text style={styles.bannerEyebrow}>MAFIA ONLINE</Text>
+          <Text style={styles.bannerTitle}>از جوابت جا نمونی!</Text>
+          <Text style={styles.bannerDescription}>بازی‌های گروهی و دورهمی‌های آنلاین</Text>
+          <Text style={styles.bannerLink}>مشاهده اتاق‌ها  ←</Text>
+        </View>
+      </Pressable>
 
-      <View style={styles.sectionHeading}><SectionTitle title="دسترسی سریع" action="۴ بخش"/></View>
-      <View style={styles.actionGrid}>
-        {quickActions.map(item => <ActionTile key={item.title} item={item} onPress={() => navigation.navigate(item.target)}/>)}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionHint}>برای شروع انتخاب کن</Text>
+        <SectionTitle title="بازی‌های فوری"/>
+      </View>
+      <View style={styles.gamesGrid}>
+        {games.map(item => <GameTile key={item.title} item={item} onPress={() => navigation.navigate('اتاق‌ها')}/>)}
       </View>
 
-      <SectionTitle title="حساب کاربری"/>
-      <Panel style={styles.accountPanel}>
-        <View style={styles.accountAvatar}><Text style={styles.accountAvatarText}>؟</Text></View>
-        <View style={styles.accountCopy}>
-          <Text style={styles.accountTitle}>هنوز وارد حساب نشدی</Text>
-          <Text style={styles.accountHint}>برای ذخیره پیشرفت و استفاده از امکانات آنلاین، وارد حساب کاربری شو.</Text>
-        </View>
-        <Text style={styles.accountChevron}>‹</Text>
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionHint}>اتاق‌های قابل ورود</Text>
+        <SectionTitle title="روم‌های گپ و گفت و بازی"/>
+      </View>
+      <Panel style={styles.roomsPanel}>
+        <View style={styles.roomEmptyIcon}><Text style={styles.roomEmptyGlyph}>♟</Text></View>
+        <Text style={styles.roomEmptyTitle}>هنوز اتاق فعالی پیدا نشد</Text>
+        <Text style={styles.roomEmptyDescription}>بعد از اتصال سرویس آنلاین، اتاق‌های واقعی و دوستانت در این قسمت نمایش داده می‌شوند.</Text>
+        <PrimaryButton title="رفتن به اتاق‌ها" onPress={() => navigation.navigate('اتاق‌ها')}/>
       </Panel>
-
-      <SectionTitle title="میانبرهای بازی"/>
-      <Panel style={styles.statsPanel}>
-        <InfoPill label="اتاق‌های من" value="—"/>
-        <View style={styles.statDivider}/>
-        <InfoPill label="بازی‌های انجام‌شده" value="—"/>
-        <View style={styles.statDivider}/>
-        <InfoPill label="موجودی سکه" value="—"/>
-      </Panel>
-      <Text style={styles.disclaimer}>اطلاعات حساب و آمار پس از اتصال سرویس کاربری نمایش داده می‌شود.</Text>
+      <View style={styles.bottomActions}>
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('اتاق‌ها')} style={styles.createButton}>
+          <Text style={styles.createButtonText}>＋  ساخت اتاق</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('فروشگاه')} style={styles.storeButton}>
+          <Text style={styles.storeButtonText}>رفتن به فروشگاه</Text>
+        </Pressable>
+      </View>
+      <Text style={styles.disclaimer}>فهرست اتاق‌ها و اطلاعات زنده پس از اتصال امن سرویس نمایش داده می‌شود.</Text>
     </ScrollView>
   </Screen>;
 }
 
 const styles = StyleSheet.create({
   content: {gap: spacing.lg, paddingBottom: spacing.xxl},
-  topBar: {flexDirection: 'row', alignItems: 'center', gap: spacing.md},
-  brandMark: {width: 46, height: 46, borderRadius: 15, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#66502A', alignItems: 'center', justifyContent: 'center'},
-  brandMarkText: {color: colors.primary, fontSize: 24, fontWeight: '900'},
-  brandCopy: {flex: 1, gap: 3},
-  brandName: {color: colors.text, fontSize: 14, fontWeight: '900', letterSpacing: 1.5},
-  brandCaption: {color: colors.muted, fontSize: 11, textAlign: 'left'},
-  settingsButton: {width: 42, height: 42, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center'},
-  settingsGlyph: {fontSize: 21, color: colors.text},
-  greetingRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginTop: spacing.sm},
-  greetingCopy: {flex: 1, gap: 5},
-  greeting: {color: colors.text, fontSize: 22, fontWeight: '900', textAlign: 'right'},
-  greetingHint: {color: colors.muted, fontSize: 12, textAlign: 'right'},
-  onlineBadge: {flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#163329', paddingHorizontal: 10, paddingVertical: 7, borderRadius: radius.pill},
-  onlineDot: {width: 7, height: 7, borderRadius: 4, backgroundColor: colors.success},
-  onlineText: {color: '#8DD6B8', fontSize: 10, fontWeight: '700'},
-  hero: {backgroundColor: '#211D16', borderColor: '#594727', overflow: 'hidden', gap: spacing.md, padding: spacing.xl},
-  heroDecor: {position: 'absolute', top: 8, right: 16, opacity: 0.13},
-  heroDecorText: {fontSize: 100, color: colors.primary},
-  heroEyebrow: {color: colors.primary, fontSize: 10, fontWeight: '900', letterSpacing: 2, textAlign: 'right'},
-  heroTitle: {color: colors.text, fontSize: 24, fontWeight: '900', textAlign: 'right'},
-  heroDescription: {color: '#C0B9AA', fontSize: 13, lineHeight: 23, textAlign: 'right'},
-  heroFooter: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#493B26', paddingTop: spacing.sm},
-  heroFooterText: {color: '#B9A783', fontSize: 11},
-  heroStar: {color: colors.primary, fontSize: 16},
-  sectionHeading: {marginBottom: -spacing.sm},
-  actionGrid: {flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md},
-  actionTile: {width: '48%', flexGrow: 1, minHeight: 138, padding: spacing.md, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.lg, gap: 6},
-  pressed: {opacity: 0.78, transform: [{scale: 0.98}]},
-  actionIcon: {width: 34, height: 34, borderRadius: 11, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 3},
-  actionIconText: {color: colors.primary, fontSize: 19, fontWeight: '800'},
-  actionTitle: {color: colors.text, fontSize: 14, fontWeight: '800', textAlign: 'right'},
-  actionSubtitle: {color: colors.muted, fontSize: 10, textAlign: 'right'},
-  actionArrow: {position: 'absolute', left: 12, bottom: 10, color: colors.primary, fontSize: 21},
-  accountPanel: {flexDirection: 'row', alignItems: 'center', gap: spacing.md},
-  accountAvatar: {width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surfaceElevated, alignItems: 'center', justifyContent: 'center'},
-  accountAvatarText: {color: colors.muted, fontSize: 19, fontWeight: '800'},
-  accountCopy: {flex: 1, gap: 5},
-  accountTitle: {color: colors.text, fontSize: 13, fontWeight: '800', textAlign: 'right'},
-  accountHint: {color: colors.muted, fontSize: 11, lineHeight: 19, textAlign: 'right'},
-  accountChevron: {color: colors.primary, fontSize: 24},
-  statsPanel: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingVertical: spacing.lg},
-  infoPill: {flex: 1, alignItems: 'center', gap: 7},
-  infoValue: {color: colors.primary, fontSize: 17, fontWeight: '900'},
-  infoLabel: {color: colors.muted, fontSize: 10, textAlign: 'center'},
-  statDivider: {width: 1, height: 32, backgroundColor: colors.border},
-  disclaimer: {color: colors.muted, fontSize: 10, textAlign: 'center', marginTop: -spacing.sm},
+  topBar: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
+  topActions: {flexDirection: 'row', gap: spacing.sm},
+  topIcon: {width: 38, height: 38, borderRadius: 13, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center'},
+  topIconText: {fontSize: 18},
+  profileShortcut: {flexDirection: 'row', alignItems: 'center', gap: spacing.sm},
+  homeLabel: {color: colors.text, fontSize: 15, fontWeight: '800'},
+  avatar: {width: 42, height: 42, borderRadius: 21, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#7652C9', alignItems: 'center', justifyContent: 'center'},
+  avatarText: {color: colors.primary, fontSize: 20, fontWeight: '900'},
+  searchBox: {minHeight: 46, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, gap: spacing.sm},
+  searchGlyph: {fontSize: 25, color: colors.muted},
+  searchInput: {flex: 1, color: colors.text, fontSize: 12, paddingVertical: 8},
+  banner: {minHeight: 142, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: '#5420B8', borderWidth: 1, borderColor: '#8D5BE8', flexDirection: 'row', alignItems: 'center', padding: spacing.lg},
+  bannerArt: {flex: 0.8, alignItems: 'center', justifyContent: 'center'},
+  bannerMegaphone: {fontSize: 55},
+  bannerSpark: {color: '#F8D56A', fontSize: 19, fontWeight: '900'},
+  bannerCopy: {flex: 1.2, gap: 7, alignItems: 'flex-end'},
+  bannerEyebrow: {color: '#E9D9FF', fontSize: 9, fontWeight: '900', letterSpacing: 1.5},
+  bannerTitle: {color: '#FFFFFF', fontSize: 19, fontWeight: '900', textAlign: 'right'},
+  bannerDescription: {color: '#E9D9FF', fontSize: 10, textAlign: 'right'},
+  bannerLink: {color: '#FFE58A', fontSize: 10, fontWeight: '800'},
+  sectionHeader: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: -spacing.sm},
+  sectionHint: {color: colors.muted, fontSize: 9},
+  gamesGrid: {flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm},
+  gameTile: {width: '23%', minWidth: 72, flexGrow: 1, minHeight: 105, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', padding: spacing.xs, gap: 4},
+  pressed: {opacity: 0.8, transform: [{scale: 0.98}]},
+  gameIcon: {fontSize: 29},
+  gameTitle: {color: '#26212C', fontSize: 11, fontWeight: '900', textAlign: 'center'},
+  gameSubtitle: {color: '#61596B', fontSize: 8, textAlign: 'center'},
+  roomsPanel: {alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl},
+  roomEmptyIcon: {width: 52, height: 52, borderRadius: 18, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center'},
+  roomEmptyGlyph: {color: colors.primary, fontSize: 27},
+  roomEmptyTitle: {color: colors.text, fontSize: 14, fontWeight: '900'},
+  roomEmptyDescription: {color: colors.muted, fontSize: 10, lineHeight: 19, textAlign: 'center'},
+  bottomActions: {flexDirection: 'row', gap: spacing.sm},
+  createButton: {flex: 1, minHeight: 46, borderRadius: radius.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center'},
+  createButtonText: {color: '#FFFFFF', fontSize: 12, fontWeight: '900'},
+  storeButton: {flex: 1, minHeight: 46, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center'},
+  storeButtonText: {color: colors.text, fontSize: 11, fontWeight: '800'},
+  disclaimer: {color: colors.muted, fontSize: 9, textAlign: 'center'},
 });
