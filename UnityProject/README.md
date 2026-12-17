@@ -1,21 +1,30 @@
 # Mafia Online — Unity / C#
 
-This folder is the new Unity Android client. The migration is being developed on the `unity-migration` branch.
+Android client migration on branch `unity-migration`.
 
-## Initial setup
-1. Open this folder with Unity Hub using Unity 2022.3 LTS.
-2. Allow Unity Package Manager to resolve the packages in `Packages/manifest.json`.
-3. Create the initial scene and add an object with `AppBootstrap` and `ScreenRouter`.
-4. Build target: Android.
+## Open in Unity
+- Unity 2022.3 LTS
+- Open the `UnityProject` folder in Unity Hub.
+- Android Build Support (SDK, NDK and OpenJDK) is required to build an APK.
+- Packages are declared in `Packages/manifest.json`.
 
-## Migration status
-- [x] Unity project scaffold
-- [x] C# app screen model and navigation foundation
-- [ ] Rebuild Home, Profile, Store, and Game Rooms UI
-- [ ] Add authenticated account flow
-- [ ] Connect authoritative game server
-- [ ] Add chat and voice integration
-- [ ] Validate Android build
-- [ ] Remove legacy Kotlin / Jetpack Compose only after replacement is validated
+## Implemented foundation
+- Runtime screen router and initial purple/dark navigation shell.
+- Home, profile, store, game rooms and rankings placeholder screens.
+- Unity HTTP JSON client foundation and account/room DTOs.
+- Separate .NET 8 C# server domain project.
+- Server-side room capacity validation, role assignment, private role storage, phase transitions and vote tallying.
 
-Game roles, voting, and game-state transitions must be validated and enforced by the server; the Unity client is a presentation and input layer.
+## Still required before production
+- Final Persian UI assets, font and polished screens.
+- Secure phone OTP authentication and user/profile persistence.
+- Authenticated API and real-time transport.
+- Persistent room matchmaking and full day/night action flow.
+- Server authorization, tie rules, win conditions, audit logs and automated tests.
+- Chat, moderation, notifications and selected voice provider.
+- Database migrations, deployment, monitoring and security review.
+- Successful Unity Android build and device testing.
+
+The Unity client must never decide roles, voting results, eliminations or authoritative game phases. Those operations belong to the server. No production backend, SMS provider, database or voice service is configured yet.
+
+Legacy Kotlin/Jetpack Compose files remain untouched until the Unity replacement is built, tested and verified.
