@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useEffect} from 'react';
 import {StatusBar} from 'react-native';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {NavigationContainer, DarkTheme} from '@react-navigation/native';
@@ -9,6 +9,8 @@ import {RoomsScreen} from './screens/RoomsScreen';
 import {ProfileScreen} from './screens/ProfileScreen';
 import {StoreScreen} from './screens/StoreScreen';
 import {colors} from './theme/tokens';
+import {Provider} from 'react-redux';
+import {store, restorePreferences} from './state/store';
 
 type Tabs = {خانه: undefined; اتاق‌ها: undefined; فروشگاه: undefined; پروفایل: undefined};
 const Tab = createBottomTabNavigator<Tabs>();
@@ -19,7 +21,8 @@ const navigationTheme = {
 };
 
 export default function App() {
-  return <GestureHandlerRootView style={{flex: 1}}>
+  useEffect(() => { void restorePreferences(); }, []);
+  return <Provider store={store}><GestureHandlerRootView style={{flex: 1}}>
     <SafeAreaProvider>
       <StatusBar barStyle="light-content"/>
       <NavigationContainer theme={navigationTheme}>
@@ -31,5 +34,5 @@ export default function App() {
         </Tab.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>
-  </GestureHandlerRootView>;
+  </GestureHandlerRootView></Provider>;
 }
