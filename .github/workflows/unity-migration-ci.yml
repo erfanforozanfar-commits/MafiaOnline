@@ -1,0 +1,20 @@
+name: Unity migration CSharp checks
+
+on:
+  push:
+    branches: [unity-migration]
+  pull_request:
+    branches: [unity-migration]
+
+jobs:
+  server-build:
+    name: Build CSharp game domain
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build server domain
+        run: dotnet build Server/MafiaOnline.Server/MafiaOnline.Server.csproj --configuration Release
