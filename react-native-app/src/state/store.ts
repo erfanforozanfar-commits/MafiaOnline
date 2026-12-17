@@ -2,24 +2,27 @@ import {combineReducers, createStore, applyMiddleware, type AnyAction, type Redu
 import createSagaMiddleware from 'redux-saga';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export type AppState = {
-  preferences: {soundEnabled: boolean; hapticsEnabled: boolean};
+export type Preferences = {
+  notificationsEnabled: boolean;
+  reduceMotion: boolean;
+  compactLayout: boolean;
+};
+export type AppState = {preferences: Preferences};
+
+const initialPreferences: Preferences = {
+  notificationsEnabled: true,
+  reduceMotion: false,
+  compactLayout: false,
 };
 
-const initialPreferences: AppState['preferences'] = {
-  soundEnabled: true,
-  hapticsEnabled: true,
-};
-
-const preferencesReducer: Reducer<AppState['preferences'], AnyAction> = (
-  state = initialPreferences,
-  action,
-) => {
+const preferencesReducer: Reducer<Preferences, AnyAction> = (state = initialPreferences, action) => {
   switch (action.type) {
-    case 'preferences/setSound':
-      return {...state, soundEnabled: Boolean(action.payload)};
-    case 'preferences/setHaptics':
-      return {...state, hapticsEnabled: Boolean(action.payload)};
+    case 'preferences/setNotifications':
+      return {...state, notificationsEnabled: Boolean(action.payload)};
+    case 'preferences/setReduceMotion':
+      return {...state, reduceMotion: Boolean(action.payload)};
+    case 'preferences/setCompactLayout':
+      return {...state, compactLayout: Boolean(action.payload)};
     case 'preferences/restore':
       return {...state, ...action.payload};
     default:
@@ -31,7 +34,7 @@ const rootReducer = combineReducers({preferences: preferencesReducer});
 const sagaMiddleware = createSagaMiddleware();
 
 function* rootSaga() {
-  // Feature sagas are registered here as Mafia Online modules are implemented.
+  // Register feature sagas here as Mafia Online modules are implemented.
 }
 
 export const store = createStore(rootReducer, applyMiddleware(sagaMiddleware));
@@ -42,8 +45,18 @@ const PREFERENCES_KEY = '@mafia-online/preferences';
 export async function restorePreferences() {
   try {
     const raw = await AsyncStorage.getItem(PREFERENCES_KEY);
-    if (raw) {
-      store.dispatch({type: 'preferences/restore', payload: JSON.parse(raw)});
+    if (!raw) return;
+    const saved: unknown = JSON.parse(raw);
+    if (saved && typeof saved === 'object') {
+      const value = saved as Partial<Preferences>;
+      store.dispatch({
+        type: 'preferences/restore',
+        payload: {
+          notificationsEnabled: typeof value.notificationsEnabled === 'boolean' ? value.notificationsEnabled : initialPreferences.notificationsEnabled,
+          reduceMotion: typeof value.reduceMotion === 'boolean' ? value.reduceMotion : initialPreferences.reduceMotion,
+          compactLayout: typeof value.compactLayout === 'boolean' ? value.compactLayout : initialPreferences.compactLayout,
+        },
+      });
     }
   } catch {
     // Keep safe defaults if local storage is unavailable or contains invalid data.
