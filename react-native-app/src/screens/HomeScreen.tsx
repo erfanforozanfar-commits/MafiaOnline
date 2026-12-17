@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
   searchBox: {minHeight: 46, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, gap: spacing.sm},
   searchGlyph: {fontSize: 25, color: colors.muted},
   searchInput: {flex: 1, color: colors.text, fontSize: 12, paddingVertical: 8},
-  banner: {minHeight: 142, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: '#5420B8', borderWidth: 1, borderColor: '#8D5BE8', flexDirection: 'row', alignItems: 'center', padding: spacing.lg},
+  banner: {minHeight: 142, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: '#5420B8', borderWidth: 1, borderColor: '#8D5BE8', flexDirection: 'row', alignItems: 'center', padding: spacing.lg},
   bannerArt: {flex: 0.8, alignItems: 'center', justifyContent: 'center'},
   bannerMegaphone: {fontSize: 55},
   bannerSpark: {color: '#F8D56A', fontSize: 19, fontWeight: '900'},
