@@ -8,11 +8,12 @@ import {HomeScreen} from './screens/HomeScreen';
 import {RoomsScreen} from './screens/RoomsScreen';
 import {ProfileScreen} from './screens/ProfileScreen';
 import {StoreScreen} from './screens/StoreScreen';
+import {SettingsScreen} from './screens/SettingsScreen';
 import {colors} from './theme/tokens';
 import {Provider} from 'react-redux';
 import {store, restorePreferences} from './state/store';
 
-type Tabs = {خانه: undefined; اتاق‌ها: undefined; فروشگاه: undefined; پروفایل: undefined};
+type Tabs = {خانه: undefined; اتاق‌ها: undefined; فروشگاه: undefined; پروفایل: undefined; تنظیمات: undefined};
 const Tab = createBottomTabNavigator<Tabs>();
 
 const navigationTheme = {
@@ -31,6 +32,7 @@ export default function App() {
           <Tab.Screen name="اتاق‌ها" component={RoomsScreen}/>
           <Tab.Screen name="فروشگاه" component={StoreScreen}/>
           <Tab.Screen name="پروفایل" component={ProfileScreen}/>
+          <Tab.Screen name="تنظیمات" component={SettingsScreen}/>
         </Tab.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>
