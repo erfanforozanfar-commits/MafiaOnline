@@ -1,4 +1,4 @@
-name: Deploy Mafia Online Admin
+name: Deploy MAFIA ZONE Admin
 
 on:
   push:
