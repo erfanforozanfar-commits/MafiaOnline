@@ -2,19 +2,34 @@ using UnityEngine;
 
 namespace MafiaZone.Core
 {
-    /// <summary>
-    /// Initial Unity entry point for MAFIA ZONE.
-    /// Attach this component to a GameObject in the first scene.
-    /// </summary>
+    /// <summary>Persistent application entry point. Place once in the first scene.</summary>
     public sealed class MafiaZoneBootstrap : MonoBehaviour
     {
+        public static MafiaZoneBootstrap Instance { get; private set; }
+
         [SerializeField] private string productName = "MAFIA ZONE";
+        [SerializeField, Range(30, 120)] private int targetFrameRate = 60;
 
         private void Awake()
         {
-            Application.targetFrameRate = 60;
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
+            Application.targetFrameRate = targetFrameRate;
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
-            Debug.Log($"{productName} Unity client initialized.");
+            Application.runInBackground = true;
+            Debug.Log(productName + " initialized.");
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+                Instance = null;
         }
     }
 }
