@@ -23,7 +23,7 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
         run: |
           if [ -z "$UNITY_LICENSE" ]; then
-            echo "::error::UNITY_LICENSE secret is missing. Add a valid Unity Personal/Pro license file as a repository Actions secret named UNITY_LICENSE."
+            echo "::error::UNITY_LICENSE secret is missing. Add a valid Unity license file as a repository Actions secret named UNITY_LICENSE."
             exit 1
           fi
 
@@ -32,7 +32,7 @@ jobs:
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
         with:
-          projectPath: .
+          projectPath: UnityProject
           unityVersion: 6000.0.87f1
           targetPlatform: Android
           buildName: MAFIA_ZONE
