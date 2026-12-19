@@ -1,4 +1,4 @@
-name: Deploy Mafia Online Worker
+name: Deploy MAFIA ZONE Worker
 
 on:
   push:
