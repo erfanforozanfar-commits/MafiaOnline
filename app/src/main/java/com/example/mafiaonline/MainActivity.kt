@@ -553,7 +553,7 @@ private fun GalleryPhotoTile(photo: GalleryPhoto) {
 
 
 private const val LATEST_RELEASE_API = "https://api.github.com/repos/erfanforozanfar-commits/MafiaOnline/releases/latest"
-private const val LATEST_APK_DOWNLOAD = "https://github.com/erfanforozanfar-commits/MafiaOnline/releases/latest/download/MafiaOnline.apk"
+private const val LATEST_APK_DOWNLOAD = "https://github.com/erfanforozanfar-commits/MafiaOnline/releases/latest/download/MafiaZone.apk"
 
 private fun fetchLatestAppVersion(): String? {
     val connection = (URL(LATEST_RELEASE_API).openConnection() as HttpURLConnection).apply {
