@@ -119,7 +119,7 @@ data class NavUiSettings(
 }
 
 data class AppSettings(
-    val appName: String = "Mafia Online",
+    val appName: String = "MAFIA ZONE",
     val primaryColor: String = "#843BE8",
     val announcement: String = "به دنیای مافیا خوش آمدی!",
     val showShop: Boolean = true,
@@ -190,7 +190,7 @@ private fun fetchAppSettings(): AppSettings {
             showLabels = readBoolean(navFields, "showLabels", true), indicator = readBoolean(navFields, "indicator", true)
         )
         AppSettings(
-            appName = readString(fields, "appName", "Mafia Online"),
+            appName = readString(fields, "appName", "MAFIA ZONE"),
             primaryColor = readString(fields, "primaryColor", "#843BE8"),
             announcement = readString(fields, "announcement", "به دنیای مافیا خوش آمدی!"),
             showShop = readBoolean(fields, "showShop", true),
@@ -841,7 +841,7 @@ fun MafiaApp() {
                     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
                         Box(modifier = Modifier.fillMaxWidth().height(34.dp)) {
                             Text(
-                                "MAFIA ONLINE",
+                                "MAFIA ZONE",
                                 modifier = Modifier.align(androidx.compose.ui.Alignment.Center),
                                 color = LobbyTeal,
                                 fontSize = 19.sp,
@@ -903,7 +903,7 @@ fun MafiaApp() {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
-                        Text(activePageUi.pageTitle.ifBlank { "MAFIA ONLINE" }, color = activePageUi.accentColor().copy(alpha = 0.9f),
+                        Text(activePageUi.pageTitle.ifBlank { "MAFIA ZONE" }, color = activePageUi.accentColor().copy(alpha = 0.9f),
                             fontSize = (11f * activePageUi.textScale).sp, fontWeight = FontWeight.Bold)
                         Surface(
                             modifier = Modifier.size(46.dp).offset(y = (-5).dp).clickable { page = "پروفایل" },
@@ -922,7 +922,7 @@ fun MafiaApp() {
                         }
                     }
                 } else {
-                    Text(activePageUi.pageTitle.ifBlank { "MAFIA ONLINE" }, color = activePageUi.accentColor().copy(alpha = 0.9f),
+                    Text(activePageUi.pageTitle.ifBlank { "MAFIA ZONE" }, color = activePageUi.accentColor().copy(alpha = 0.9f),
                         fontSize = (11f * activePageUi.textScale).sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
                 }
@@ -956,7 +956,7 @@ fun MaintenancePage(message: String) {
                 Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                     Text("♠", color = Gold, fontSize = 42.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(14.dp))
-                    Text("Mafia Online", color = White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("MAFIA ZONE", color = White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.height(10.dp))
                     Text("برنامه موقتاً در دسترس نیست", color = Neon, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
@@ -1345,7 +1345,7 @@ private fun AuthGlassField(
 @Composable
 fun Header(title: String) {
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-        Text("MAFIA ONLINE", color = Neon.copy(alpha = 0.78f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text("MAFIA ZONE", color = Neon.copy(alpha = 0.78f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
         Text(title, color = White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
@@ -1606,7 +1606,7 @@ private fun AnnouncementsPage(session: LoginSession) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(11.dp)) {
         Text("اعلان‌ها و اطلاعیه‌ها", color = LobbySilver, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        Text("آخرین خبرها و پیام‌های رسمی MafiaOnline", color = LobbyTeal, fontSize = 12.sp)
+        Text("آخرین خبرها و پیام‌های رسمی MAFIA ZONE", color = LobbyTeal, fontSize = 12.sp)
         if (loading) CircularProgressIndicator(color = LobbyTeal)
         if (error.isNotBlank()) Text(error, color = Color(0xFFFF9C9C), fontSize = 12.sp)
         if (!loading && announcements.isEmpty() && error.isBlank()) {
