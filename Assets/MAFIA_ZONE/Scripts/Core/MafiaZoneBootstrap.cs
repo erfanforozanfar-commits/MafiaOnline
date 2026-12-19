@@ -23,6 +23,7 @@ namespace MafiaZone.Core
             Application.targetFrameRate = targetFrameRate;
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
             Application.runInBackground = true;
+            AppRuntimeState.LoadLocalProfile();
             Debug.Log(productName + " initialized.");
         }
 
