@@ -16,7 +16,7 @@ let auth,settingsRef,currentUser=null;
 function showLogin(message=""){loginPanel.hidden=false;adminPanel.hidden=true;loginError.textContent=message;}
 function showAdmin(user){loginPanel.hidden=true;adminPanel.hidden=false;signedInAs.textContent=user.email||"مدیر";}
 function setFormValues(data={}) {
- document.querySelector("#appName").value=data.appName??"Mafia Online";
+ document.querySelector("#appName").value=data.appName??"MAFIA ZONE";
  document.querySelector("#primaryColor").value=data.primaryColor??"#843BE8";
  document.querySelector("#bannerUrl").value=data.bannerUrl??"";
  document.querySelector("#randomGameBannerUrl").value=data.randomGameBannerUrl??"";
@@ -51,7 +51,7 @@ function applyUiFormValues(ui={}){
  syncUiPreview();
 }
 function syncDesignPreview(){
- const name=document.querySelector("#appName").value.trim()||"Mafia Online";
+ const name=document.querySelector("#appName").value.trim()||"MAFIA ZONE";
  const color=document.querySelector("#primaryColor").value.trim()||"#843BE8";
  const announcement=document.querySelector("#announcement").value.trim()||"به دنیای مافیا خوش آمدی!";
  const banner=document.querySelector("#bannerUrl").value.trim();
