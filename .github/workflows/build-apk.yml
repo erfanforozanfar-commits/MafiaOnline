@@ -1,5 +1,5 @@
-name: Build and publish Mafia Online APK
-run-name: Publish Mafia Online APK
+name: Build and publish MAFIA ZONE APK
+run-name: Publish MAFIA ZONE APK
 
 on:
   workflow_dispatch:
@@ -57,13 +57,13 @@ jobs:
         run: gradle :app:assembleRelease
 
       - name: Prepare stable APK filename
-        run: cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/MafiaOnline.apk
+        run: cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/MafiaZone.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Mafia-Online-APK-v${{ steps.app_version.outputs.name }}
-          path: app/build/outputs/apk/release/MafiaOnline.apk
+          name: MAFIA-ZONE-APK-v${{ steps.app_version.outputs.name }}
+          path: app/build/outputs/apk/release/MafiaZone.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -71,16 +71,16 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.app_version.outputs.name }}
-          name: Mafia Online v${{ steps.app_version.outputs.name }}
+          name: MAFIA ZONE v${{ steps.app_version.outputs.name }}
           target_commitish: ${{ github.sha }}
           body: |
-            **Mafia Online v${{ steps.app_version.outputs.name }}**
+            **MAFIA ZONE v${{ steps.app_version.outputs.name }}**
 
             Version code: ${{ steps.app_version.outputs.code }}
 
             Download the APK below. The permanent latest-download link is:
-            https://github.com/${{ github.repository }}/releases/latest/download/MafiaOnline.apk
-          files: app/build/outputs/apk/release/MafiaOnline.apk
+            https://github.com/${{ github.repository }}/releases/latest/download/MafiaZone.apk
+          files: app/build/outputs/apk/release/MafiaZone.apk
           fail_on_unmatched_files: true
           overwrite_files: true
           make_latest: true
