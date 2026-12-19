@@ -1,9 +1,8 @@
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace MafiaZone.UI
 {
-    /// <summary>Reusable screen panel visibility and CanvasGroup interaction helper.</summary>
+    /// <summary>CanvasGroup visibility helper. Keeps the object active so it can always be shown again.</summary>
     [RequireComponent(typeof(CanvasGroup))]
     public sealed class ScreenPanelController : MonoBehaviour
     {
@@ -23,7 +22,6 @@ namespace MafiaZone.UI
             group.alpha = visible ? 1f : 0f;
             group.interactable = visible;
             group.blocksRaycasts = visible || !disableRaycastsWhenHidden;
-            gameObject.SetActive(visible);
         }
     }
 }
