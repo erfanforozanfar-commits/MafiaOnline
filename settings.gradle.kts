@@ -15,6 +15,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MafiaOnline"
+rootProject.name = "MafiaZone"
 include(":app")
 
