@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 using MafiaZone.Core;
 
@@ -26,39 +27,53 @@ namespace MafiaZone.UI
         [SerializeField] private Button profileButton;
         [SerializeField] private Button offlineStoryButton;
 
+        private UnityAction homeAction;
+        private UnityAction roomsAction;
+        private UnityAction shopAction;
+        private UnityAction messengerAction;
+        private UnityAction profileAction;
+        private UnityAction storyAction;
+
         public AppSection CurrentSection { get; private set; }
 
         private void Awake()
         {
-            Bind(homeButton, AppSection.Home);
-            Bind(roomsButton, AppSection.GameRooms);
-            Bind(shopButton, AppSection.Shop);
-            Bind(messengerButton, AppSection.Messenger);
-            Bind(profileButton, AppSection.Profile);
-            Bind(offlineStoryButton, AppSection.OfflineStory);
+            homeAction = () => Show(AppSection.Home);
+            roomsAction = () => Show(AppSection.GameRooms);
+            shopAction = () => Show(AppSection.Shop);
+            messengerAction = () => Show(AppSection.Messenger);
+            profileAction = () => Show(AppSection.Profile);
+            storyAction = () => Show(AppSection.OfflineStory);
+
+            Bind(homeButton, homeAction);
+            Bind(roomsButton, roomsAction);
+            Bind(shopButton, shopAction);
+            Bind(messengerButton, messengerAction);
+            Bind(profileButton, profileAction);
+            Bind(offlineStoryButton, storyAction);
             Show(AppSection.Home);
         }
 
         private void OnDestroy()
         {
-            Unbind(homeButton);
-            Unbind(roomsButton);
-            Unbind(shopButton);
-            Unbind(messengerButton);
-            Unbind(profileButton);
-            Unbind(offlineStoryButton);
+            Unbind(homeButton, homeAction);
+            Unbind(roomsButton, roomsAction);
+            Unbind(shopButton, shopAction);
+            Unbind(messengerButton, messengerAction);
+            Unbind(profileButton, profileAction);
+            Unbind(offlineStoryButton, storyAction);
         }
 
-        private void Bind(Button button, AppSection section)
+        private static void Bind(Button button, UnityAction action)
         {
-            if (button != null)
-                button.onClick.AddListener(() => Show(section));
+            if (button != null && action != null)
+                button.onClick.AddListener(action);
         }
 
-        private void Unbind(Button button)
+        private static void Unbind(Button button, UnityAction action)
         {
-            if (button != null)
-                button.onClick.RemoveAllListeners();
+            if (button != null && action != null)
+                button.onClick.RemoveListener(action);
         }
 
         public void Show(AppSection section)
