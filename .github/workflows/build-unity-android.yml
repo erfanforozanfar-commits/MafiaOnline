@@ -33,7 +33,7 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
         with:
           projectPath: .
-          unityVersion: 6000.0.23f1
+          unityVersion: 6000.0.87f1
           targetPlatform: Android
           buildName: MAFIA_ZONE
           buildsPath: build
